@@ -1,0 +1,206 @@
+import {build} from 'esbuild';
+import fs from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import assert from 'node:assert/strict';
+process.chdir(fileURLToPath(new URL('.',import.meta.url)));
+const src=await build({absWorkingDir:process.cwd(),stdin:{contents:"export * from './world.js';export * from './engine.js';export * from './roofs.js';export * from './friends.js';export * from './summer.js';export * from './neighbours.js';export * from './residents.js';export * from './cats.js';export * from './looks.js';export * from './saves.js';export * from './studio.js';",resolveDir:process.cwd()},write:false,bundle:true,platform:'node',format:'cjs',plugins:[{
+ name:'test',setup(b){b.onLoad({filter:/engine\.js$/},args=>({contents:fs.readFileSync(args.path,'utf8')
+ .replace(/export const renderer=.*;/,'export const renderer={shadowMap:{},capabilities:{maxTextureSize:1024,getMaxAnisotropy:()=>2}};')
+ .replace(/const el=document\.createElement.*?;\s*const tex=new T.CanvasTexture\(el\);/s,'const tex=new T.Texture();')}))}
+}]});
+let mod={exports:{}};Function('module','exports',src.outputFiles[0].text)(mod,mod.exports);
+const {blocks,onLand,inside,catData,fishData,spots,buildTown,floorAt,move}=mod.exports;
+const walkers=mod.exports.createPeople();buildTown(walkers);
+console.log('Solids',blocks.length,'interactions',spots.length);
+const grid=4,w=324,h=278,cells=new Float32Array(w*h).fill(-5),done=new Uint8Array(cells.length);
+for(let i=0;i<cells.length;i++){
+ let x=(i%w)/grid-40,z=Math.floor(i/w)/grid-28;
+ if(onLand(x,z,.324)){
+  let h=floorAt(x,z,20,.324);
+  cells[i]=mod.exports.support(x,z,20,.324)?.kind==='beam'?floorAt(x,z,5,.324):h
+ }
+}
+let index=(x,z)=>Math.round((x+40)*grid)+w*Math.round((z+28)*grid);
+const todo=[index(0,9)];done[todo[0]]=1;
+for(let k=0;k<todo.length;k++){
+ let i=todo[k];
+ for(let j of [i+w,i-w,i+1,i-1])if(!done[j]&&cells[j]>=0&&cells[j]-cells[i]<1.46){
+  done[j]=1;todo.push(j)
+ }
+}
+function reach(x,z,r,height){
+ for(let i of todo)if(Math.hypot(i%w/grid-40-x,Math.floor(i/w)/grid-28-z)<r&&Math.abs(cells[i]-height)<1.285)return true;
+ return false
+}
+for(let [x,z,y] of fishData){
+ console.log('Fish',x,z,y,'ground',floorAt(x,z),'reachable',reach(x,z,.91,y));
+ assert.ok(Math.abs(floorAt(x,z)-y)<.04,'fish at '+x+', '+z+' not on surface');assert.ok(reach(x,z,.91,y))
+}
+for(let [name,x,z] of catData){
+ console.log(name,x,z,'ground',floorAt(x,z,20,.32),'reachable',reach(x,z,2.2,0));
+ assert.equal(floorAt(x,z,20,.32),0);assert.ok(reach(x,z,2.2,0));
+}
+for(let {x,z,r,label,y} of spots)assert.ok(reach(x,z,r,y),label+' unreachable at '+x+','+z);
+let hero={x:-16.44,y:0,z:15.2,id:0,vy:0};
+for(let i=0;i<130;i++)move(hero,0,.063,.324,1.16);
+assert.ok(hero.y>2.49&&hero.z>23,'terrace stair failure');
+console.log('All '+fishData.length+' fish, '+catData.length+' cats, and '+spots.length+' scenery interactions accessible. Terrace stairs pass.');
+const {perches,trellises,jumps,beams,buildings,roofChoices,routes,startRoute,updateRoute,restore,serialize,activity,startTrail,walkTrail,support}=mod.exports;
+assert.equal(buildings.length,18);assert.equal(perches.length,6);assert.equal(trellises.length,8);
+let linked=new Set([0]);
+for(let i=0;i<buildings.length;i++)for(let [a,b] of routes)if(linked.has(a)||linked.has(b)){linked.add(a);linked.add(b)}
+assert.equal(linked.size,buildings.length);
+function traverse(p,kind){
+ const cat={...p,id:0,vy:0,speed:0,yaw:0};
+ const c={...cat,id:1,x:p.x+.61};startTrail(c,cat);
+ const route=roofChoices(cat);
+ assert.equal(route?.kind,kind,'Wrong choice at '+JSON.stringify(p));
+ startRoute(cat,route);
+ let duration=0;
+ const tick=1/90;
+ while(cat.route&&duration<4){
+  updateRoute(cat,tick);walkTrail(c,cat,tick,false);duration+=tick;
+  assert.ok(Number.isFinite(c.x+c.y+c.z+cat.y+cat.x+cat.z));
+ }
+ assert.ok(!cat.route&&duration>.32);
+ for(let i=0;i<130;i++)walkTrail(c,cat,tick,false);
+ const gap=Math.hypot(c.x-cat.x,c.z-cat.z);
+ assert.ok(gap>.82&&gap<2.6&&Math.abs(c.y-cat.y)<1,'Companion failed to land beside Miso at '+JSON.stringify(p)+' gap '+gap);
+ assert.ok(Math.abs(cat.y-floorAt(cat.x,cat.z,20,.324))<.13,'Obstructed landing '+JSON.stringify(p)+' -> '+[cat.x,cat.z,cat.y,floorAt(cat.x,cat.z)]);
+}
+for(let t of trellises){
+ assert.ok(reach(t.bottom.x,t.bottom.z,1.45,0),'trellis '+t.id);
+ traverse(t.bottom,'up');traverse(t.top,'down')
+}
+for(let j of jumps){traverse(j.a,'leap');traverse(j.b,'leap')}
+function stride(start,axis,delta){
+ const cat={...start,id:0,vy:0};let n=Math.ceil(Math.abs(delta)/.035),step=delta/n;
+ for(let i=0;i<n;i++){
+  const old=cat[axis];
+  move(cat,axis==='x'?step:0,axis==='z'?step:0,.324,1.19);
+  assert.ok(Math.abs(cat[axis]-old-step)<.001,'Blocked '+axis+' stride from '+JSON.stringify(start)+' at '+JSON.stringify(cat));
+  cat.y=floorAt(cat.x,cat.z,cat.y,.324);
+  assert.ok(cat.y>5.9,'Fell through roof from '+JSON.stringify(start)+' at '+JSON.stringify(cat))
+ }
+ return cat
+}
+for(let b of beams)for(let sign of [1,-1]){
+ const len=(b.axis==='x'?b.w:b.d)+1.213,p={x:b.x,z:b.z};p[b.axis]-=sign*len/2;
+ p.y=floorAt(p.x,p.z);stride(p,b.axis,sign*len)
+}
+for(let p of perches){
+ assert.equal(roofChoices(p)?.kind,'rest');
+ let a={x:p.x,z:p.z+2.19};a.y=floorAt(a.x,a.z);
+ let end=stride(a,'z',-2.19);assert.equal(support(end.x,end.z,end.y)?.kind,'deck');
+ const cat={...end,x:p.x+.48,z:p.z-.05,bed:p,speed:0,yaw:Math.PI};
+ const c={...cat,x:p.x+1.3,z:p.z+.1};startTrail(c,cat);
+ for(let i=0;i<120;i++)walkTrail(c,cat,1/60,true);
+ assert.ok(c.sleeping&&Math.abs(c.x-p.x+.61)<.02&&support(c.x,c.z,c.y)?.kind==='deck');
+}
+console.log('Connected roofs',linked.size,'bidirectional trellises',trellises.length,'leaps',jumps.length,'beams',beams.length,'rest spots',perches.length);
+let S=restore({friends:[1,2,3,4,5],fish:[0,5,8,11],sound:false,quality:'High'});
+assert.equal(S.fish.size,4);assert.equal(S.friends.size,5);assert.ok(!S.sound);
+for(let id=1;id<=5;id++){
+ assert.equal(S.bonds[id],1);assert.ok(!activity(S,id,'rest'));
+ assert.ok(activity(S,id,['','play','nap','fish','up','butterfly'][id]));
+ assert.ok(activity(S,id,'rest'));assert.ok(!activity(S,id,'rest'));assert.equal(S.bonds[id],3)
+}
+S.home=0;S.feathers.add(0);S.scarf=4;
+assert.deepEqual(restore(JSON.parse(serialize(S))),S);
+console.log('Save migration, five friendship stories, home and outfit persistence pass.');
+const {locals,createPeople,offer,visit,meal,windowNap,invitation,adopt,movePeople,working,bowlFull,sill,cafeBowl,
+ advanceClock,dayLength,period,daylight,skipTo,timeText,updateSky,animateResidents}=mod.exports;
+const prior={fish:[1,8,11],friends:[1,3],bonds:[0,3,0,2,0,0],feathers:[1,2],home:1,scarf:1,sound:false,quality:'Eco'};
+const town=restore(prior);
+assert.deepEqual(town.bonds,prior.bonds);
+assert.equal(town.home,1);assert.equal(town.scarf,1);assert.equal(town.hour,16.5);
+assert.equal(timeText(town.hour),'16:30');assert.equal(period(town.hour),'Afternoon');
+assert.equal(daylight(0).night,1);assert.equal(daylight(13).day,1);assert.ok(daylight(20).warm>.9);
+for(let minute=0;minute<1440;minute++){
+ const h=minute/60,{moon,sun,day,warm,night}=daylight(h);
+ assert.ok(Math.abs(moon.length()-1)<.0001&&Math.abs(sun.length()-1)<.0001);
+ assert.ok([day,warm,night].every(n=>Number.isFinite(n)&&n>=0&&n<=1));
+ if(minute%12===0)updateSky(h,minute)
+}
+const sample=restore({});
+advanceClock(sample,dayLength);assert.equal(sample.day,2);assert.equal(sample.hour,16.5);
+sample.still=true;advanceClock(sample,100);assert.equal(sample.hour,16.5);
+skipTo(sample,8);assert.equal(sample.day,3);assert.equal(sample.hour,8);
+for(const target of [sill,cafeBowl]){
+ assert.ok(reach(target.x,target.z,1.55,0));assert.ok(Math.abs(floorAt(target.x,target.z,5,.1)-target.y)<.001)
+}
+for(const [i,p] of locals.entries()){
+ const [start,end]=p.hours;
+ assert.ok(working(i,start)&&!working(i,end));
+ assert.ok(!working(i,start-.01));
+ assert.ok(reach(...p.path[0],1.94,0),p.name+' unreachable');
+}
+const model={...sample,cat:{x:0,y:0,z:39},people:walkers};
+let passed=walkers.map(()=>new Set());
+for(let j=0;j<6100;j++){
+ movePeople(walkers,model,1/60);
+ if(j%50===0)animateResidents(model,j/60);
+ for(let p of walkers){
+  assert.ok(p.active);passed[p.id].add(p.point);
+  if(!p.y){
+   assert.ok(onLand(p.x,p.z,.32));
+   assert.ok(floorAt(p.x,p.z,4,.31)<.06,p.name+' walks into a prop at '+p.x+', '+p.z)
+  }
+ }
+}
+for(const p of walkers)assert.equal(passed[p.id].size,p.path.length,p.name+' did not finish the route');
+model.hour=22.25;movePeople(walkers,model,0);
+for(const p of walkers)assert.ok(!p.active&&!offer(model,p));
+assert.equal(visit(model,0),null);
+assert.ok(!windowNap(town)&&!meal(town)&&!adopt(town));
+assert.ok(visit(town,0).first&&bowlFull(town));
+assert.ok(!windowNap(town));assert.ok(meal(town));assert.ok(!meal(town));
+assert.ok(windowNap(town));assert.ok(!adopt(town));assert.equal(town.bond,3);
+skipTo(town,20);assert.ok(!invitation(town));
+skipTo(town,1);assert.ok(!bowlFull(town));assert.equal(visit(town,0),null);
+skipTo(town,8);assert.ok(invitation(town)&&bowlFull(town));
+assert.ok(visit(town,0).adopt&&visit(town,0).adopt);assert.ok(adopt(town));assert.ok(!adopt(town));
+assert.ok(meal(town)&&windowNap(town));assert.equal(town.bond,4);
+for(let id=1;id<5;id++){assert.ok(visit(town,id).first);assert.ok(!visit(town,id).first)}
+assert.deepEqual(restore(JSON.parse(serialize(town))),town);
+assert.ok(town.home===1&&town.scarf===1&&town.bonds[1]===3);
+assert.equal(restore({day:-2,hour:'bad',bond:7,mealDay:100}).bond,0);
+console.log('All 1,440 sky samples, five schedules and walking routes, daily meals, window nap, adoption and both homes pass.');
+{
+const {presets,defaults,lookOf,cleanName,createStudio,openBook,storageKey,readBackup,backup}=mod.exports;
+assert.equal(spots.filter(s=>s.action==='scratch').length,4);
+const studio=createStudio(),pet=studio.cat;
+assert.equal(presets.length,9);
+const sample=t=>{
+ pet.animate(.05,t);pet.root.updateMatrixWorld(true);
+ pet.root.traverse(m=>assert.ok(m.matrixWorld.elements.every(Number.isFinite),'invalid transform'));
+};
+for(let i=0;i<presets.length;i++){
+ const a=lookOf({...presets[i][1],build:i%3,tail:(i+1)%3,ear:i%3,fluff:i%2});
+ pet.style(a);assert.deepEqual(pet.look,a);
+ if([5,6].includes(a.pattern)){
+  const channel=pet.back.attributes.color;
+  const colours=new Set();
+  for(let k=0;k<channel.count;k++)colours.add(Math.round(10*channel.getX(k)));
+  assert.ok(colours.size>3,'Missing patches');
+ }
+ for(const trick of ['sit','wave','knead','stretch','wash','roll','scratch','blink','sleep','run','jump','climb','prowl']){
+  Object.assign(pet,{trick,speed:trick==='run'?10.68:trick==='prowl'?1.48:0,stalk:+(trick==='prowl'),sleeping:trick==='sleep',climb:+(trick==='climb'),vy:trick==='jump'?3.8:0});
+  for(let j=0;j<21;j++){pet.trickTime=j*.05;sample(i*5+j*.05)}
+ }
+}
+const original=JSON.parse(serialize(town));delete original.look;
+const book=openBook(k=>k==='porto-miao-neighbours-3'?JSON.stringify(original):null);
+assert.equal(book.legacy,true);assert.equal(book.slots[0].look.trim,1);assert.equal(book.slots[0].bond,4);
+const second=restore({look:{name:'Fico',tail:2,ear:2,build:0,eye:4,other:5,trim:7},fish:[2,3],hour:15});
+book.slots[1]=JSON.parse(serialize(second));book.active=1;
+const again=openBook(k=>k===storageKey?JSON.stringify(book):null);
+assert.equal(again.active,1);assert.equal(again.slots[2],null);
+assert.equal(again.slots[0].home,1);assert.deepEqual(again.slots[1],book.slots[1]);
+for(const slot of again.slots.slice(0,2))assert.deepEqual(readBackup(backup(slot)),slot);
+assert.equal(openBook(()=>{throw Error()}).slots[0],null);
+assert.throws(()=>readBackup('{"cat":{}}'));assert.throws(()=>readBackup('not JSON'));
+assert.equal(cleanName('Bébé <>&'),'Bébé');assert.deepEqual(lookOf({trim:3,pattern:99,ear:-1,name:'<>/'}),defaults);
+console.log('Studio, nine starting looks, 13 animation states per cat, slot isolation, legacy import and backup round trips pass.');
+}
+

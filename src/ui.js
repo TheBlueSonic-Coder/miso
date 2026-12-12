@@ -1,0 +1,292 @@
+import {buildings,clamp,cos,sin,TAU,PI,zones} from './engine.js';
+import {fishData} from './world.js';
+import {trellises,perches,jumps,beams} from './roofs.js';
+import {profiles,stages,goal} from './friends.js';
+import {coats} from './cats.js';
+import {timeText,period} from './summer.js';
+import {hint} from './neighbours.js';
+import {dyes} from './looks.js';
+import {fileShelf} from './saves.js';
+const $=q=>document.querySelector(q);
+let ctx,store;
+export function startAudio(){
+ if(!store.sound)return;
+ try{if(!ctx)ctx=new AudioContext();if(ctx.state==='suspended')ctx.resume()}catch{}
+}
+export function playSound(type){
+ if(!store.sound||!ctx)return;
+ let time=ctx.currentTime;
+ function bell(freq,end,len,delay=0,gain=.113,kind='sine'){
+  let a=ctx.createOscillator(),b=ctx.createGain(),now=time+delay;
+  a.type=kind;a.frequency.setValueAtTime(freq,now);a.frequency.exponentialRampToValueAtTime(end,now+len*.9);
+  b.gain.setValueAtTime(.00001,now);b.gain.exponentialRampToValueAtTime(gain,now+.023);b.gain.exponentialRampToValueAtTime(.0001,now+len);
+  a.connect(b);b.connect(ctx.destination);a.start(now);a.stop(now+len+.03)
+ }
+ switch(type){
+  case 'coin':case 'win':(type==='coin'?[784,1175,1568]:[523,659,784,1047,1319,1568]).forEach((f,i)=>bell(f,f,.52,i*.086,.105));break;
+  case 'chime':[523,784,1046].forEach((f,i)=>bell(f,f,.83,.15*i,.063));break;
+  case 'jump':bell(268,629,.253,0,.055);break;
+  case 'land':bell(106,53,.153,0,.052);bell(149,91,.103,.067,.034);break;
+  case 'boop':bell(243,69,.294,0,.122);break;
+  case 'meow':case 'reply':{
+   const f=type==='reply'?628:491;
+   for(let j=1;j<5;j++){
+    let o=ctx.createOscillator(),b=ctx.createGain();o.connect(b);b.connect(ctx.destination);
+    const n=f*j;o.frequency.setValueAtTime(n*.812,time);o.frequency.exponentialRampToValueAtTime(n*1.251,time+.142);o.frequency.exponentialRampToValueAtTime(n*1.192,time+.24);o.frequency.exponentialRampToValueAtTime(n*.743,time+.51);
+    b.gain.setValueAtTime(.0001,time);b.gain.linearRampToValueAtTime(.067/j,time+.094);b.gain.linearRampToValueAtTime(.042/j,time+.254);b.gain.exponentialRampToValueAtTime(.0001,time+.547);o.start();o.stop(time+.56)
+   }
+   break
+  }
+  case 'water':for(let i=0;i<8;i++)bell(380+Math.random()*240,920+Math.random()*420,.19,i*.049,.032);break;
+  case 'purr':for(let j=0;j<22;j++)bell(85,55,.079,j*.049,.053,'triangle');bell(660,622,.42,.095,.043);bell(833,805,.58,.236,.042);break;
+  case 'wind':for(let i=0;i<9;i++)bell(242+i*34,132+i*36,1.517,i*.063,.013);
+ }
+}
+export function bindControls(S,menu,interact,meow,jump,release,cancel){
+ store=S;
+ const canvas=$('#world');let pointer=null,px=0,py=0,stick=null;
+ const clear=()=>{pointer=stick=null;cancel();S.keys.clear();S.stepX=S.stepY=0;$('#stick').style.transform=''};
+ addEventListener('pointerdown',startAudio,true);
+ addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(S.paused==='creator'){if(e.code==='Escape')S.dismissCreator();return}
+  if(e.code==='KeyK'&&!e.repeat){e.preventDefault();S.creator();return}
+  startAudio();
+  if(['ArrowUp','ArrowLeft','ArrowDown','ArrowRight','Space'].includes(e.code)&&!S.paused)e.preventDefault();
+  if(e.repeat)return;
+  if(e.code==='Escape'||e.code==='KeyP'){menu(S.paused?'':'pause');return}
+  if(e.code==='KeyM'){menu(S.paused==='map'||S.paused==='roofs'||S.paused==='locals'?'':S.cat.y>5?'roofs':'map');return}
+  if(e.code==='KeyT'){menu(S.paused==='life'?'':'life');return}
+  if(e.code==='KeyJ'){menu(S.paused==='journal'?'':'journal');return}
+  if(e.code==='KeyB'){menu(S.paused==='actions'?'':'actions');return}
+  if(S.paused)return;
+  const action={KeyV:'face',KeyC:'prowl',KeyF:'dash',KeyR:'rear'}[e.code];
+  if(action){S.action(action);return}
+  if(e.code==='KeyX'&&S.companion){S.farewell();return}
+  S.keys.add(e.code);
+  if(e.code==='Space')jump();if(e.code==='KeyQ')meow();if(e.code==='KeyE')interact();
+
+ });
+ addEventListener('keyup',e=>{S.keys.delete(e.code);if(e.code==='Space')release()});addEventListener('blur',clear);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});
+ canvas.onpointerdown=e=>{if(S.paused)return;canvas.setPointerCapture(e.pointerId);pointer=e.pointerId;px=e.clientX;py=e.clientY};
+ canvas.onpointermove=e=>{
+  if(pointer!==e.pointerId||S.paused)return;
+  S.yaw-=(e.clientX-px)*.0062;S.pitch=clamp(S.pitch+(e.clientY-py)*.0045,.021,1.07);px=e.clientX;py=e.clientY
+ };
+ canvas.onlostpointercapture=()=>pointer=null;
+ canvas.onwheel=e=>{if(!S.paused)S.zoom=clamp(S.zoom+e.deltaY*.0034,3.32,8.75);e.preventDefault()};
+ canvas.oncontextmenu=e=>e.preventDefault();
+ const pad=$('#pad');
+ pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);stick=e.pointerId;pad.onpointermove(e)};
+ pad.onpointermove=e=>{
+  if(e.pointerId!==stick)return;
+  const r=pad.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,z=e.clientY-r.top-r.height/2,n=Math.max(43,Math.hypot(x,z));
+  S.stepX=x/n;S.stepY=z/n;$('#stick').style.transform='translate('+S.stepX*36+'px,'+S.stepY*36+'px)'
+ };
+ pad.onlostpointercapture=()=>{S.stepX=S.stepY=0;stick=null;$('#stick').style.transform=''};
+ $('#leap').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);jump()};
+ $('#leap').onpointerup=release;$('#leap').onpointercancel=cancel;$('#mew').onpointerdown=meow;
+ $('#friendsBtn').onclick=()=>menu('journal');$('#roofsBtn').onclick=()=>menu('roofs');
+ $('#clock').onclick=$('#trailTip').onclick=()=>menu('life');
+ $('#acts').onclick=()=>menu('actions');
+ $('#ask').onclick=interact;$('#pauseBtn').onclick=()=>menu('pause');
+ document.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>menu(b.closest('nav')&&S.cat.y>5?'roofs':'map'));
+ $('#layer').onclick=e=>{if(e.target===$('#layer'))menu('')}
+}
+function drawMap(S,high,local=false){
+ const c=$('#mapview'),g=c.getContext('2d');g.scale(2,2);
+ let u=x=>300+x*7,k=z=>199+z*6;
+ function rect(x,y,w,h,fill,r=0){g.fillStyle=fill;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+ function dot(x,y,r,fill){g.fillStyle=fill;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}
+ rect(0,0,600,464,'#66cddd',26);
+ for(let j=0;j<65;j++){let x=(j*109+14)%599,y=(j*157+8)%463;rect(x,y,13,2,'#94e1e2',1)}
+ rect(55,97,490,341,'#a5ede1',23);
+ zones.forEach(([x,x2,z,z2],i)=>rect(u(x),k(z),7*(x2-x),6*(z2-z),i?'#bd8963':'#f6e5b9',i?2:14));
+ for(let [x,z,w,h] of [[-9,27,8,12],[12,27,20,11],[16,-11,16,12]])rect(u(x),k(z),w*7,h*6,'#b3cd71',10);
+ for(let {x,z,w,d} of buildings){
+  rect(u(x-w/2),k(z-d/2)+3,w*7,d*6,'#d1905c',5);rect(u(x-w/2),k(z-d/2),w*7,d*6,'#efad79',5);rect(u(x-w/2)+2,k(z),w*7-4,1,'#fbd5ad')
+ }
+ rect(u(-21.45),k(20.64),70,44,'#d3ba8a',5);dot(u(-3),k(-3.28),16,'#cda077');dot(u(-3),k(-3.28),13,'#5ec2cc');dot(u(-3),k(-3.28),5,'#fcfcde');
+ dot(u(3.68),k(35.8),17,'#db7858');
+ if(!high){
+ for(let [x,z,name] of [[-5,-19,'Porto Miao'],[-23,10.2,'Market Lane'],[24,-10.9,'Lemon Grove'],[0,-1.5,'Piazza del Sole'],[-16,28.5,'Sunset Terrace'],[10,37.5,'Windmill Park'],[0,16.5,'Via del Vento']]){
+  g.textAlign='center';g.font='600 14px Fredoka, sans-serif';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#fff4d8';g.strokeText(name,u(x),k(z));g.fillStyle='#5f4839';g.fillText(name,u(x),k(z))
+ }
+ if(local){
+  for(let p of S.people){
+   const x=u(p.x),y=k(p.z);
+   dot(x,y,11,'#fff8eb');dot(x,y,9,p.active?p.colour:'#8b8072');
+   g.font='bold 13px Nunito';g.textAlign='center';g.fillStyle='white';g.fillText(p.active?p.name[0]:'z',x,y+4);
+   const tx=p.id===0?363:p.id===3?254:x,ty=p.id===0?Math.max(216,y+5):p.id===3?y+4:y-14;
+   if(p.id===0||p.id===3){
+    const side=p.id===0?1:-1;
+    g.beginPath();g.strokeStyle=p.colour;g.lineWidth=1.5;g.moveTo(x+side*10,y);g.lineTo(tx-side*4,ty-4);g.stroke()
+   }
+   g.textAlign=p.id===0?'left':p.id===3?'right':'center';g.font='900 14px Nunito';g.strokeStyle='#fff9eb';g.lineWidth=4;g.strokeText(p.name,tx,ty);g.fillStyle=p.colour;g.fillText(p.name,tx,ty)
+  }
+  const x=u(5.48),y=k(2.39);
+  g.textAlign='left';g.strokeStyle='#fff9eb';g.lineWidth=4;g.strokeText('Caffè Sole',x+12,y-14);g.fillStyle='#934327';g.fillText('Caffè Sole',x+12,y-14);
+ }else{
+ fishData.forEach(([x,z],i)=>{
+  if(S.fish.has(i))return;
+  g.save();g.translate(u(x),k(z));g.rotate(-.28);g.strokeStyle='#a55d18';g.lineWidth=1.46;g.fillStyle='#ffca32';
+  g.beginPath();g.moveTo(5,0);g.quadraticCurveTo(-1,-11,-9,0);g.quadraticCurveTo(-1,11,5,0);g.lineTo(10,5);g.lineTo(10,-5);g.closePath();g.fill();g.stroke();dot(-4,-.5,1.28,'#8e572b');g.restore()
+ });
+ for(let a of S.pals){
+  const x=u(a.x),y=k(a.z),met=S.friends.has(a.id);
+  dot(x,y,10,'#fff9e7');dot(x,y,8,met?'#2c9a7c':'#ef7060');
+  g.textAlign='center';g.font='bold 12px Nunito';g.fillStyle='white';g.fillText(met?'✓':'?',x,y+4);
+  const labelY=y+(a.id===3||a.id===1?22:-12);
+  g.font='900 12px Nunito';g.strokeStyle='#fffaed';g.lineWidth=3.5;g.strokeText(a.name,x,labelY);g.fillStyle='#81413c';g.fillText(a.name,x,labelY)
+ }
+ }
+ }else{
+  function path(x,z,tx,tz,color,size,dash){
+   g.strokeStyle=color;g.lineWidth=size;g.setLineDash(dash);g.lineCap='round';g.beginPath();g.moveTo(u(x),k(z));g.lineTo(u(tx),k(tz));g.stroke();g.setLineDash([])
+  }
+  for(let b of beams){
+   const dx=b.axis==='x'?b.w*.5:0,dz=b.axis==='z'?b.d*.5:0;
+   path(b.x-dx,b.z-dz,b.x+dx,b.z+dz,'#89523a',6,[])
+  }
+  for(let {a,b} of jumps)path(a.x,a.z,b.x,b.z,'#177d82',3,[2,5]);
+  for(let t of trellises){
+   const x=u(t.bottom.x),y=k(t.bottom.z);
+   dot(x,y,10,'#fffcf0');dot(x,y,8,'#dc5942');g.font='bold 17px Nunito';g.textAlign='center';g.fillStyle='#fff8e4';g.fillText('↑',x,y+5)
+  }
+  for(let p of perches){
+   const x=u(p.x),y=k(p.z);
+   dot(x,y,10,'#fff9e9');dot(x,y,8,S.feathers.has(p.id)?'#619367':'#127e94');g.font='bold 13px Nunito';g.fillStyle='white';g.textAlign='center';
+   g.fillText(S.home===p.id?'♥':S.feathers.has(p.id)?'✓':'★',x,y+4)
+  }
+  g.font='600 15px Fredoka, sans-serif';g.fillStyle='#225065';g.fillText('Porto Miao',271,81)
+ }
+ g.save();g.translate(u(S.cat.x),k(S.cat.z));g.rotate(-S.yaw);g.beginPath();g.moveTo(0,-13);g.lineTo(-8,8);g.lineTo(0,5);g.lineTo(8,8);g.closePath();g.strokeStyle='#ffffff';g.lineWidth=4;g.stroke();g.fillStyle='#1c4677';g.fill();g.restore()
+}
+const hex=n=>'#'+n.toString(16).padStart(6,'0');
+function journal(S,p,menu){
+ let faces=document.querySelector('#face').innerHTML;
+ p.innerHTML+='<h1>Cat friends</h1><p>Greet a cat, try their favourite activity together, then share a nap on a rooftop rug.</p>';
+ for(let a of S.pals){
+  const c=coats[a.id],rank=S.bonds[a.id];
+  let portrait=faces.replaceAll('#f59338',hex(c[0])).replaceAll('#cc592b',hex(c[1])).replaceAll('#8e4930',hex(c[1])).replaceAll('#ffc95d',hex(profiles[a.id].color)).replaceAll('#493434',a.id===4?'#fce78c':'#392d37');
+  let hearts=[1,2,3].map(i=>'<svg style="color:'+(rank>=i?'#ed615c':'#ded1b9')+'"><use href="#heart"/></svg>').join('');
+  p.innerHTML+='<div class="entry"><svg viewBox="0 0 90 90">'+portrait+'</svg><div class="bio"><div class="bar"><div><strong>'+a.name+'</strong><span class="badge">'+profiles[a.id].trait+' · '+stages[rank]+'</span></div><div class="link">'+hearts+'</div></div><div class="request">'+goal(S,a.id)+'</div></div></div>'
+ }
+ p.innerHTML+='<div class="outfit">Accessories</div><div class="row"><button class="action" id="town">Town map</button><button class="action" id="routes">Rooftops</button><button class="action main" id="resume">Resume</button></div>';
+ for(let i=0;i<dyes.length;i++){
+  if(i>0&&i<=5&&S.bonds[i]!==3)continue;
+  const b=document.createElement('button');b.className='swatch'+(S.look.trim===i?' chosen':'');b.title=dyes[i][0];
+  b.setAttribute('aria-label',b.title+' accessory');b.style.background=hex(dyes[i][1]);
+  b.textContent=S.look.trim===i?'✓':'';b.onclick=()=>{S.dress(i);menu('journal')};p.querySelector('.outfit').appendChild(b)
+ }
+ $('#town').onclick=()=>menu('map');$('#routes').onclick=()=>menu('roofs')
+}
+function faceCard(p){
+ const id=p.id,hair=['#512d2c','#483b40','#322237','#989595','#a4482e'][id],c=['#df9368','#bd7853','#aa6749','#efb782','#f4bd90'][id];
+ return `<svg viewBox="0 0 60 60" aria-hidden="true">
+ <circle cx="30" cy="30" r="29" fill="#${['ffd28b','91d7dc','badf98','d5c4ed','ffccb4'][id]}"/>
+ <path d="M9 50Q30 26 51 50Q30 68 9 50" fill="${p.colour}"/>
+ <circle cx="30" cy="26" r="19" fill="${hair}"/>
+ <circle cx="30" cy="29" r="17" fill="${c}"/>
+ <path d="M13 25Q15 0 35 12Q49 13 47 29L36 18Q28 25 13 25" fill="${hair}"/>
+ <g fill="#3f2732"><ellipse cx="23" cy="29" rx="2.2" ry="3"/><ellipse cx="37" cy="29" rx="2.2" ry="3"/></g>
+ <path d="M26 36Q30 40 34 36" stroke="#653539" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+ ${id===0||id===2?'<circle cx="38" cy="11" r="9" fill="'+hair+'"/><path d="M15 16Q33 1 45 18" stroke="'+p.colour+'" stroke-width="4" fill="none"/>':''}
+ ${id===1||id===4?'<path d="M10 20Q13 -3 42 9L48 20" fill="'+(id===1?'#264663':'#eaa841')+'"/><rect x="5" y="15" width="50" height="6" rx="3" fill="#fff3d0"/>':''}
+ ${id===3?'<g stroke="#413e4d" stroke-width="1.8" fill="none"><circle cx="22" cy="29" r="6"/><circle cx="38" cy="29" r="6"/><path d="M28 29h4"/></g>':''}
+ </svg>`
+}
+function townLife(S,p,menu,save){
+ const phase=period(S.hour);
+ p.innerHTML+=`<h1>Town life</h1>
+ <div class="dayview ${phase}">
+ <svg viewBox="0 0 470 106" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="376" cy="49" r="28" fill="#fff3b3"/><path d="M0 74Q66 88 130 80T264 80T396 80T529 80V110H0" fill="#167d9c" opacity=".68"/>
+ <g stroke="#fff6d5" fill="#fff6d5" stroke-width="1.4"><path d="M242 64Q249 61 254 69Q261 57 268 62M275 46Q282 42 288 51Q292 41 301 44" fill="none"/><path d="M345 87L344 49L323 77L342 77M349 59L349 77H367Z"/><path d="M319 82H368L360 90H327Z" fill="#a84431"/></g>
+ <path fill="#faf1cd" d="M405 97L413 47H429L437 97Z"/><path fill="#d75940" d="M409 72L411 59H431L433 72Z M406 38L421 25L436 38Z"/><path stroke="#344666" stroke-width="4" d="M406 47H436M413 47V37M429 47V37"/>
+ <path fill="#245e67" d="M371 106L402 89L429 86L462 74L479 95V106Z"/></svg>
+ <div><b>Day ${S.day} · ${phase}</b><strong>${timeText(S.hour)}</strong></div>
+ </div><div class="times">${[[8,'Morning'],[12,'Noon'],[20,'Sunset'],[22.25,'Night']].map(([h,label])=>'<button data-hour="'+h+'">'+label+'</button>').join('')}</div>
+ <div class="flow"><span>Skip ahead to the next chosen time.</span><button id="hold">${S.still?'Resume clock':'Hold clock'}</button></div>
+ <div class="message"><div><strong>${S.bond===4?'Home at Caffè Sole':'Miso & Sofia'}</strong><span class="link">${[1,2,3,4].map(i=>'<svg style="color:'+(S.bond>=i?'#ed615c':'#dac4af')+'"><use href="#heart"/></svg>').join('')}</span></div>${hint(S)}</div>
+ ${S.people.map(a=>`<div class="neighbour">${faceCard(a)}<div><b>${a.name}</b> ${S.met[a.id]?'♥':''} · ${a.role}<small>${a.place} · ${timeText(a.hours[0])} – ${timeText(a.hours[1])}</small></div><em class="${a.active?'out':''}">${a.active?'Outside':'Indoors'}</em></div>`).join('')}
+ <div class="row"><button class="action" id="neighbourMap">Find people</button>${S.bond===4?'<button class="action" id="visitCafe">Caffè Sole</button>':''}<button class="action main" id="resume">Resume</button></div>`;
+ p.querySelectorAll('[data-hour]').forEach(b=>b.onclick=()=>S.nextTime(Number(b.dataset.hour)));
+ $('#hold').onclick=()=>{S.still=!S.still;save();$('#hold').textContent=S.still?'Resume clock':'Hold clock'};
+ $('#neighbourMap').onclick=()=>menu('locals');
+ if($('#visitCafe'))$('#visitCafe').onclick=S.visitCafe
+}
+function adoption(S,p,menu){
+ p.innerHTML+=`<div class="pair">${faceCard(S.people[0])}<svg viewBox="0 0 90 90"><use href="#face"/></svg></div>
+ <h1>A home for Miso</h1><p>“You always find the sunniest seat in my café. How about we make it yours for good?”</p>
+ <div class="message">Let Sofia adopt you and put your name on the window seat. You can come back here from the clock menu and keep your rooftop home too.</div>
+ <div class="row"><button class="action" id="later">Maybe later</button><button class="action main" id="yes">Move in with Sofia</button></div>`;
+ $('#later').onclick=()=>menu('');$('#yes').onclick=S.accept
+}
+function actions(S,p){
+ const poses=[
+  ['sit','Sit','M4 19v-9l-1-6 6 3q3-1 6 0l6-3-1 6v9M8 12v1m8-1v1m-5 2 1 1 1-1M2 20h20'],
+  ['stretch','Stretch','M3 18h5L15 9l5 9h2M5 12v-2l2 1 2-1v2a2 2 0 1 1-4 0M15 9q5-1 5-6'],
+  ['roll','Roll over','M4 12a8 8 0 1 0 3-6L4 9M4 4v5h5m1 4a2.5 2.5 0 1 0 5-1 4.5 4.5 0 0 0-7-3'],
+  ['knead','Knead','M4 10q-3 1-2 6l1 3q1 3 5 2t2-7q-1-5-6-4M15 4q-3 2-2 6l1 3q2 4 6 1 3-1 1-7-2-5-6-3M4 5V3m4 3 .5-2m9 15v2m4-3 .5 2'],
+  ['wash','Wash','M12 4Q5 12 5 15a7 7 0 0 0 14 0q0-2-3-6M9 15q0 2 2 2M19 2v5m-2.5-2.5h5M4 5v4M2 7h4'],
+  ['wave','Wave','M7 19q-2-2-3-7-1-4 2-3l2 2V5q1-4 3 0v4-6q2-3 3 1v5-4q2-2 3 1v5q3-4 3 1 0 7-4 9m-11 1-3-3M19 2l3 3'],
+  ['blink','Slow blink','M2 10q4 6 8 0m4 0q4 6 8 0M6 13v2m12-2v2M10 17q2 2 4 0'],
+  ['nap','Nap','M3 12h8l-8 9h8m2-14h5l-5 6h5m0-11h4l-4 4h4'],
+  ['stand','Stand up','M12 19V4m-6 6 6-6 6 6M4 21h16'],
+  ['prowl',S.prowl?'Walk normally':'Prowl','M3 16h4q2-5 5-5h6l3 5h-6M9 17h3m6-6q4-2 2-5M3 8l2 2 3-1v3a2.5 2.5 0 0 1-5 0Z','C'],
+  ['dash','Zoomies','M14 2 5 14h6l-1 8 9-12h-6z','F'],
+  ['face',S.portrait?'Follow view':'Face camera','M3 7h5l2-3h4l2 3h5v13H3zM16 13a4 4 0 1 0-8 0 4 4 0 0 0 8 0','V']
+ ];
+ p.innerHTML+='<h1>Cat actions</h1><p>Move to finish a pose. Try a slow blink near a friend.</p><div class="moves"></div>';
+ for(const [id,title,d,k] of poses){
+  const b=document.createElement('button');b.className='pose';
+  b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>'+title+(k?'<small aria-hidden="true">'+k+'</small>':'');
+  b.onclick=()=>S.action(id);p.querySelector('.moves').appendChild(b)
+ }
+}
+export function showMenu(S,menu,save,home,reset){
+ const p=$('#panel'),mode=S.paused;
+ $('#hud').hidden=!!mode;$('#layer').hidden=!mode;
+ if(!mode){$('#world').focus({preventScroll:true});return}
+ p.className=mode;p.innerHTML='<button id="close" aria-label="Close" class="close">×</button>';p.scrollTop=0;
+ const sound=()=>S.sound?'Sound on':'Sound off';
+ if(mode==='actions')actions(S,p);
+ else if(mode==='shelf')fileShelf(S,p,menu);
+ else if(mode==='life')townLife(S,p,menu,save);
+ else if(mode==='adoption')adoption(S,p,menu);
+ else if(mode==='journal')journal(S,p,menu);
+ else if(mode==='map'||mode==='roofs'||mode==='locals'){
+  const high=mode==='roofs',local=mode==='locals';p.className='map';
+  const legend=local?'<span class="blue">● Outside</span><span>z Indoors</span>':high?'<span class="coral">↑ Trellis</span><span class="blue">★ Feather</span><span class="blue">··· Leap</span><span style="color:#89523a">━ Beam</span>':'<span class="coral">● New cats</span><span class="blue">✓ Friends</span><span><svg><use href="#fish"/></svg>Hidden fish</span>';
+  const status=local?S.met.filter(Boolean).length+' of 5 neighbours met · '+timeText(S.hour):high?S.feathers.size+' of 6 feathers · Climb and leap at the marked spots.':S.friends.size+' of 5 friends &nbsp; · &nbsp; '+S.fish.size+' of 12 golden fish';
+  p.innerHTML+='<h1>Porto Miao</h1><div class="tabs"><button id="town">Streets</button><button id="routes">Rooftops</button><button id="localMap">People</button></div><div class="legend"><span style="color:#1c4677">▲ Miso</span>'+legend+'</div><canvas id="mapview" width="1200" height="928"></canvas><div class="legend">'+status+'</div><div class="row"><button class="action" id="pauseMenu">Menu</button><button class="action" id="book">Journal</button><button class="action main" id="resume">Resume</button></div>';
+  $(local?'#localMap':high?'#routes':'#town').className='on';$('#localMap').onclick=()=>menu('locals');$('#town').onclick=()=>menu('map');$('#routes').onclick=()=>menu('roofs');$('#book').onclick=()=>menu('journal');
+  if(local){$('#book').textContent='Town life';$('#book').onclick=()=>menu('life')}
+  drawMap(S,high,local);$('#pauseMenu').onclick=()=>menu('pause')
+ }else if(mode==='reset'){
+  p.innerHTML+='<h2>Start a new summer for Miso?</h2><p>Only the current cat’s progress and earned colours will reset. Its name and coat will stay. The other saves are safe.</p><div class="row"><button class="action" id="cancel">Cancel</button><button class="action main" id="restart">Start again</button></div>';
+  $('#cancel').onclick=()=>menu('shelf');$('#restart').onclick=reset
+ }else{
+  const touch=matchMedia('(pointer:coarse)').matches;
+  const guide=touch?['Move & run','Drag the stick','Look around','Swipe the view','Greet or play','Tap the prompt','Jump or meow','Tap the buttons']:['Walk & run','W A S D  ·  Hold Shift','Look around','Drag or arrow keys','Zoom','Mouse wheel','Camera front · back','V  ·  R','Actions · Edit cat','B  ·  K','Prowl · Zoomies','C  ·  F','Jump','Space','Greet or play','E','Meow','Q','Map  ·  Pause','M  ·  Esc'];
+  p.innerHTML+='<h1>Porto Miao</h1><p>Meet five cats and collect twelve golden fish. Walk with a friend or stop for a nap. Hearts refill when Miso slows down.</p><div class="guide">'+guide.map((a,i)=>i%2?'<b>'+a+'</b>':'<span>'+a+'</span>').join('')+'</div><div class="row"><button class="action" id="showMap">Town map</button><button class="action" id="sound">'+sound()+'</button></div><div class="row"><button class="action" id="home">Go to square</button><button class="action main" id="resume">Resume</button></div><div class="row"><button class="action" id="editKitty">Edit your cat</button><button class="action" id="reset">Your cats &amp; saves</button></div><div style="font-size:12px;color:#647466;margin-top:10px">'+(S.save?'Friends and fish save in this browser.':'Progress lasts until this tab closes.')+'</div>';
+  p.querySelector('p').textContent=touch?'Tap Jump for a hop or hold and release for a long pounce. Tap the prompt to climb trellises and leap from teal arrows.':'Tap Space for a hop or hold and release to pounce. Press E at a trellis or teal arrows. Press X to say goodbye.';
+  const extra=document.createElement('div');extra.className='row';p.querySelector('.guide').after(extra);
+  const btn=(label,fn)=>{const b=document.createElement('button');b.className='action';b.textContent=label;b.onclick=fn;extra.appendChild(b)};
+  btn('Journal',()=>menu('journal'));btn('Town life',()=>menu('life'));btn('Rooftops',()=>menu('roofs'));
+  if(S.home!=null||S.bond===4){
+   const houses=document.createElement('div');houses.className='row';
+   houses.innerHTML=(S.home!=null?'<button id="roofHome" class="action">Rooftop home</button>':'')+(S.bond===4?'<button class="action" id="visitCafe">Caffè Sole</button>':'');
+   extra.after(houses);if($('#visitCafe'))$('#visitCafe').onclick=S.visitCafe;if($('#roofHome'))$('#roofHome').onclick=S.recall
+  }
+  p.lastElementChild.textContent=S.save?'Your progress saves in this browser.':'Progress lasts until this tab closes.';
+  const q=document.createElement('button');q.className='secondary';q.textContent='Graphics · '+S.quality;
+  p.lastElementChild.before(q);$('#editKitty').onclick=()=>S.creator();q.onclick=()=>{S.quality=S.quality==='Auto'?'High':S.quality==='High'?'Eco':'Auto';q.textContent='Graphics · '+S.quality;save();S.resize()};
+  $('#showMap').onclick=()=>menu('map');$('#home').onclick=home;$('#reset').onclick=()=>menu('shelf');
+  $('#sound').onclick=()=>{S.sound=!S.sound;save();$('#sound').textContent=sound();if(S.sound){startAudio();playSound('boop')}}
+ }
+ const nodes=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);
+ while(nodes.nextNode())if(!nodes.currentNode.parentElement.closest('#slots'))nodes.currentNode.nodeValue=nodes.currentNode.nodeValue.replaceAll('Miso',()=>S.look.name);
+ $('#close').onclick=()=>menu('');if($('#resume'))$('#resume').onclick=()=>menu('')
+}

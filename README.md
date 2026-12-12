@@ -1,0 +1,137 @@
+# Porto Miao · Nine Lives 4.0
+
+Play as a cat of your own design on a Mediterranean island. The town is one outdoor area with streets, a market, a windmill, a harbour and 18 connected rooftops. Watch the sun set over the harbour, get to know the residents and find a second home at Caffè Sole. Explore at your own pace.
+
+## A day in Porto Miao
+
+Open [Nine Lives 4.0](releases/v4.0-nine-lives/Porto%20Miao.html) from disk or use your existing **outputs/Porto Miao.html** in a browser with WebGL 2 enabled. The finished file bundles the game, graphics, fonts and sound code for offline play.
+
+The first time you play, choose one of nine looks and give your cat a name. Drag the model to turn it around or select **Try a pose**. You can set the colours of the eyes independently under **Face** by switching off **Match eye colours**. Use **Body** to choose the size, coat length and tail. **Style** includes scarves, bow ties, bell collars and daisies. Click **Play** to walk into the square.
+
+Click your cat’s portrait or press **K** to make changes at any time. Click **Cancel** to discard them. This keeps your progress, including friendships and homes.
+
+Click the paw in the bottom corner or press **B** to try sitting, stretching, rolling, kneading, washing, waving, slow blinking or napping. Move to get up. Try the slow blink near Luna. Press **V** for a close view and **R** to reset the camera. One of the four rope scratching posts is just behind you and to the left as you start in the square. Walk up and use **E**.
+
+Press **T** or click the clock to see the residents’ hours, your next step with Sofia and the time controls. One day lasts about 12 minutes of active play. Pick Morning, Noon, Sunset or Night to skip forward to the next occurrence. **Hold clock** keeps the current light and opening hours while you explore. **Resume clock** starts time again. Opening menus and switching to a hidden tab pause the game.
+
+### A home for your cat
+
+1. Walk towards the café with the red and white awning to the right of the fountain. Press **E** near Sofia, the café owner in the red apron.
+2. Find the blue bowl beside the window and press **E** for a snack. Move to the striped cushion and press **E** again to nap.
+3. Return to Sofia on a later game day between 07:00 and 22:00. If it is afternoon or evening, choose **Morning** on the clock for a quick visit the next day.
+4. Choose whether to move in with Sofia. You can choose **Maybe later** and come back when you like. If you accept, a heart charm appears on your cat and a nameplate on the seat. Use **Caffè Sole** in Town life or the pause menu to return there.
+
+Breakfast refills at 06:00. You do not lose energy or progress for missing a meal. The window seat is outdoors, and adoption leaves your rooftop choice intact.
+
+Select **Find people** in Town life or **People** on the map to locate each neighbour. Greet them with **E** when they are outside. Use **Q** near a neighbour to call out.
+
+| Resident | Find them | Outside |
+| --- | --- | --- |
+| Sofia | Serving at Caffè Sole | 07:00 – 22:00 |
+| Nico | Unloading fish at the west pier | 05:00 – 19:00 |
+| Ines | Carrying fruit in Market Lane | 08:00 – 20:00 |
+| Aldo | Hanging washing on the west balcony | 08:00 – 18:00 |
+| Rosa | Tending the garden in Windmill Park | 06:00 – 21:00 |
+
+### An afternoon with Luna
+
+1. Walk forward and a little to the right to meet Luna, the blue-grey cat near the fountain. Press **E** to greet her. She will join you.
+2. Find the striped beach ball to the left of the fountain and press **E** to bat it while Luna is nearby. Check the journal with **J** to see her next wish.
+3. Find a flower-covered wooden trellis marked with a paw. There is one on each side of the starting square. Press **E** to climb. Look for teal arrows near a roof edge and press **E** to leap across. You can also walk over wooden beams.
+4. Follow a blue feather to a rooftop rug. Press **E** to take a nap with Luna. Best friends give you a new scarf colour. Pick any unlocked colour in the journal.
+
+## Controls
+
+| Action | Control |
+| --- | --- |
+| Move relative to the camera | W, A, S, D |
+| Run | Hold Shift while moving |
+| Look around | Drag or use arrow keys |
+| Camera close-up · behind your cat | V · R |
+| Prowl at a low, slow walk | C to toggle |
+| Zoomies | F to dash, steer with movement keys |
+| Actions | B or the Actions button |
+| Edit your cat | K or the portrait |
+| Choose a save, start another story or back up a cat | Esc, then Your cats & saves |
+| Adjust camera distance | Scroll wheel |
+| Hop | Tap Space |
+| Pounce | Hold Space to crouch, aim with the landing ring and release |
+| Greet a cat, climb, leap or use a nearby object | E or click the prompt |
+| Meow | Q |
+| Say goodbye to a companion | X or the cross on their panel |
+| Friendships and scarf colours | J or the paw counter |
+| Clock, neighbours and café story | T or the clock |
+| Town map | M or the folded map icon |
+| Rooftop routes | Feather counter or the rooftop layer of the map |
+| Pause and settings | Esc or P |
+
+On a touchscreen, use the stick on the left, swipe the view to look around and tap the action buttons. Push the stick all the way to run. Landscape orientation gives you more room.
+
+The hearts beside your cat show running energy. Zoomies use energy and have a short cooldown. Slow down to recover. To reach a fish on stacked crates, jump onto the smaller crate first. For the longest assisted leaps, use the marked take-off points. The island boundary keeps your cat on dry land. The interiors of houses are closed.
+
+## Friends and homes
+
+Each cat has a favourite activity. Invite one companion at a time. Friends follow your path across the roofs as well as through town. Press **E** near a companion to nuzzle them and hear a hint. You can invite a different cat at any time. Friendship progress stays with each cat.
+
+| Cat | Favourite activity | Scarf |
+| --- | --- | --- |
+| Luna | Bat a beach ball | Lagoon |
+| Olive | Nap by a bench | Cornflower |
+| Pip | Watch fish at the end of a harbour pier | Marigold |
+| Fig | Climb a trellis | Bougainvillea |
+| Sunny | Pounce on a butterfly near the windmill | Leaf |
+
+When your companion becomes a close friend, share a nap at any rooftop rug to become best friends. The last rooftop rug where your cat slept becomes home. Use **Rooftop home** in the pause menu to visit it, or **Go to square** to return to the starting point. You can collect 12 golden fish and six rooftop feathers in any order.
+
+## Saved games
+
+Each of the three slots holds a separate cat and story. Open **Your cats & saves** in the pause menu. Choose an empty slot to start another cat, select a different cat to resume its story, or select your current cat to edit it. Each session starts in the square. Invite your companion again to resume a walk.
+
+The browser saves the name, appearance, day, time, clock setting, neighbours, adoption progress, fish, feathers, friendships, homes, graphics and sound settings when storage is available. **Reset this cat’s progress** asks before clearing the selected story and earned colours. It keeps the cat’s name and appearance. Eco and High graphics settings are in the pause menu.
+
+Use **Save file** to download the current cat and story as JSON. **Import file** adds a Nine Lives backup to an empty slot. When all three slots are occupied you can cancel or confirm replacement of the current cat. Export a backup first to keep the previous story.
+
+On first launch, Nine Lives looks for an earlier game in the same browser storage, starting with Summer Days, then Rooftop Friends and finally the original Porto Miao. Earlier editions keep their own data. Use the same browser profile and file location when upgrading. Browser storage can differ between local files, private sessions and web addresses. Back up each cat separately before moving files or clearing browser storage.
+
+## Building from source
+
+Open a terminal at the repository root. See [development and rollback](docs/DEVELOPMENT.md) and the [handover](HANDOVER.md). Use Node.js 22 or 24 and npm. On Windows PowerShell, run the following commands.
+
+```powershell
+Set-Location src
+npm.cmd ci
+npm.cmd test
+npm.cmd run build
+```
+
+On macOS or Linux use `cd src`, then `npm ci`, `npm test` and `npm run build`. Installation needs access to the npm registry. The build writes identical **outputs/Porto Miao.html** and **outputs/index.html** files alongside the src folder. Rebuilding replaces that generated HTML. Edit the files in src to make lasting changes.
+
+For an optional local preview from src, run `npm run preview` and open http://127.0.0.1:48716/ in a browser. Stop the server with Ctrl+C. The server exposes only the built game at the root path. The preview and a directly opened file use separate browser storage.
+
+## Where to edit
+
+| File | What it controls |
+| --- | --- |
+| summer.js | Clock, sky, sea, lighting and shadows |
+| neighbours.js | Working hours, resident paths, meals, Sofia’s story and save validation |
+| residents.js | Animated neighbours, laundry, café window and fishing crates |
+| game.js | Player movement, jumping, camera, cat behaviours, collecting, object interactions and progress |
+| cats.js | Cat models, painted coats, paw placement, expressions, poses and tail motion |
+| looks.js | Presets, palettes, validation and portraits |
+| studio.js and maker.js | Character creator scene, controls and live preview |
+| saves.js | Slot storage, migration and JSON backup files |
+| friends.js | Companion movement, personalities, friendship milestones and save validation |
+| roofs.js | Trellises, beams, marked jumps, rugs and feather locations |
+| world.js | Town layout, cats, collectibles, fountain, garden, pier and windmill |
+| village.js | Architecture, plants, market stalls, café tables and props |
+| coast.js | Sky, sea, shoreline, boats, birds and paving |
+| engine.js | Rendering, lighting, visibility and collision helpers |
+| ui.js and index.html | Map, sound, input, menus and HUD |
+| check.mjs | Town routes, rooftop traversal, companion movement, friendship milestones and save tests |
+| build.mjs | Single-file bundling and licence inclusion |
+
+The tests search a grid of walkable surfaces to approximate street access and use the movement code on stairs, beams and rugs. They check the roof network, traverse the marked climbs and leaps in both directions with a companion, and exercise all five friendship progressions and save migration. They also check 1,440 samples of the sky, the residents’ walking routes and schedules, breakfast, adoption and saving both homes. The suite also tests the creator, nine looks, thirteen animation states per cat and save file round trips. The renderer is stubbed during these checks. Play in a browser to review camera angles, animations and free jumps.
+
+## Credits
+
+Three.js is distributed under the MIT licence. Fredoka and Nunito are bundled through Fontsource under the SIL Open Font License. The build embeds those notices in the HTML. All scenery and characters are constructed in code.
