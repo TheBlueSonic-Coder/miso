@@ -12,6 +12,8 @@ import {plan,placeForHour,resumeDay,updateRoutine,reconnect,walkTime} from './ro
 import {walkingMap,walkPath} from './streets.js';
 import {createPeople,movePeople,cafeBowl,sill,offer,visit,meal,bowlFull,windowNap,adopt,invitation,hint} from './neighbours.js';
 import {animateResidents,signName} from './residents.js';
+import {createCustomers,moveCustomers,nearbyCustomer} from './piazza.js';
+import {wildlife,birdHours,resetFlock,stepFlock,scatter} from './wildlife.js';
 const $=s=>document.querySelector(s),svg=n=>'<svg><use href="#'+n+'"/></svg>';
 import {openBook,storageKey} from './saves.js';
 import {creator,preview} from './maker.js';
@@ -27,12 +29,19 @@ function save(){
  try{localStorage.setItem(storageKey,JSON.stringify(book));S.save=true}catch{S.save=false}
 }
 S.saveNow=save;
-S.people=createPeople();buildTown(S.people);
+S.people=createPeople();S.customers=createCustomers();buildTown(S.people,S.customers);
+const flock=wildlife();
+let flutterDelay=0;
 for(const p of S.people){
  const a=p.tag=document.createElement('div');a.className='marker local';a.textContent=p.name;
  a.style.color=p.colour;a.hidden=true;$('#bubbles').appendChild(a)
 }
 const cat=S.cat=new Cat(0,0,9,1,S.look);
+function syncPiazza(){
+ movePeople(S.people,S,0);moveCustomers(S.customers,S,0);
+ resetFlock(flock.birds,S.day);flutterDelay=0
+}
+syncPiazza();
 const pals=S.pals=catData.map(([name,x,z,phrase],i)=>{
  const c=new Cat(i+1,x,z,.9);
  let tag=document.createElement('div');tag.className='marker';tag.innerHTML='<i></i><i></i><i></i>';$('#bubbles').appendChild(tag);
@@ -275,7 +284,7 @@ S.visitCafe=()=>{
  toast('Home at Caffè Sole','heart')
 };
 S.nextTime=h=>{
- const d=S.day;skipTo(S,h);movePeople(S.people,S,0);save();
+ const d=S.day;skipTo(S,h);syncPiazza();save();
  for(const c of pals)if(c!==S.companion){
   if(c.leavingCafe)backOutside(c);
   if(dist(plan(c.id,h))>1.62)placeForHour(c,h);
@@ -352,7 +361,13 @@ function interact(){
  }
  if(a.action==='bat'){
   cat.yaw=face(cat,a);cat.pat=.55;cat.trick='bat';cat.trickTime=0;
-  cafeRoom().cutlery.bat(cat);together();return
+  cafeRoom().cutlery.bat(cat);together();
+  const guest=nearbyCustomer(S);
+  if(guest&&guest.talk<=0){
+   guest.greet=1.1;guest.talk=2.7;
+   say(guest,cat.y>1?'There goes my teaspoon!':'A little percussion, Miso?',2.7)
+  }
+  return
  }
  if(a.action==='enter'||a.action==='exit'){throughDoor(a.action==='enter');return}
  if(a.action==='cosy'){
@@ -395,8 +410,12 @@ function interact(){
 function meow(){
  if(meowDelay>0||S.paused||arrival)return;
  meowDelay=.76;nap=0;cat.call=.576;cat.trick='';cat.happy=1.15;say(cat,'Mrrrow!',1.21);playSound('meow');
- const local=S.people.find(p=>p.active&&dist(p)<6.6&&Math.abs(cat.y-p.y)<5.65);
- if(local){
+ const guest=nearbyCustomer(S);
+ const local=S.people.filter(p=>p.active&&dist(p)<6.6&&Math.abs(cat.y-p.y)<5.65).sort((a,b)=>dist(a)-dist(b))[0];
+ if(!S.insideCafe&&birdHours(S.hour)&&scatter(flock.birds,cat,6.25))wingSound();
+ if(guest&&(!local||dist(guest)<dist(local))){
+  guest.talk=2.85;guest.greet=1.52;say(guest,guest.line,2.85);
+ }else if(local){
   local.greet=1.4;local.talk=2.37;
   say(local,S.met[local.id]?'Ciao, Miso!':local.first,2.36);
  }
@@ -427,7 +446,7 @@ function restoreCat(slot,data){
   Object.assign(c,{trail:null,climb:0,happy:0,hop:0,pat:0,call:0,ballWait:0,idle:0})
  });
  S.people.forEach((p,i)=>Object.assign(p,createPeople()[i]));
- movePeople(S.people,S,0);
+ syncPiazza();
  for(const b of balls)Object.assign(b,b.spawn);
  cat.trick='';cat.trickTime=0;cat.happy=cat.pat=cat.call=cat.eating=0;
  meowDelay=actionDelay=edgeDelay=0;roofHint=false;
@@ -613,6 +632,9 @@ function player(dt){
   for(let p of S.people){
    if(p.active&&Math.abs(cat.y-p.y)<2.05&&dist(p)<.77&&dist(p)<Math.hypot(bx-p.x,bz-p.z)){cat.x=bx;cat.z=bz}
   }
+  for(const p of S.customers){
+   if(p.active&&p.sit>.9&&cat.y<2.18&&dist(p)<.73&&dist(p)<Math.hypot(bx-p.x,bz-p.z)){cat.x=bx;cat.z=bz}
+  }
   for(let c of pals){
    if(c===S.companion)continue;
    let d=dist(c);if(d<.86&&Math.abs(c.y-cat.y)<1&&d<Math.hypot(bx-c.x,bz-c.z)){cat.x=bx;cat.z=bz}
@@ -662,14 +684,19 @@ function ai(dt){
   }else updateRoutine(c,S,dt)
  }
 }
+function wingSound(){
+ if(flutterDelay<=0){playSound('wings');flutterDelay=1.4}
+}
 function physics(dt,t){
  actionDelay-=dt;
- advanceClock(S,dt);movePeople(S.people,S,dt);
+ advanceClock(S,dt);movePeople(S.people,S,dt);moveCustomers(S.customers,S,dt);
  player(dt);ai(dt);
  if(S.insideCafe){
   if(cafeRoom().cutlery.step(dt))playSound('tink');
   return
  }
+ flutterDelay-=dt;
+ if(stepFlock(flock.birds,S,dt))wingSound();
  for(let b of balls){
   if(dist(b)<.841&&Math.abs(b.y-cat.y)<.97&&cat.speed>.5&&Math.hypot(b.vx,b.vz)<cat.speed+.501)kick(b,cat.speed+1.63);
   const [hx,hz]=move(b,b.vx*dt,b.vz*dt,.413,.82);
@@ -755,7 +782,7 @@ function hud(dt,t){
  $('#acts').classList.toggle('inUse',status!=='Actions');
  message-=dt;speech-=dt;meowDelay-=dt;
  if(message<=0)$('#toast').hidden=true;
- if(speech>0)bubble($('#speech'),who,who.role?3.21:1.975);else $('#speech').hidden=true;
+ if(speech>0)bubble($('#speech'),who,who.guest?2.99-.29*who.sit:who.role?3.21:1.975);else $('#speech').hidden=true;
  for(let c of pals){
   if(dist(c)>12.3||S.companion===c||c.leavingCafe||speech>0&&who===c)c.tag.hidden=true;
   else{
@@ -814,7 +841,7 @@ function hud(dt,t){
   lastLabel=label;$('#ask').innerHTML=(matchMedia('(pointer:coarse)').matches?'':'<kbd>E</kbd> ')+label
  }
  $('#ask').hidden=!label||nap>0;
- $('#trailTip').hidden=!!S.companion||high||!!near||S.bond===4||t>24||dist({x:0,z:9})>2.14;
+ $('#trailTip').hidden=!!S.companion||speech>0||high||!!near||S.bond===4||t>24||dist({x:0,z:9})>2.14;
  if(!$('#trailTip').hidden)$('#tipText').textContent=S.bond?'Visit the café':S.people[0].active?'Meet Sofia at the café':'See who’s awake';
  $('#ask').classList.toggle('route',!!near?.kind);
 }
@@ -830,6 +857,7 @@ function animate(dt,t){
   a.autoTrick=a.hiding?'':idleTime>12&&idleTime<14.4?'stretch':idleTime>17?'sit':'';
   if(a===cat){
    const nearby=S.insideCafe?roomSpots:[...butterflies,...balls,...scents,piazzaBox];
+   if(!S.insideCafe&&birdHours(S.hour))nearby.push(...flock.birds);
    const focus=interest(cat,[...nearby,near?.person||near,S.companion]);
    a.attention=S.portrait||a.hiding?camera.position:focus||camera.position;
    a.curious=!!focus&&!S.portrait&&!a.hiding;
@@ -841,9 +869,9 @@ function animate(dt,t){
   a.groom=f>0&&f<2.34?sin(f*PI/2.34):0;
   a.animate(dt,t)
  }
- view(dt);drawCats(stage);
+ view(dt);drawCats(stage);animateResidents(S,t,stage);
  if(S.insideCafe)cafeRoom().update(S.hour,camera,cat);
- else{animateResidents(S,t);updateSky(S.hour,t);visibility(cat)}
+ else{flock.draw(S,t);updateSky(S.hour,t);visibility(cat)}
  for(let a of fish){
   a.o.position.y=a.y+.827+.113*sin(t*2.967+a.i);
   a.o.rotation.y=.497*sin(t*2+a.i);a.o.rotation.z=.184+.133*sin(2.45*t)

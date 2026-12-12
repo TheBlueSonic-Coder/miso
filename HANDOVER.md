@@ -1,6 +1,6 @@
 # Porto Miao · Development handover
 
-**4.3 released** · Cats About Town · Live on GitHub Pages · Local rollback at 4.2
+**4.4 playtest** · Life in the Piazza · 4.3 on GitHub Pages and archived locally
 
 Porto Miao is a playable, single-player, third-person 3D cat simulator. The player creates a cat and explores a sunny Mediterranean island town. Keep the colourful cartoon style, the low camera, expressive cat movement and the freedom to wander without a timer or penalties. The player should be able to open one HTML file and play offline.
 
@@ -45,6 +45,7 @@ The lockfile pins Three.js 0.180.0, esbuild 0.25.11 and Fredoka and Nunito 5.3.1
 | 4.1 · Through the Café Door | One playable café, furniture, basket and window naps, indoor camera and companions |
 | 4.2 · Curious Paws | More space for friends, expressive turns and idle attention, scent interactions, two delivery boxes and a loose café spoon |
 | 4.3 · Cats About Town | Five daily routines, shared meeting places, greetings, a journal timetable and friends who return to their own plans |
+| 4.4 · Life in the Piazza | Changing resident duties, café customers, pigeons and evening fireflies |
 
 Caffè Sole opens from the blue paw door. The other buildings remain closed. The shoreline keeps cats on land.
 
@@ -87,6 +88,17 @@ The handover source matched all 22 files in the v4.0 source archive. In a separa
 3. Greet Luna with **E**, bat a ball, climb a trellis and nap on a rooftop rug. Check **J** for friendship progress.
 4. Meet Sofia, eat, nap on the striped cushion, then skip to the next morning with **T**. Check that adoption keeps the rooftop home.
 5. Switch cats, reload and verify that progress stays separate. Use a disposable test slot for backup and reset checks.
+
+## 4.4 · Life in the Piazza
+
+Use **feature/life-in-the-piazza** for this local build. The stable game and source are at v4.3.0. To play with an existing save, use the original outputs/Porto Miao.html path and browser profile. The storage keys, format, resident IDs and adoption steps remain unchanged.
+
+- **neighbours.js** keeps five residents on their original working hours. Duties change the stops where they linger and the jobs they perform. A normal shift change keeps their position. Loading a save or skipping the clock starts them at the appropriate stop. Keep the path indices in sync with the duty tables.
+- **piazza.js** handles three customers and twelve scheduled visits. Bea approaches from the south and Marco from the harbour. Celia approaches the far chair from the café door. They are temporary visitors and have no saved friendship IDs. Keep the near chair free for the player. The Town life panel in ui.js shows service and current duties.
+- **residents.js** shares instanced body parts between the street and café scenes. Cull figures outside the camera view or directly between the camera and cat. When changing the table layout, check the approach, foot rails, spoon, and cup and hand positions.
+- **wildlife.js** owns the landing places, pecking, walks, staggered takeoffs, moving shadows and night lights. The flock uses active physics time and the existing cat attention system. The player can prowl closer. Nearby meows also trigger takeoff. The positions and visits are transient.
+
+Run the 4.4 checks in docs/DEVELOPMENT.md. For visual checks, start at 16:30, meow, walk to the terrace, enter the café, look left and wave to Celia with a meow. Bat the spoon, return to the square, choose Night, then Morning. Check the changing residents, customers and wildlife.
 
 ## 4.3 · Cats About Town
 

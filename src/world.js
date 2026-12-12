@@ -124,7 +124,7 @@ export const catData=[
 ];
 import {buildResidents} from './residents.js';
 import {createPeople} from './neighbours.js';
-export function buildTown(people=createPeople()){
+export function buildTown(people=createPeople(),customers=[]){
  paving();scenery();quay();delivery(town,piazzaBox);
  // The seafront piazza and its cafés.
  house(-9.14,9.43,7.52,8.2,PI/2,0xffe3aa,blue,'',7.63,true);
@@ -193,7 +193,7 @@ export function buildTown(people=createPeople()){
  }
  scratchPost(-3.76,11.39,sea);scratchPost(-23.74,8.67,red);
  scratchPost(24.62,.08,blue);scratchPost(3.29,28.15,red);
- roofDetails();evening();buildResidents(people);batch(town)
+ roofDetails();evening();buildResidents(people,customers);batch(town)
 }
 export function worldTick(t){
  coastTick(t);blades.rotation.z=t*.345;

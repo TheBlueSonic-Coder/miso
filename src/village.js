@@ -217,6 +217,8 @@ export function cafe(x,z,c=red,byDoor=false){
   if(byDoor&&k===1)continue;
   const a=group(g,0,0,k*1.235,k===1?PI:0);
   wall(x,z+k*1.235,.77,.818,.572);shade(a,0,0,1.357);
+  for(let s of [-1,1])line(a,blue,[s*.288,.092,.261],[s*.288,.092,.465],.029);
+  line(a,blue,[-.288,.092,.465],[.288,.092,.465],.032);
   cyl(a,blue,0,.526,0,.413,.413,.12,16);
   for(let i of [-1,1]){
    for(let j of [-1,1])line(a,blue,[i*.296,0,j*.265],[i*.231,.5,j*.224],.047);

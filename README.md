@@ -1,4 +1,4 @@
-# Porto Miao · Cats About Town 4.3
+# Porto Miao · Life in the Piazza 4.4
 
 Play as a cat of your own design on a Mediterranean island. The town is one outdoor area with streets, a market, a windmill, a harbour and 18 connected rooftops. Watch the sun set over the harbour, get to know the residents and find a second home at Caffè Sole. Explore at your own pace.
 
@@ -6,7 +6,7 @@ Play as a cat of your own design on a Mediterranean island. The town is one outd
 
 ## A day in Porto Miao
 
-Open **outputs/Porto Miao.html** after building, or open the supplied standalone 4.3 HTML in a browser with WebGL 2 enabled. The finished file bundles the game, graphics, fonts and sound code for offline play. The same 4.3 build is available on GitHub Pages.
+Open **outputs/Porto Miao.html** after building, or open the supplied standalone 4.4 HTML in a browser with WebGL 2 enabled. The game, graphics, fonts and sound code are bundled for offline play. GitHub Pages stays on 4.3 during this local playtest.
 
 The first time you play, choose one of nine looks and give your cat a name. Drag the model to turn it around or select **Try a pose**. You can set the colours of the eyes independently under **Face** by switching off **Match eye colours**. Use **Body** to choose the size, coat length and tail. **Style** includes scarves, bow ties, bell collars and daisies. Click **Play** to walk into the square.
 
@@ -15,6 +15,14 @@ Click your cat’s portrait or press **K** to make changes at any time. Click **
 Click the paw in the bottom corner or press **B** to try sitting, stretching, rolling, kneading, washing, waving, slow blinking or napping. Move to get up. Try the slow blink near Luna. Press **V** for a close view and **R** to reset the camera. One of the four rope scratching posts is just behind you and to the left as you start in the square. Walk up and use **E**.
 
 Press **T** or click the clock to see the residents’ hours, your next step with Sofia and the time controls. One day lasts about 12 minutes of active play. Pick Morning, Noon, Sunset or Night to skip forward to the next occurrence. **Hold clock** keeps the current light and opening hours while you explore. **Resume clock** starts time again. Opening menus and switching to a hidden tab pause the game.
+
+### Life in the Piazza
+
+Press **T** or tap the clock to check the five neighbours’ current tasks and see who is at Caffè Sole. Follow Sofia on her afternoon pastry round. Look up at Aldo folding the laundry, visit Ines at the fruit stall, catch Nico unloading the latest haul or watch Rosa water the garden.
+
+Bea and Marco visit the terrace. Celia likes the far chair at the checked table inside. Try visiting at **16:30**, when all three are having coffee. Walk towards a customer and meow with **Q** or the **Meow** button. If Celia is there, give her a moment to finish talking and bat the teaspoon. The other chair and the table are still yours to climb.
+
+Look for pigeons in the square, on the west pier and in Windmill Park. Prowl with **C** or the paw menu to get close. Run towards them or meow and watch where they land. After sunset, look for fireflies by the fountain, the lemon trees and the windmill.
 
 ### Cats About Town
 
@@ -147,7 +155,9 @@ For an optional local preview from src, run `npm run preview` and open http://12
 | salon.js | Café model, art, lights, windows and overhead visibility |
 | summer.js | Clock, sky, sea, lighting and shadows |
 | neighbours.js | Working hours, resident paths, meals, Sofia’s story and save validation |
-| residents.js | Animated neighbours, laundry, café window and fishing crates |
+| residents.js | Animated residents and customers, work props, laundry, café window and fishing crates |
+| piazza.js | Customer visits, approaches to the chairs, seating and greetings |
+| wildlife.js | Pigeon movement, flight, cat reactions and fireflies |
 | game.js | Player movement, jumping, camera, cat behaviours, collecting, object interactions and progress |
 | cats.js | Cat models, painted coats, paw placement, expressions, poses and tail motion |
 | looks.js | Presets, palettes, validation and portraits |

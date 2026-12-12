@@ -3,14 +3,14 @@ import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
-const src=await build({absWorkingDir:process.cwd(),stdin:{contents:"export * from './world.js';export * from './engine.js';export * from './roofs.js';export * from './friends.js';export * from './summer.js';export * from './neighbours.js';export * from './residents.js';export * from './cats.js';export * from './looks.js';export * from './saves.js';export * from './studio.js';export * from './cafe.js';export * from './curiosity.js';export * from './streets.js';export * from './routines.js';",resolveDir:process.cwd()},write:false,bundle:true,platform:'node',format:'cjs',plugins:[{
+const src=await build({absWorkingDir:process.cwd(),stdin:{contents:"export * from './world.js';export * from './engine.js';export * from './roofs.js';export * from './friends.js';export * from './summer.js';export * from './neighbours.js';export * from './residents.js';export * from './cats.js';export * from './looks.js';export * from './saves.js';export * from './studio.js';export * from './cafe.js';export * from './curiosity.js';export * from './streets.js';export * from './routines.js';export * from './piazza.js';export * from './wildlife.js';",resolveDir:process.cwd()},write:false,bundle:true,platform:'node',format:'cjs',plugins:[{
  name:'test',setup(b){b.onLoad({filter:/engine\.js$/},args=>({contents:fs.readFileSync(args.path,'utf8')
  .replace(/export const renderer=.*;/,'export const renderer={shadowMap:{},capabilities:{maxTextureSize:1024,getMaxAnisotropy:()=>2}};')
  .replace(/const el=document\.createElement.*?;\s*const tex=new T.CanvasTexture\(el\);/s,'const tex=new T.Texture();')}))}
 }]});
 let mod={exports:{}};Function('module','exports',src.outputFiles[0].text)(mod,mod.exports);
 const {blocks,onLand,inside,catData,fishData,spots,buildTown,floorAt,move}=mod.exports;
-const walkers=mod.exports.createPeople();buildTown(walkers);
+const walkers=mod.exports.createPeople(),patrons=mod.exports.createCustomers();buildTown(walkers,patrons);
 console.log('Solids',blocks.length,'interactions',spots.length);
 const grid=4,w=324,h=278,cells=new Float32Array(w*h).fill(-5),done=new Uint8Array(cells.length);
 for(let i=0;i<cells.length;i++){
@@ -426,4 +426,90 @@ console.log('Each legacy key, fallback order, malformed slots, three active slot
  assert.ok(closest>1.55,'Friend crossed the player during goodbye');
  assert.ok(gap(c,plan(1,22))<.04);
  console.log(legs+' daily walks, greetings, quiet time, goodbye clearance and café exits passed.');
+}
+
+// A complete summer day at 20 physics steps per second, plus direct
+// skips to start/end times. Reuse the production art and animations.
+{
+ const {duties,dutyAt,moveCustomers,nearbyCustomer,service,centre,cafeRoom,scene,
+  birdHours,wildlife,resetFlock,stepFlock,scatter}=mod.exports;
+ const cat={x:0,y:0,z:39,speed:0},S={...restore({}),cat,people:walkers,customers:patrons,insideCafe:false};
+ const seen=new Set(),seated=new Set(),dt=1/20;
+ let transitions=0;
+ const clean=serialize(S);
+ for(let frame=0;frame<dayLength/dt;frame++){
+  S.hour=frame*dt*24/dayLength;
+  movePeople(walkers,S,dt);moveCustomers(patrons,S,dt);
+  for(const p of walkers){
+   assert.equal(p.active,working(p.id,S.hour));
+   if(!p.active)continue;
+   assert.equal(p.duty,dutyAt(p.id,S.hour));
+   if(p.work>.8)seen.add(p.duty);
+   if(p.id===3)assert.ok(p.y===4.11&&p.z>1.1&&p.z<4.12);
+   else if(frame%3===0)assert.ok(floorAt(p.x,p.z,4,.31)<.06,p.name+' blocked')
+  }
+  for(const p of patrons){
+   if(!p.active)continue;
+   if(!p.indoors){
+    for(const other of [walkers[0],...patrons]){
+     if(other===p||other.indoors||!other.active)continue;
+     assert.ok(Math.hypot(p.x-other.x,p.z-other.z)>1.1,p.name+' bumped into '+other.name)
+    }
+   }
+   if(p.sit>.99)seated.add(p.visit);
+   if(p.sit>0&&p.sit<1)transitions++;
+   if(p.sit===0){
+    assert.ok(onLand(p.x,p.z,.31));
+    assert.ok(floorAt(p.x,p.z,2.85,.295)<.07,p.name+' blocked at '+p.x+','+p.z)
+   }
+  }
+  if(frame%75===0){
+   S.insideCafe=frame%150===0;
+   animateResidents(S,frame*dt,S.insideCafe?cafeRoom().scene:scene);
+   for(const p of [...walkers,...patrons]){
+    if(p.draw){
+     assert.equal(!!p.indoors,S.insideCafe);
+     assert.ok(p.head.matrixWorld.elements.every(Number.isFinite))
+    }
+   }
+  }
+ }
+ assert.equal(seen.size,duties.flat().length);
+ assert.equal(seated.size,patrons.flatMap(p=>p.visits).length);
+ assert.ok(transitions>100);
+ S.hour=16.5;S.insideCafe=true;cat.x=centre;cat.z=1.25;
+ moveCustomers(patrons,S,0);
+ assert.match(service(S),/Two terrace guests.*Celia/);
+ assert.equal(nearbyCustomer(S).name,'Celia');
+ S.insideCafe=false;cat.x=3.1;cat.z=-2.1;
+ assert.equal(nearbyCustomer(S).name,'Bea');
+ S.hour=22.25;moveCustomers(patrons,S,0);
+ assert.equal(nearbyCustomer(S),null);
+ assert.match(service(S),/Quiet terrace/);
+ const flock=wildlife(),birds=flock.birds;
+ assert.ok(!birdHours(S.hour));flock.draw(S,0);
+ assert.ok(!birds.some(b=>b.draw));
+ S.hour=16.5;assert.equal(serialize(S),clean);
+ for(let day=1;day<=3;day++){
+  resetFlock(birds,day);
+  for(const b of birds){
+   assert.ok(onLand(b.x,b.z,.25)&&floorAt(b.x,b.z,2,.18)<.07,'Perch '+b.id);
+   const before={x:b.x,z:b.z};
+   assert.ok(scatter(birds,{...before,y:0},.1));
+   let height=0;
+   for(let i=0;i<240;i++){
+    stepFlock(birds,S,1/60);height=Math.max(height,b.y);
+    if(i%45===0)flock.draw(S,i/60);
+    if(!b.flight)break
+   }
+   assert.ok(!b.flight&&b.y===0&&height>2);
+   assert.ok(Math.hypot(b.x-before.x,b.z-before.z)>2)
+  }
+ }
+ resetFlock(birds,1);const first=birds[0];
+ cat.x=first.x;cat.z=first.z+1.7;S.prowl=true;stepFlock(birds,S,dt);
+ assert.ok(!first.flight);
+ S.prowl=false;assert.ok(stepFlock(birds,S,dt)&&first.flight);
+ assert.equal(serialize(S),clean);
+ console.log(seen.size+' resident duties, '+seated.size+' café visits, indoor and outdoor greetings, seven pigeons, prowling and dusk passed.');
 }

@@ -59,7 +59,11 @@ try{
  await p.goto(new URL('../outputs/Porto Miao.html',import.meta.url).href);
  await p.locator('#beginLabel').dispatchEvent('click');
  await tick();
- if(process.argv.includes('--routines')){
+ if(process.argv.includes('--piazza')){
+  const {piazza}=await import('./piazza.mjs');
+  await piazza({p,walk,tick,shot,ask});
+  assert.deepEqual(errors,[]);
+ }else if(process.argv.includes('--routines')){
   const {routines}=await import('./routines.mjs');
   await routines({p,walk,tick,shot,ask});
   assert.deepEqual(errors,[]);
@@ -107,6 +111,7 @@ try{
  await shot('table');
  await ask('Bat the spoon');
  await tap();await tick(340);await shot('swat');
+ assert.match(await p.locator('#speech').textContent(),/There goes my teaspoon/);
  await tick(1400);await shot('spoon');
  assert.ok(!(await p.locator('#ask').isVisible()));
  await p.keyboard.press('t');

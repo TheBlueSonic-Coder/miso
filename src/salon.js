@@ -132,6 +132,8 @@ function tableSet(g,table,chairs){
  for(const {x,z,side} of chairs){
   const b=group(g,x,0,z,side*PI/2);
   shade(b,0,0,1.9);
+  // A brass foot rail under the front edge of the taller café chairs.
+  line(b,gold,[-.424,.237,-.431],[.424,.237,-.431],.042);
   for(const i of [-1,1])for(const j of [-1,1])line(b,teal,[i*.46,.02,j*.46],[i*.4,.65,j*.4],.059);
   box(b,teal,0,.58,0,1.14,.15,1.14,.1);
   box(b,gold,0,.708,0,1.07,.1,1.08,.23);

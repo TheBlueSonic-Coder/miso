@@ -3,10 +3,10 @@ import {sill,cafeBowl,bowlFull} from './neighbours.js';
 import {lantern,halo} from './summer.js';
 
 const ivory=0xfff4d5,navy=0x2a4262,brown=0x764234,ink=0x30273a,rose=0xd95850,ochre=0xffb730,sea=0x199894;
-const stripes=[0xfdf3da,0xf5ba44,0x7cbb98,0x9976bd,0xf7aa42];
-const tones=[0xc98157,0xa96848,0x8e503b,0xe6aa78,0xf4b88c];
-const hair=[0x512d2c,0x483b40,0x322237,0x989595,0xa4482e];
-const apron=[0xdd453d,0x295484,0x147564,0x63417f,0x487957];
+const stripes=[0xfdf3da,0xf5ba44,0x7cbb98,0x9976bd,0xf7aa42,0x1c9b99,0xef795b,0xffd052];
+const tones=[0xc98157,0xa96848,0x8e503b,0xe6aa78,0xf4b88c,0x9a523c,0xe2a170,0xac674c];
+const hair=[0x512d2c,0x483b40,0x322237,0x989595,0xa4482e,0x392337,0x783d27,0x403047];
+const apron=[0xdd453d,0x295484,0x147564,0x63417f,0x487957,0x147575,0x365a7e,0xb23f43];
 const parts=[],laundry=[];
 let lunch,sign,trays;
 export function signName(name){
@@ -90,6 +90,26 @@ function human(p){
   orb(head,cloth,0,.398,-.022,.459,.094,.407);
   for(let s of [-1,1])orb(head,cloth,.29+.103*s,.467,.196,.151,.102,.092).rotation.z=s*.584;
  }
+ if(p.guest){
+  if(id===5){
+   for(let i=-2;i<=2;i++)orb(head,dark,.36*sin(i*.73),-.06,-.31*cos(i*.73),.196,.34,.193);
+   for(let i=0;i<6;i++)orb(head,ivory,-.37+.109*cos(i*PI/3),.32+.109*sin(i*PI/3),.321,.078,.077,.05);
+   orb(head,ochre,-.37,.32,.382,.075);
+   for(const s of [-1,1])orb(head,ochre,.473*s,-.13,.048,.051,.085,.05)
+  }else if(id===6){
+   for(let i=0;i<3;i++)cyl(body,ivory,0,.42+i*.12,0,.458,.458,.056,18).scale.z=.754;
+   for(const s of [-1,1]){
+    orb(head,navy,.18*s,.045,.444,.166,.113,.036);
+    orb(head,0x77c4cc,.18*s-.035,.084,.474,.048,.018,.009)
+   }
+   box(head,navy,0,.071,.462,.112,.042,.032)
+  }else{
+   for(let i=-3;i<=3;i++)orb(head,dark,.386*sin(i*.7),.29+.07*cos(i),-.353*cos(i*.7),.215,.246,.232);
+   for(const s of [-1,1])ring(head,0x9a3548,.18*s,.035,.453,.128,.021,19).rotation.x=0;
+   box(head,0x9a3548,0,.053,.457,.102,.031,.026);
+   for(let i=-3;i<=3;i++)orb(body,ivory,.26*sin(i*.46),.74-.127*cos(i*.46),.292*cos(i*.46),.041)
+  }
+ }
  if(id===4){
   cyl(head,0xf3c265,0,.393,0,.767,.767,.071,24);
   cyl(head,0xf4c974,0,.536,0,.36,.457,.283,20);
@@ -116,16 +136,29 @@ function human(p){
  orb(head,c,0,-.061,.438,.064,.06,.061);
  for(let s of [-1,1])line(head,ink,[0,-.187,.455],[s*.085,-.152,.441],.016,.013);
  p.tray=group(body,0,.438,.71);
- if(!id){
+ if(p.guest){
+  cyl(p.tray,ivory,0,0,0,.143,.117,.226);
+  cyl(p.tray,0x703624,0,.114,0,.126,.126,.009);
+  ring(p.tray,ivory,.151,.009,0,.072,.022,12).rotation.x=0;
+  cyl(p.tray,cloth,0,-.041,0,.134,.134,.042,14)
+ }else if(!id){
   cyl(p.tray,0x6e4032,0,-.053,0,.511,.486,.055,22);
-  mug(p.tray,-.18,.071,0);mug(p.tray,.179,.071,0)
+  mug(p.tray,-.18,.071,0);
+  p.coffee=group(p.tray,.179,.071,0);mug(p.coffee,0,0,0);
+  p.cake=group(p.tray,.179,0,0);
+  cyl(p.cake,ivory,0,0,0,.208,.188,.032);
+  cyl(p.cake,0xce7432,0,.096,0,.142,.113,.165,12);
+  orb(p.cake,0xffddad,0,.174,0,.152,.093,.152);
+  orb(p.cake,0xe94644,0,.263,0,.052)
  }else if(id===1)crate(p.tray,0,0,0);
  else if(id===2){
   cyl(p.tray,0xb25a2a,0,-.013,0,.395,.287,.263);
-  for(let i=0;i<7;i++)orb(p.tray,i%2?ochre:0xff6b3e,.227*sin(i),.123+.04*sin(4*i),.22*cos(i),.115)
+  for(let i=0;i<7;i++)orb(p.tray,i%2?ochre:0xff6b3e,.227*sin(i),.123+.04*sin(4*i),.22*cos(i),.115);
+  p.orange=orb(p.tray,ochre,0,.254,0,.133)
  }else if(id===4){
   cyl(p.tray,sea,0,0,0,.245,.265,.413);ring(p.tray,sea,.27,.072,0,.176,.03,18).rotation.x=0;
   line(p.tray,sea,[-.143,0,0],[-.512,.336,0],.088,.034)
+  p.drops=Array.from({length:6},()=>orb(body,0x79ddea,0,0,0,.03,.076,.03,8));
  }
  p.shadow=shade(scene,p.x,p.z,1.97,1.65,p.y+.022);
  Object.assign(p,{root,body,head,limbs,eyes,hips})
@@ -171,14 +204,14 @@ function windowSeat(){
  halo(4.57,2.32,3.07,1.7);
  orb(town,lantern,4.57,2.32,3.07,.132)
 }
-export function buildResidents(people){
+export function buildResidents(people,customers=[]){
  windowSeat();balcony();
  const pile=group(town,-20.36,0,-12.51);
  crate(pile,0,.181,0);crate(pile,0,.526,0);
  trays=crate(scene,-20.36,.865,-12.51);
  wall(-20.36,-12.51,1.08,.708,1.01);
  const baskets=new Map();
- for(const p of people){
+ for(const p of [...people,...customers]){
   human(p);
   p.root.traverse(m=>{
    if(!m.isMesh)return;
@@ -194,7 +227,84 @@ export function buildResidents(people){
   list.forEach((a,i)=>m.setColorAt(i,a.material.color));scene.add(m);parts.push({m,list})
  }
 }
-export function animateResidents(S,t){
+// Hold a small cup by its handle. Solve the two arm angles from the
+// wrist target so the hand, cup and mouth meet throughout a sip.
+function coffeeBreak(p,t){
+ const {limbs,body,head,hips,tray,sit,id}=p;
+ const time=t+id*2.17,step=sin(p.step)*p.speed;
+ const sip=sit*clamp((cos(time*.87)-.37)*1.72,0,1);
+ hips.position.y=lerp(1.102+.054*Math.abs(step),p.indoors?.933:.769,sit)+.012*sin(time*2);
+ body.rotation.x=.035+.057*sip;
+ head.rotation.y=p.look+.14*sin(time*1.57);
+ head.rotation.x=(p.visiting?.21:.06)+.04*sin(time*2)-.21*sip;
+ head.rotation.z=.046*cos(time*1.32);
+ tray.visible=sit>.94;
+ const y=lerp(p.indoors?.673:.445,1.012,sip);
+ const z=lerp(.693,.553,sip);
+ tray.position.set(.053,y,z);tray.rotation.x=-.47*sip;
+ for(const {leg,knee,arm,elbow,s} of limbs){
+  leg.rotation.x=lerp(s*.53*step,-1.49,sit);
+  knee.rotation.x=lerp(Math.max(0,-s*step)*.54,1.55+.022*sin(time*2+s),sit);
+  arm.rotation.order='YXZ';arm.rotation.set(lerp(-s*.53*step,-.49,sit),0,.115*s);
+  elbow.rotation.x=lerp(-.24,-.9,sit);
+  if(s===1&&sit>.01){
+   const reach=Math.hypot(z,.162),down=.716-y;
+   const bend=Math.acos(clamp(Math.hypot(reach,down)/.741,0,1));
+   arm.rotation.x=lerp(arm.rotation.x,bend-Math.atan2(reach,down),sit);
+   arm.rotation.y=-Math.atan2(.162,z)*sit;arm.rotation.z*=1-sit;
+   elbow.rotation.x=lerp(elbow.rotation.x,-2*bend,sit)
+  }
+  if(s===-1&&p.greet>0){
+   arm.rotation.x=-.46;arm.rotation.z=-2.37+.31*sin(11*t);elbow.rotation.x=-.48
+  }
+ }
+}
+function workPose(p,t){
+ const {id,body,head,tray,limbs}=p,pose=p.duty?.pose;
+ const work=p.work,beat=.5+.5*sin(2.15*t+id);
+ tray.rotation.set(0,0,0);tray.position.set(0,.438,.71);
+ if(pose==='look'&&work>.5){
+  tray.visible=false;head.rotation.y=.57*sin(.87*t);
+  const {arm,elbow}=limbs[1];arm.rotation.x=-1.87;arm.rotation.z=.39;elbow.rotation.x=-1.47;
+  limbs[0].arm.rotation.x=-.08;limbs[0].elbow.rotation.x=-.14
+ }
+ if(id===0){
+  p.cake.visible=p.duty?.at===16;p.coffee.visible=!p.cake.visible;
+  const serving=work*beat;
+  tray.position.z+=.097*serving;tray.position.y-=.113*serving;
+  body.rotation.x+=.15*serving;head.rotation.y+=.31*work*sin(t);
+  if(tray.visible)for(const l of limbs){l.arm.rotation.x-=.11*serving;l.elbow.rotation.x+=.34*serving}
+ }else if(id===1){
+  body.rotation.x+=work*(pose==='unload'?.41*beat:.07);
+  if(pose!=='look')head.rotation.x+=work*.27*beat;
+  if(pose==='unload'&&!p.carry)for(const l of limbs)l.arm.rotation.x-=work*.89*beat
+ }else if(id===2){
+  // A little toss over the fruit basket, then catch it.
+  const f=clamp((t%4.6-1.1)/.87,0,1),lift=pose==='sort'?work*4*f*(1-f):0;
+  p.orange.position.y=.254+.69*lift;
+  head.rotation.x+=.13*work-.36*lift;
+  if(pose==='sort')limbs[0].elbow.rotation.x-=.49*lift
+ }else if(id===3){
+  if(pose!=='look'||work<.5)for(const {s,arm,elbow} of limbs){
+   arm.rotation.x=p.speed?-.24:pose==='fold'?-1.09+.18*sin(t*3+s): -2.31+.26*sin(t*2.62+s);
+   arm.rotation.z=s*(pose==='fold'?.17:.52);
+   elbow.rotation.x=pose==='fold'?-.66:-.46
+  }
+  if(pose==='hang')head.rotation.x-=.41*work
+ }else if(id===4){
+  const pour=pose==='water'&&tray.visible?work*(.77+.23*beat):0;
+  tray.rotation.z=.74*pour;body.rotation.x+=pour*.12;
+  head.rotation.x+=.22*work;
+  for(const [i,drop] of p.drops.entries()){
+   const f=(t*1.57+i/p.drops.length)%1;
+   drop.visible=pour>.55;
+   drop.position.set(-.607-.35*f,.413-1.42*f*f,.71+.064*sin(i*4))
+  }
+ }
+}
+const view=new T.Frustum(),projection=new T.Matrix4(),bounds=new T.Sphere(v(),2.21);
+export function animateResidents(S,t,stage=scene){
+ view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  lunch.visible=bowlFull(S);
  sign.visible=S.bond===4;
  trays.visible=!S.people[1].carry||!S.people[1].active;
@@ -202,10 +312,11 @@ export function animateResidents(S,t){
   const a=laundry[i];a.visible=S.hour>=8.04+i*.19&&S.hour<17.94-i*.19;
   a.rotation.order='YXZ';a.rotation.x=-.194+.147*sin(t*2.381+i)+.072*cos(t*3.61+i*.45)
  }
- for(const p of S.people){
+ for(const p of S.customers?[...S.people,...S.customers]:S.people){
   const {root,head,body,hips,eyes,limbs,tray,id}=p;
   root.position.set(p.x,p.y,p.z);root.rotation.y=p.angle;
-  p.draw=p.active&&root.position.distanceToSquared(camera.position)<1460;
+  bounds.center.set(p.x,p.y+1.5,p.z);
+  p.draw=p.active&&!!p.indoors===!!S.insideCafe&&root.position.distanceToSquared(camera.position)<1460&&view.intersectsSphere(bounds);
   if(p.draw){
    // Hide a figure only while it cuts across the camera's line to the cat.
    const c=camera.position,dx=S.cat.x-c.x,dz=S.cat.z-c.z;
@@ -213,8 +324,9 @@ export function animateResidents(S,t){
    const height=lerp(c.y,S.cat.y+1.09,f)-p.y;
    if(f<.985&&height>-.08&&height<3.18&&Math.hypot(c.x+f*dx-p.x,c.z+f*dz-p.z)<.692)p.draw=false
   }
-  p.shadow.visible=p.draw;
+  p.shadow.visible=p.draw&&(!p.guest||p.sit<.8);
   if(!p.draw)continue;
+  if(p.shadow.parent!==stage)stage.add(p.shadow);
   p.shadow.position.set(p.x,p.y+.022,p.z);
   const step=sin(p.step)*p.speed,breath=.017*sin(2.47*t+id),pet=clamp(p.pet*3,0,1);
   const carrying=id===1?p.carry:id!==3&&!p.visiting;
@@ -230,21 +342,21 @@ export function animateResidents(S,t){
    knee.rotation.x=Math.max(0,-s*step)*.544+1.421*pet;
    arm.rotation.x=carrying?-.77:-s*.534*step;
    arm.rotation.z=s*.113;elbow.rotation.x=carrying?-.901:-.215;
-   if(id===3){
-    arm.rotation.x=-1.59+.464*sin(2.62*t+s*.44);
-    arm.rotation.z=s*.61;elbow.rotation.x=-.466
-   }
-   if(!carrying&&s===-1&&p.greet>0&&!pet){
-    arm.rotation.x=-.34;arm.rotation.z=-2.42+.321*sin(t*11);elbow.rotation.x=-.371
-   }
    if(pet&&s===1){
     arm.rotation.x=-1.65+.213*sin(t*6.4);
     arm.rotation.z=-.287;elbow.rotation.x=.23
    }
   }
+  if(p.guest)coffeeBreak(p,t);
+  else workPose(p,t);
+  if(!p.guest&&!carrying&&p.greet>0&&!pet){
+   const {arm,elbow}=limbs[0];
+   arm.rotation.x=-.34;arm.rotation.z=-2.42+.321*sin(t*11);elbow.rotation.x=-.371
+  }
   root.updateMatrixWorld()
  }
  for(const {m,list} of parts){
+  if(m.parent!==stage)stage.add(m);
   let n=0;
   for(const piece of list){
    const p=piece.userData.owner;

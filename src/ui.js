@@ -7,6 +7,8 @@ import {plan,nextStop} from './routines.js';
 import {coats} from './cats.js';
 import {timeText,period} from './summer.js';
 import {hint} from './neighbours.js';
+import {service} from './piazza.js';
+import {birdHours} from './wildlife.js';
 import {dyes} from './looks.js';
 import {fileShelf} from './saves.js';
 const $=q=>document.querySelector(q);
@@ -31,6 +33,7 @@ export function playSound(type){
   case 'land':bell(106,53,.153,0,.052);bell(149,91,.103,.067,.034);break;
   case 'tink':bell(1840,1832,.29,0,.055);bell(2770,2762,.21,.034,.027);break;
   case 'rustle':for(let j=0;j<6;j++)bell(163+19*j,67,.064,j*.036,.035,'triangle');break;
+  case 'wings':for(let j=0;j<5;j++)bell(118+13*j,68,.108,j*.082,.024,'triangle');break;
   case 'boop':bell(243,69,.294,0,.122);break;
   case 'meow':case 'reply':{
    const f=type==='reply'?628:491;
@@ -234,7 +237,9 @@ function townLife(S,p,menu,save){
  </div><div class="times">${[[8,'Morning'],[12,'Noon'],[20,'Sunset'],[22.25,'Night']].map(([h,label])=>'<button data-hour="'+h+'">'+label+'</button>').join('')}</div>
  <div class="flow"><span>Skip ahead to the next chosen time.</span><button id="hold">${S.still?'Resume clock':'Hold clock'}</button></div>
  <div class="message"><div><strong>${S.bond===4?'Home at Caffè Sole':'Miso & Sofia'}</strong><span class="link">${[1,2,3,4].map(i=>'<svg style="color:'+(S.bond>=i?'#ed615c':'#dac4af')+'"><use href="#heart"/></svg>').join('')}</span></div>${hint(S)}<br>${S.insideCafe?"Use the Piazza door to reach the outdoor window seat.":"Look for the paw on the blue door under the striped awning to go inside."}</div>
- ${S.people.map(a=>`<div class="neighbour">${faceCard(a)}<div><b>${a.name}</b> ${S.met[a.id]?'♥':''} · ${a.role}<small>${a.place} · ${timeText(a.hours[0])} – ${timeText(a.hours[1])}</small></div><em class="${a.active?'out':''}">${a.active?'Outside':'Indoors'}</em></div>`).join('')}
+ <div class="piazza"><strong>Caffè Sole</strong> · ${service(S)}
+ <small>${birdHours(S.hour)?'Prowl to get closer to the pigeons. Try a meow by the tables.':'Look for fireflies near the fountain and in Windmill Park.'}</small></div>
+ ${S.people.map(a=>`<div class="neighbour">${faceCard(a)}<div><b>${a.name}</b> ${S.met[a.id]?'♥':''} · ${a.role}<small>${a.place} · ${timeText(a.hours[0])} – ${timeText(a.hours[1])}</small><span class="duty">${a.active?a.duty?.label:'Off duty'}</span></div></div>`).join('')}
  <div class="row"><button class="action" id="neighbourMap">Find people</button>${S.bond===4?'<button class="action" id="visitCafe">Caffè Sole</button>':''}<button class="action main" id="resume">Resume</button></div>`;
  p.querySelectorAll('[data-hour]').forEach(b=>b.onclick=()=>S.nextTime(Number(b.dataset.hour)));
  $('#hold').onclick=()=>{S.still=!S.still;save();$('#hold').textContent=S.still?'Resume clock':'Hold clock'};
