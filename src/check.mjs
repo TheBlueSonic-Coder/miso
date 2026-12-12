@@ -202,5 +202,33 @@ assert.equal(openBook(()=>{throw Error()}).slots[0],null);
 assert.throws(()=>readBackup('{"cat":{}}'));assert.throws(()=>readBackup('not JSON'));
 assert.equal(cleanName('Bébé <>&'),'Bébé');assert.deepEqual(lookOf({trim:3,pattern:99,ear:-1,name:'<>/'}),defaults);
 console.log('Studio, nine starting looks, 13 animation states per cat, slot isolation, legacy import and backup round trips pass.');
+// Recovery must prefer a healthy current slot, then the newest valid legacy story.
+const legacy=['porto-miao-neighbours-3','porto-miao-rooftops-2','porto-miao-summer-1'];
+const store=Object.fromEntries(legacy.map((key,i)=>[key,JSON.stringify({fish:[i],friends:[i+1]})]));
+const read=()=>openBook(key=>store[key]);
+store[storageKey]='{';
+for(let i=0;i<legacy.length;i++){
+ const migrated=read();
+ assert.ok(migrated.legacy);
+ assert.deepEqual(migrated.slots[0].fish,[i]);
+ assert.equal(migrated.slots[0].bonds[i+1],1);
+ store[legacy[i]]='null';
+}
+store[legacy[0]]=JSON.stringify(original);
+store[storageKey]=JSON.stringify({edition:4,active:1,slots:[null,{},again.slots[1]]});
+assert.equal(read().active,2);
+assert.deepEqual(read().slots,[null,null,again.slots[1]]);
+const all=[again.slots[0],again.slots[1],JSON.parse(serialize(restore({})))];
+for(let i=0;i<3;i++){
+ store[storageKey]=JSON.stringify({edition:4,active:i,slots:all});
+ const current=read();
+ assert.equal(current.active,i);
+ current.slots[i].fish.push(9);
+ assert.deepEqual(read().slots,all);
+}
+for(const bad of [{game:'Other'}, {edition:5}, {cat:{fish:[],friends:[]}}])
+ assert.throws(()=>readBackup(JSON.stringify({...JSON.parse(backup(all[0])),...bad})));
+assert.throws(()=>readBackup(backup(all[0]).padEnd(48001)));
+console.log('Each legacy key, fallback order, malformed slots, three active slots and invalid imports pass.');
 }
 

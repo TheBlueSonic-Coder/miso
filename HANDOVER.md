@@ -88,3 +88,7 @@ The handover source matched all 22 files in the v4.0 source archive. In a separa
 ## Suggested next milestone
 
 First establish the unchanged v4.0 baseline in the new project. If the next priority is world expansion, a small playable **Caffè Sole interior** would build on Sofia’s story. Try one doorway, one room, one nap spot and a reliable return to the square. Check camera clearance, companion following, daylight, both homes and old saves before extending the idea to other buildings. No next-version feature has been committed.
+
+## 4.0.1 · Foundations
+
+Local tag v4.0.1 retains the v4.0 game and adds save recovery tests, archive validation and a repeatable offline Chrome benchmark. See docs/DEVELOPMENT.md. Public Pages remains a separate release checkout.
