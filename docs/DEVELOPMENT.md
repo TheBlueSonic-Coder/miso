@@ -1,19 +1,22 @@
 # Developing Porto Miao
 
-## 4.2 · Curious Paws playtest
+## 4.3 · Cats About Town playtest
 
-Use **feature/curious-paws** for this playtest. The published version is 4.1. Rebuild before testing. The commands below assume the locked dependencies are installed in src and tests.
+Use **feature/cats-about-town** for this playtest. Local main holds the approved 4.2 game and source. The published version is 4.1. Rebuild before testing. The commands below assume the locked dependencies are installed in src and tests.
 
 ~~~powershell
 npm.cmd test --prefix src
 npm.cmd run build --prefix src
 node tests/verify.mjs
+node tests/cafe.mjs --routines
 node tests/cafe.mjs --curious
 node tests/cafe.mjs
 node tests/offline.mjs
 ~~~
 
-The first browser run checks the square box, sniffing, following on the street and inside the café, the pastry case and the indoor box. The second checks the previous café route plus the spoon. Keyboard, mouse and touch emulation run in an isolated Chrome profile. The browser checks use a controlled clock for movement. The offline benchmark uses the normal clock. Use a physical device for hardware and touch performance.
+The routines run checks the journal, a paused menu and clock skip, the 150-second warning, tapping Stay together, meowing, nuzzling, automatic farewell, re-invitation and an indoor exit. It checks the view beside the flower wall and the journal at phone width. The next run checks both boxes, sniffing, following on the street and inside the café, and the pastry case. The third checks the café route, spoon, slot import and recall. Keyboard, mouse and touch emulation run in an isolated Chrome profile. The browser checks use a controlled clock for movement. The offline benchmark uses the normal clock. Use a physical device for hardware and touch performance.
+
+The simulation walks all 30 scheduled legs against the built town, checks overnight plans, encounters and wake-ups, and exercises return paths from the café. It also checks that departures skirt a stationary player on open ground, that the warning appears only once per walk and that a roof or jump suspends quiet time. Use the game clock for daily plans and active play seconds for the warning and farewell. Keep path and timer fields out of saved stories.
 
 The simulation suite checks all five companions at four movement speeds and at rest, the nuzzle threshold, turn clearance, both boxes, attention priority and spoon bounces at three time steps. The nominal following distance is measured along the trail. Sideways movement on open ground increases the straight-line distance, and corners and obstacles can reduce it. Check the window seat and rooftop rugs separately because their closer shared nap positions are intentional.
 
@@ -49,6 +52,7 @@ Use npm on macOS or Linux. The tests stub rendering. Open the built file offline
 | 3.0 | [Summer Days](../releases/v3.0-summer-days/Porto%20Miao%20Summer%20Days.html) | Day cycle, residents and adoption |
 | 4.0 | [Nine Lives](../releases/v4.0-nine-lives/Porto%20Miao.html) | Creator, cat actions and three save slots |
 | 4.1 | [Through the Café Door](../releases/v4.1-through-the-cafe-door/Porto%20Miao.html) | Caffè Sole interior, companion naps and furniture |
+| 4.2 | [Curious Paws](../releases/v4.2-curious-paws/Porto%20Miao.html) | Following distance, attention, boxes, scents and spoon play |
 
 For rollback open the archived HTML in a separate browser profile or extract the matching source ZIP to a separate folder. Earlier versions may be unable to import later saves. Keep the original browser data and exported backups.
 
@@ -88,3 +92,7 @@ Published 12 December 2026 from the separate [Pages commit](https://github.com/T
 ## 4.2 playtest measurements
 
 The final 982,394-byte build passed both scripted browser runs, offline creation and export/import/reload. Chrome 159.0.8154.58 at 800 × 500 with Auto and SwiftShader measured 816.7 ms median frame time, 950 ms p95, 440 median draws and 280,562 median triangles at spawn. These short software-rendered samples compare the starting scene only. Measure on physical GPUs before judging hardware performance.
+
+## 4.3 playtest measurements
+
+The 991,281-byte HTML passed the full simulation, three browser routes and the offline creation, export, import and reload checks. Both output files have SHA-256 `f39aa453caefe9515ac90007a561faef863f5ad755bc29b729a105cc54360a7c`. Chrome 159.0.8154.58 at 800 × 500 with Auto and SwiftShader recorded a 750 ms median frame, 883.4 ms p95, 439 median draws and 280,560 median triangles at spawn. The build grew by 8,887 bytes. Draw counts are close to 4.2. Software timing and emulated touch leave real phone and GPU performance unmeasured.

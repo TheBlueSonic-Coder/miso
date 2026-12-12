@@ -38,12 +38,12 @@ export const followGap=3.12,standingGap=2.48;
 export function startTrail(c,cat){
  c.track=null;c.offsetX=c.offsetZ=0;c.wasResting=false;
  c.side=(c.x-cat.x)*cos(cat.yaw)-(c.z-cat.z)*sin(cat.yaw)<0?-1:1;
- c.trail=[record(c),record(cat)];c.talk=0;c.speed=0;c.wait=2;c.moveTime=0;c.reply=0;c.parked=false;c.beside=null;
+ c.trail=[record(c),record(cat)];c.talk=0;c.speed=0;c.reply=0;c.parked=false;c.beside=null;
 }
 export function leaveTrail(c){
  c.trail=c.track=null;c.sleeping=false;
  // Keep a friend on the nearest walkable level when the player says goodbye.
- c.hx=c.x;c.hz=c.z;c.wait=2;c.climb=0;c.vy=c.speed=0;
+ c.climb=0;c.vy=c.speed=0;
  const y=floorAt(c.x,c.z,c.y+.24,.11);
  c.y=y;c.parked=y>.1;
 }

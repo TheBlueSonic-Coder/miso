@@ -3,6 +3,7 @@ import {entrance} from './cafe.js';
 import {fishData} from './world.js';
 import {trellises,perches,jumps,beams} from './roofs.js';
 import {profiles,stages,goal} from './friends.js';
+import {plan,nextStop} from './routines.js';
 import {coats} from './cats.js';
 import {timeText,period} from './summer.js';
 import {hint} from './neighbours.js';
@@ -60,7 +61,7 @@ export function bindControls(S,menu,interact,meow,jump,release,cancel){
   if(e.code==='Escape'||e.code==='KeyP'){menu(S.paused?'':'pause');return}
   if(e.code==='KeyM'){menu(S.paused==='map'||S.paused==='roofs'||S.paused==='locals'?'':S.cat.y>5?'roofs':'map');return}
   if(e.code==='KeyT'){menu(S.paused==='life'?'':'life');return}
-  if(e.code==='KeyJ'){menu(S.paused==='journal'?'':'journal');return}
+  if(e.code==='KeyJ'){menu(['journal','plans'].includes(S.paused)?'':'journal');return}
   if(e.code==='KeyB'){menu(S.paused==='actions'?'':'actions');return}
   if(S.paused)return;
   const action={KeyV:'face',KeyC:'prowl',KeyF:'dash',KeyR:'rear'}[e.code];
@@ -137,7 +138,7 @@ function drawMap(S,high,local=false){
   g.beginPath();g.moveTo(5,0);g.quadraticCurveTo(-1,-11,-9,0);g.quadraticCurveTo(-1,11,5,0);g.lineTo(10,5);g.lineTo(10,-5);g.closePath();g.fill();g.stroke();dot(-4,-.5,1.28,'#8e572b');g.restore()
  });
  for(let a of S.pals){
-  const mark=S.insideCafe&&a===S.companion?entrance:a;
+  const mark=S.insideCafe&&(a===S.companion||a.leavingCafe)?entrance:a;
   const x=u(mark.x),y=k(mark.z),met=S.friends.has(a.id);
   dot(x,y,10,'#fff9e7');dot(x,y,8,met?'#2c9a7c':'#ef7060');
   g.textAlign='center';g.font='bold 12px Nunito';g.fillStyle='white';g.fillText(met?'✓':'?',x,y+4);
@@ -171,15 +172,34 @@ function drawMap(S,high,local=false){
 const hex=n=>'#'+n.toString(16).padStart(6,'0');
 function journal(S,p,menu){
  let faces=document.querySelector('#face').innerHTML;
- p.innerHTML+='<h1>Cat friends</h1><p>Greet a cat, try their favourite activity together, then share a nap on a rooftop rug.</p>';
+ const plans=S.paused==='plans';
+ p.className='journal';
+ p.innerHTML+='<h1>Cat friends</h1><div class="tabs"><button id="bonds">Friendships</button><button id="plans">Around town</button></div>'+
+  (plans?'<div class="timetable"><div class="hint">Day '+S.day+' &nbsp; · &nbsp; '+timeText(S.hour)+' &nbsp; · &nbsp; '+period(S.hour)+'</div></div>':
+   '<p>Greet a cat, try their favourite activity together, then share a nap on a rooftop rug.</p>');
  for(let a of S.pals){
   const c=coats[a.id],rank=S.bonds[a.id];
   let portrait=faces.replaceAll('#f59338',hex(c[0])).replaceAll('#cc592b',hex(c[1])).replaceAll('#8e4930',hex(c[1])).replaceAll('#ffc95d',hex(profiles[a.id].color)).replaceAll('#493434',a.id===4?'#fce78c':'#392d37');
+  if(plans){
+   const now=plan(a.id,S.hour),next=nextStop(a.id,S.hour),walking=a===S.companion;
+   const where=walking?(a.asking?'Ready to head off':'Walking with you'):a.leavingCafe?'Leaving Caffè Sole':a.parked?'Resting up high':
+    a.visiting?'Coming to say hello':!a.path||a.path.length?'On the way to '+now.place:
+    (now.pose==='nap'&&!a.sleeping?'Awake':now.doing)+' · '+now.place;
+   const later=walking?'After your walk &nbsp; · &nbsp; '+now.place:
+    '<b>'+(next.at<=S.hour?'Tomorrow ':'')+timeText(next.at)+'</b> Off to '+next.place;
+   p.querySelector('.timetable').innerHTML+='<div class="entry"><svg viewBox="0 0 90 90">'+portrait+'</svg><div class="bio"><div class="bar"><strong>'+a.name+'</strong><span class="badge">'+profiles[a.id].trait+'</span></div><div class="where">'+where+'</div><div class="later">'+later+'</div></div></div>';
+   continue
+  }
   let hearts=[1,2,3].map(i=>'<svg style="color:'+(rank>=i?'#ed615c':'#ded1b9')+'"><use href="#heart"/></svg>').join('');
   p.innerHTML+='<div class="entry"><svg viewBox="0 0 90 90">'+portrait+'</svg><div class="bio"><div class="bar"><div><strong>'+a.name+'</strong><span class="badge">'+profiles[a.id].trait+' · '+stages[rank]+'</span></div><div class="link">'+hearts+'</div></div><div class="request">'+goal(S,a.id)+'</div></div></div>'
  }
  p.innerHTML+='<div class="outfit">Accessories</div><div class="row"><button class="action" id="town">Town map</button><button class="action" id="routes">Rooftops</button><button class="action main" id="resume">Resume</button></div>';
- for(let i=0;i<dyes.length;i++){
+ $('#bonds').onclick=()=>menu('journal');$('#plans').onclick=()=>menu('plans');
+ $(plans?'#plans':'#bonds').className='on';
+ if(plans){
+  p.querySelector('.outfit').remove();
+  p.querySelector('.timetable').innerHTML+='<div class="hint">A meow or a nuzzle keeps your friend with you. Find them again on the town map whenever you like.</div>'
+ }else for(let i=0;i<dyes.length;i++){
   if(i>0&&i<=5&&S.bonds[i]!==3)continue;
   const b=document.createElement('button');b.className='swatch'+(S.look.trim===i?' chosen':'');b.title=dyes[i][0];
   b.setAttribute('aria-label',b.title+' accessory');b.style.background=hex(dyes[i][1]);
@@ -260,7 +280,7 @@ export function showMenu(S,menu,save,home,reset){
  else if(mode==='shelf')fileShelf(S,p,menu);
  else if(mode==='life')townLife(S,p,menu,save);
  else if(mode==='adoption')adoption(S,p,menu);
- else if(mode==='journal')journal(S,p,menu);
+ else if(mode==='journal'||mode==='plans')journal(S,p,menu);
  else if(mode==='map'||mode==='roofs'||mode==='locals'){
   const high=mode==='roofs',local=mode==='locals';p.className='map';
   const legend=local?'<span class="blue">● Outside</span><span>z Indoors</span>':high?'<span class="coral">↑ Trellis</span><span class="blue">★ Feather</span><span class="blue">··· Leap</span><span style="color:#89523a">━ Beam</span>':'<span class="coral">● New cats</span><span class="blue">✓ Friends</span><span><svg><use href="#fish"/></svg>Hidden fish</span>';

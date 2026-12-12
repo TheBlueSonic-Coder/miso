@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
-const src=await build({absWorkingDir:process.cwd(),stdin:{contents:"export * from './world.js';export * from './engine.js';export * from './roofs.js';export * from './friends.js';export * from './summer.js';export * from './neighbours.js';export * from './residents.js';export * from './cats.js';export * from './looks.js';export * from './saves.js';export * from './studio.js';export * from './cafe.js';export * from './curiosity.js';",resolveDir:process.cwd()},write:false,bundle:true,platform:'node',format:'cjs',plugins:[{
+const src=await build({absWorkingDir:process.cwd(),stdin:{contents:"export * from './world.js';export * from './engine.js';export * from './roofs.js';export * from './friends.js';export * from './summer.js';export * from './neighbours.js';export * from './residents.js';export * from './cats.js';export * from './looks.js';export * from './saves.js';export * from './studio.js';export * from './cafe.js';export * from './curiosity.js';export * from './streets.js';export * from './routines.js';",resolveDir:process.cwd()},write:false,bundle:true,platform:'node',format:'cjs',plugins:[{
  name:'test',setup(b){b.onLoad({filter:/engine\.js$/},args=>({contents:fs.readFileSync(args.path,'utf8')
  .replace(/export const renderer=.*;/,'export const renderer={shadowMap:{},capabilities:{maxTextureSize:1024,getMaxAnisotropy:()=>2}};')
  .replace(/const el=document\.createElement.*?;\s*const tex=new T.CanvasTexture\(el\);/s,'const tex=new T.Texture();')}))}
@@ -350,4 +350,80 @@ console.log('Each legacy key, fallback order, malformed slots, three active slot
   assert.ok(closest>1.55,'Turn crowding '+closest);
  }
  console.log('All five friends leave space during prowling, walking, running, zoomies, stops and turns.');
+}
+
+// Use the real street and room colliders, including the narrow joins
+// between the mainland and piers. No teleport is allowed on a normal leg.
+{
+ const {days,plan,nextStop,placeForHour,resumeDay,updateRoutine,walkTime,reconnect,
+  walkingMap,walkPath,centre,arrivals,exit,quietLimit,warningAt}=mod.exports;
+ const S={cat:{x:80,y:0,z:0},insideCafe:true,friends:new Set(),hour:0};
+ const dt=1/60;
+ const safe=(c,label)=>{
+  assert.ok(onLand(c.x,c.z,.32),label+' left dry land');
+  assert.ok(!blocks.some(b=>b.bottom<1.21&&b.top>.04&&b.kind!=='beam'&&inside(b,c.x,c.z,.319)),label+' hit a wall')
+ };
+ const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+ let legs=0;
+ for(let id=1;id<=5;id++){
+  const c={id};
+  assert.equal(plan(id,0),plan(id,23.99));
+  assert.equal(nextStop(id,23.99),days[id][0]);
+  placeForHour(c,0);assert.ok(c.sleeping);
+  for(const spot of days[id]){
+   const label=catData[id-1][0]+' at '+spot.at;
+   assert.equal(nextStop(id,spot.at-.01),spot);
+   S.hour=spot.at;assert.equal(plan(id,S.hour),spot);
+   let arrived=false;
+   for(let frame=0;frame<60*55;frame++){
+    const before={x:c.x,z:c.z};updateRoutine(c,S,dt);
+    assert.ok(gap(c,before)<.05,label+' skipped a step');
+    if(frame%4===0)safe(c,label);
+    if(!c.path?.length&&gap(c,spot)<.04){arrived=true;break}
+   }
+   assert.ok(arrived,label+' unreachable');
+   updateRoutine(c,S,dt);
+   assert.equal(c.sleeping,spot.pose==='nap',label);legs++
+  }
+  // The in-game clock can move while a walk is on hold.
+  reconnect(c);const leader={y:0};
+  assert.equal(walkTime(c,leader,warningAt-.5),undefined);
+  for(const prop of [{route:{}},{y:7},{returnSpot:{}},{vy:1}]){
+   assert.equal(walkTime(c,{...leader,...prop},99),undefined)
+  }
+  for(const prop of [{climb:1},{y:7},{vy:-1}])assert.equal(walkTime({...c,...prop},leader,99),undefined);
+  assert.equal(walkTime(c,leader,99,true),undefined);
+  assert.equal(walkTime(c,leader,.5),'ask');
+  assert.equal(walkTime(c,leader,1),undefined);
+  reconnect(c);assert.equal(c.asking,false);
+  assert.equal(walkTime(c,leader,warningAt),'ask');
+  assert.equal(walkTime(c,leader,quietLimit-warningAt),'leave');
+  Object.assign(c,{x:arrivals[0].friendX,y:0,z:arrivals[0].friendZ});
+  resumeDay(c);S.hour=16.5;
+  for(let i=0;i<60*50;i++)updateRoutine(c,S,dt);
+  assert.ok(gap(c,plan(id,S.hour))<.04,'Return from café '+id)
+ }
+ const room=walkingMap(centre-8,-8,16,16);
+ for(const [x,z] of [[centre+2.46,1.46],[centre-1.9,2],[centre+3.8,-2.8],[centre-5.8,.47]]){
+  const c={x,z,y:0,yaw:0};c.path=room.path(c,exit,S.cat);
+  for(let i=0;i<600&&c.path.length;i++){walkPath(c,dt,2.34);safe(c,'Café door')}
+  assert.ok(gap(c,exit)<.04,'Reach the door around furniture')
+ }
+ const c={id:1},cat={x:0,y:0,z:9,speed:0};
+ Object.assign(S,{insideCafe:false,hour:16.5,cat});
+ placeForHour(c,S.hour);const before=gap(c,cat);
+ for(let i=0;i<180;i++)updateRoutine(c,S,dt);
+ assert.equal(gap(c,cat),before);
+ S.friends.add(1);
+ for(let i=0;i<180;i++)updateRoutine(c,S,dt);
+ assert.ok(gap(c,cat)>2.5&&gap(c,cat)<2.85&&c.helloDelay>0);
+ assert.ok(!S.companion);
+ placeForHour(c,22);S.hour=22;cat.x=c.x;cat.z=c.z+2.4;
+ updateRoutine(c,S,dt);assert.ok(!c.sleeping);
+ c.x=0;c.z=7.5;cat.x=0;cat.z=5.2;
+ resumeDay(c);let closest=Infinity;
+ for(let i=0;i<300;i++){updateRoutine(c,S,dt);closest=Math.min(closest,gap(c,cat))}
+ assert.ok(closest>1.55,'Friend crossed the player during goodbye');
+ assert.ok(gap(c,plan(1,22))<.04);
+ console.log(legs+' daily walks, greetings, quiet time, goodbye clearance and café exits passed.');
 }

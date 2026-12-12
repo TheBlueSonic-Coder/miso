@@ -1,14 +1,14 @@
 # Porto Miao · Development handover
 
-**4.2 playtest** · Curious Paws · Stable 4.1 remains on GitHub Pages
+**4.3 playtest** · Cats About Town · Local rollback at 4.2 · 4.1 on GitHub Pages
 
 Porto Miao is a playable, single-player, third-person 3D cat simulator. The player creates a cat and explores a sunny Mediterranean island town. Keep the colourful cartoon style, the low camera, expressive cat movement and the freedom to wander without a timer or penalties. The player should be able to open one HTML file and play offline.
 
 ## Pick up the project
 
-The repository root contains this handover, README.md and the active src/ tree. Read [development and rollback](docs/DEVELOPMENT.md) before editing. The first local Git snapshot records the unchanged Nine Lives source and archived releases. Local main is tagged v4.1.0. Foundations is preserved at v4.0.1.
+The repository root contains this handover, README.md and the active src/ tree. Read [development and rollback](docs/DEVELOPMENT.md) before editing. The first local Git snapshot records the unchanged Nine Lives source and archived releases. Local main is tagged v4.2.0. Foundations is preserved at v4.0.1.
 
-Use src/ for all changes. Build from that directory to regenerate outputs/. Existing local players should keep using the same file path and browser profile. A clean checkout also includes a playable copy under releases/v4.1-through-the-cafe-door/.
+Use src/ for all changes. Build from that directory to regenerate outputs/. Existing local players should keep using the same file path and browser profile. A clean checkout also includes a playable copy under releases/v4.2-curious-paws/.
 
 ## Move player progress separately
 
@@ -44,6 +44,7 @@ The lockfile pins Three.js 0.180.0, esbuild 0.25.11 and Fredoka and Nunito 5.3.1
 | 4 · Nine Lives | Live 3D creator with nine presets, independent eye colours, custom names, articulated movement, actions, prowl, zoomies, four scratching posts, three save slots and JSON backups |
 | 4.1 · Through the Café Door | One playable café, furniture, basket and window naps, indoor camera and companions |
 | 4.2 · Curious Paws | More space for friends, expressive turns and idle attention, scent interactions, two delivery boxes and a loose café spoon |
+| 4.3 · Cats About Town | Five daily routines, shared meeting places, greetings, a journal timetable and friends who return to their own plans |
 
 Caffè Sole opens from the blue paw door. The other buildings remain closed. The shoreline keeps cats on land.
 
@@ -87,9 +88,21 @@ The handover source matched all 22 files in the v4.0 source archive. In a separa
 4. Meet Sofia, eat, nap on the striped cushion, then skip to the next morning with **T**. Check that adoption keeps the rooftop home.
 5. Switch cats, reload and verify that progress stays separate. Use a disposable test slot for backup and reset checks.
 
+## 4.3 · Cats About Town
+
+The local playtest is on **feature/cats-about-town**. The single HTML is built from src/. The previous approved game and its matching source are archived under releases/v4.2-curious-paws/ and tagged v4.2.0. Public hosting is separate.
+
+Each cat has six stops in routines.js, indexed by the existing cat ID. The last wraps through midnight. Loading a slot or skipping time places independent cats according to the saved hour, with a proximity check on skips. During play they walk to each stop, even while the player is in the café. The town map shows actual positions. **J → Around town** uses the same schedule for the current activity and next destination.
+
+streets.js builds a walking grid for the street and a separate one for café exits. The grids use the level geometry after construction. A change of destination triggers a route search. Turn points are joined into straight stretches, then engine.js checks each step against the actual colliders. Keep new destinations on clear ground and exercise new furniture and pier crossings with check.mjs.
+
+The companion timer uses active physics seconds. Tune warningAt and quietLimit in routines.js together. At 150 seconds the buddy card offers another walk. At 180 seconds the cat leaves for the current stop. A meow in earshot, nuzzle, nearby slow blink or wave, shared activities and the Stay together button restart it. Menus and hidden tabs suspend the simulation. Naps, hiding, climbing and elevated positions suspend the walk timer. Skips do not count elapsed town hours. Manual dismissal on a roof keeps the friend there until both the roof and destination are away from the player.
+
+The saved clock and bond levels still determine the story. Paths, greetings, active companions and quiet time are temporary. The save key, format and export version are unchanged. Test instructions and the previous build measurements are in docs/DEVELOPMENT.md.
+
 ## 4.2 · Curious Paws
 
-Development branch **feature/curious-paws**. Build the local playtest from src/. The public site and the stable tag v4.1.0 are unchanged.
+Approved locally and archived at **v4.2.0**. The original playtest commit is on **feature/curious-paws**.
 
 The follow-distance change addresses a friend standing nose-to-tail in the café. In friends.js the walking trail is 3.12 units behind the leader with a lateral offset on clear level ground. The normal stationary target is 2.48 units, within the 2.73 nuzzle range. Check climbs, beams and leaps before changing this. Naps have their own closer placements.
 

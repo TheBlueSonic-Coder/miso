@@ -2,12 +2,14 @@ import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clam
 import {buildTown,worldTick,catData,fishData} from './world.js';
 import {boxExit,piazzaBox,scents,interest} from './curiosity.js';
 import {Cat,prepareCats,drawCats,setCatStage} from './cats.js';
-import {arrive,arrivals,basket,besideBasket,besideSeat,entrance,roomSpots,cafeRoom,ceiling} from './cafe.js';
+import {arrive,arrivals,basket,besideBasket,besideSeat,entrance,exit,centre,roomSpots,cafeRoom,ceiling} from './cafe.js';
 import {showMenu,bindControls,playSound} from './ui.js';
 import {support,heightAt,ring} from './engine.js';
 import {perches,roofChoices,startRoute,updateRoute,tickRoofs} from './roofs.js';
 import {profiles,goal,activity,startTrail,walkTrail,leaveTrail,restore,serialize} from './friends.js';
 import {advanceClock,skipTo,timeText,period,updateSky} from './summer.js';
+import {plan,placeForHour,resumeDay,updateRoutine,reconnect,walkTime} from './routines.js';
+import {walkingMap,walkPath} from './streets.js';
 import {createPeople,movePeople,cafeBowl,sill,offer,visit,meal,bowlFull,windowNap,adopt,invitation,hint} from './neighbours.js';
 import {animateResidents,signName} from './residents.js';
 const $=s=>document.querySelector(s),svg=n=>'<svg><use href="#'+n+'"/></svg>';
@@ -34,7 +36,8 @@ const cat=S.cat=new Cat(0,0,9,1,S.look);
 const pals=S.pals=catData.map(([name,x,z,phrase],i)=>{
  const c=new Cat(i+1,x,z,.9);
  let tag=document.createElement('div');tag.className='marker';tag.innerHTML='<i></i><i></i><i></i>';$('#bubbles').appendChild(tag);
- Object.assign(c,{name,hx:x,hz:z,phrase,tag,yaw:2.65+i*.61,wait:i?i*1.3:10,moveTime:0,talk:0});
+ Object.assign(c,{name,phrase,tag});
+ placeForHour(c,S.hour);
  return c
 });
 prepareCats();
@@ -125,14 +128,29 @@ function say(c,msg,len=1.95){who=c;$('#speech').textContent=msg.replaceAll('Miso
 function progress(){
  $('#fishCount').innerHTML=S.fish.size+'<small> / 12</small>';$('#pawCount').innerHTML=S.friends.size+'<small> / 5</small>';
  $('#featherCount').innerHTML=S.feathers.size+'<small> / 6</small>';
+ showBuddy();
+ fish.forEach(({o,sh,i})=>o.visible=sh.visible=!S.fish.has(i));save()
+}
+function showBuddy(){
  $('#buddy').hidden=!S.companion;
  if(S.companion){
   const c=S.companion;
+  $('#stay').hidden=!c.asking;
   $('#buddyTitle').textContent=c.name+'  ·  '+['','Friend','Close friend','Best friend'][S.bonds[c.id]];
-  $('#buddyText').textContent=S.bonds[c.id]===3?'Together in Porto Miao':goal(S,c.id)
+  $('#buddyText').textContent=c.asking?'Heading off soon. Meow to keep walking!':S.bonds[c.id]===3?'Together in Porto Miao':goal(S,c.id)
  }
- fish.forEach(({o,sh,i})=>o.visible=sh.visible=!S.fish.has(i));save()
 }
+function together(){
+ const c=S.companion;if(!c)return;
+ const asked=c.asking;
+ reconnect(c);
+ if(asked){
+  showBuddy();c.happy=1.7;
+  burst(c.x,c.y+1.2,c.z,'heart');
+  toast(c.name+' is staying for another stroll.','paw')
+ }
+}
+$('#stay').onclick=()=>{if(!S.paused&&S.companion?.asking){together();playSound('purr')}};
 function reward(){
  progress();if(S.fish.size===12&&S.friends.size===5){
   playSound('win');toast('Every cat befriended and all 12 fish found!','paw',6);burst(cat.x,1.7+cat.y,cat.z,'heart')
@@ -149,33 +167,46 @@ function kick(b,power,source=cat){
 }
 function share(what){
  const c=S.companion;
- if(!c||dist(c)>5.49||Math.abs(c.y-cat.y)>2.32&&!['up','rest'].includes(what)||!activity(S,c.id,what))return;
+ if(!c||dist(c)>5.49||Math.abs(c.y-cat.y)>2.32&&!['up','rest'].includes(what))return;
+ together();
+ if(!activity(S,c.id,what))return;
  const best=S.bonds[c.id]===3;
  playSound(best?'win':'coin');burst(c.x,c.y+1.27,c.z,'heart');c.happy=1.78;
  if(best)S.dress(c.id);
  toast(best?'Best friends! '+profiles[c.id].scarf+' scarf unlocked.':c.name+' is a close friend!','paw',3.65);
  say(c,best?'Prrrr…':'Let’s find a rooftop rug!',2.85);progress()
 }
-function farewell(quiet=false){
+let roomWalk;
+function backOutside(c){
+ const p=arrivals[0];
+ Object.assign(c,{x:p.friendX,z:p.friendZ,y:0,leavingCafe:false,parked:false});
+ scene.add(c.blob,c.contact);resumeDay(c)
+}
+function farewell(quiet=false,automatic=false){
  const c=S.companion;if(!c)return;
- // A friend dismissed indoors rejoins the street outside the blue door.
+ leaveTrail(c);S.companion=null;resumeDay(c);
  if(S.insideCafe){
-  const p=arrivals[0];Object.assign(c,{x:p.friendX,z:p.friendZ,y:0,reply:0});
-  scene.add(c.blob,c.contact)
+  if(automatic){
+   roomWalk??=walkingMap(centre-8,-8,16,16);
+   c.path=roomWalk.path(c,exit,cat);c.leavingCafe=true;c.doorTime=0
+  }else backOutside(c)
  }
- leaveTrail(c);S.companion=null;
- if(!quiet){say(c,'See you soon!');toast(c.name+' is taking a break.','paw')}
+ if(!quiet){
+  if(!S.insideCafe||automatic)say(c,'See you soon!');
+  toast(automatic?c.name+' is off to '+plan(c.id,S.hour).place+'.':c.name+' is taking a break.','paw',3.8)
+ }
  progress()
 }
 S.farewell=()=>farewell();
 $('#goodbye').onclick=()=>farewell();
 function invite(c){
  if(S.companion===c){
+  together();
   burst(cat.x,cat.y+1.24,cat.z,'heart');say(c,S.bonds[c.id]===1?profiles[c.id].ask:S.bonds[c.id]===2?'Nap on a rooftop rug?':'Mrrrp!');c.happy=cat.happy=2;return
  }
  farewell(true);const first=!S.friends.has(c.id);
  if(first){S.friends.add(c.id);S.bonds[c.id]=1}
- S.companion=c;startTrail(c,cat);
+ S.companion=c;resumeDay(c);reconnect(c);startTrail(c,cat);
  say(c,S.bonds[c.id]===1?profiles[c.id].ask:'Let’s go!',3.22);
  toast(first?c.name+' is now your friend!':c.name+' is coming along.','paw');
  if(first)reward();else progress()
@@ -220,7 +251,7 @@ function approachCafe(dt){
  if(f<1)return;
  arrival=null;grounded=.114;cat.speed=0;cat.happy=1.44;S.energy=5;
  if(a.sleep){
-  windowNap(S);cat.bed=null;nap=4.77;
+  windowNap(S);cat.bed=null;nap=4.77;together();
   burst(cat.x,cat.y+1.42,cat.z,'zzz');playSound('purr');say(cat,'Zzz…',3.2);
   toast(S.bond===4?'Home, sweet home.':invitation(S)?'Sofia has a question for you.':'Visit Sofia another day. Tap the clock to skip ahead.','heart',4.68)
  }else if(meal(S)){
@@ -245,6 +276,11 @@ S.visitCafe=()=>{
 };
 S.nextTime=h=>{
  const d=S.day;skipTo(S,h);movePeople(S.people,S,0);save();
+ for(const c of pals)if(c!==S.companion){
+  if(c.leavingCafe)backOutside(c);
+  if(dist(plan(c.id,h))>1.62)placeForHour(c,h);
+  else resumeDay(c)
+ }
  if(nap>0||eat>0){nap=eat=0;cat.sleeping=false;cat.bed=null}
  message=speech=0;menu('');
  toast((d===S.day?'':'Day '+S.day+' · ')+period(S.hour),'',2.46);
@@ -276,6 +312,7 @@ function finishJump(){
 }
 function switchStage(indoors){
  if(S.insideCafe===indoors)return;
+ for(const a of pals)if(a.leavingCafe)backOutside(a);
  stage=indoors?cafeRoom().scene:scene;
  if(indoors)cafeRoom().cutlery.reset();
  S.insideCafe=indoors;
@@ -315,7 +352,7 @@ function interact(){
  }
  if(a.action==='bat'){
   cat.yaw=face(cat,a);cat.pat=.55;cat.trick='bat';cat.trickTime=0;
-  cafeRoom().cutlery.bat(cat);return
+  cafeRoom().cutlery.bat(cat);together();return
  }
  if(a.action==='enter'||a.action==='exit'){throughDoor(a.action==='enter');return}
  if(a.action==='cosy'){
@@ -339,7 +376,7 @@ function interact(){
  }
  cat.yaw=face(cat,a);cat.pat=.55;
  if(a.name){
-  a.yaw=face(a,cat);a.hop=.58;a.happy=1.8;a.talk=3;a.wait=3;a.moveTime=0;
+  a.yaw=face(a,cat);a.hop=.58;a.happy=1.8;a.talk=3;
   burst(a.x,a.y+1.38,a.z,'heart');playSound('purr');
   invite(a);
   return
@@ -364,7 +401,9 @@ function meow(){
   say(local,S.met[local.id]?'Ciao, Miso!':local.first,2.36);
  }
  for(let a of pals)if(dist(a)<10&&Math.abs(a.y-cat.y)<4){
-  a.yaw=face(a,cat);a.talk=.611;a.moveTime=0;a.wait=1.35;a.happy=1.19;a.hop=.58;a.reply=.825+Math.random()*.434
+  if(a===S.companion)together();
+  a.greeting=false;
+  a.yaw=face(a,cat);a.talk=.611;a.happy=1.19;a.hop=.58;a.reply=.825+Math.random()*.434
  }
 }
 function recall(p){
@@ -383,9 +422,9 @@ function restoreCat(slot,data){
  if(S.established)farewell(true);
  Object.assign(S,data);book.active=slot;delete book.legacy;S.established=true;
  styleCat();save();progress();
- pals.forEach((c,i)=>{
-  const [name,x,z]=catData[i];
-  Object.assign(c,{x,z,hx:x,hz:z,y:0,vy:0,parked:false,trail:null,sleeping:false,talk:0,moveTime:0,wait:3,climb:0,happy:0,hop:0,pat:0,reply:0,call:0,ballWait:0,idle:0})
+ pals.forEach(c=>{
+  placeForHour(c,S.hour);
+  Object.assign(c,{trail:null,climb:0,happy:0,hop:0,pat:0,call:0,ballWait:0,idle:0})
  });
  S.people.forEach((p,i)=>Object.assign(p,createPeople()[i]));
  movePeople(S.people,S,0);
@@ -452,18 +491,20 @@ S.action=key=>{
  }
  cat.speed=0;
  if(key==='nap'){
+  together();
   nap=25;burst(cat.x,cat.y+1.15,cat.z,'zzz');playSound('purr');return
  }
  if(!duration[key])return;
  cat.trick=key;cat.trickTime=0;
  const friend=pals.filter(c=>dist(c)<4.55&&Math.abs(c.y-cat.y)<1.52).sort((a,b)=>dist(a)-dist(b))[0];
  if(key==='blink'&&friend){
+  if(friend===S.companion)together();
   cat.yaw=face(cat,friend);friend.yaw=face(friend,cat);
-  friend.talk=2.43;friend.happy=1.6;friend.moveTime=0;
+  friend.talk=2.43;friend.happy=1.6;
   burst(friend.x,friend.y+1.34,friend.z,'heart')
  }else if(key!=='scratch'&&!S.portrait)cat.yaw=S.yaw+PI-.45;
  if(['knead','wash','blink','scratch'].includes(key))playSound('purr');
- if(key==='wave'){cat.call=.55;playSound('meow')}
+ if(key==='wave'){cat.call=.55;playSound('meow');if(friend===S.companion)together()}
 };
 function routeStep(dt){
  const {kind,cosy,target,carton}=cat.route;
@@ -478,6 +519,7 @@ function routeStep(dt){
    return
   }
   if(cosy){
+   together();
    cat.restPoint=target===basket?besideBasket:besideSeat;
    nap=9;S.energy=5;cat.yaw=target===basket?PI*.83:PI*.17;playSound('purr');
    burst(cat.x,cat.y+1.27,cat.z,'zzz');
@@ -585,51 +627,49 @@ function player(dt){
  }
  nap=Math.max(0,nap-dt)
 }
-function ai(dt,t){
- for(let c of pals){
-  c.wait-=dt;c.talk-=dt;c.ballWait=(c.ballWait||0)-dt;
-  const d=dist(c);c.speed=0;
-  if(c.reply>0){c.reply-=dt;if(c.reply<=0){playSound('reply');c.call=.52;c.happy=1.37;say(c,'Mew!',1.085)}}
-  if(c===S.companion){if(!cat.returnSpot)walkTrail(c,cat,dt,nap>0);continue}
-  if(c.parked){if(d<3.1)c.yaw=turn(c.yaw,face(c,cat),dt*4);continue}
-  const toy=c.ballWait<0&&c.talk<=0&&d>1.6&&balls.find(b=>dist(c,b)<4.82&&Math.hypot(b.vx,b.vz)>.69);
+function ai(dt){
+ for(const c of pals){
+  c.talk-=dt;c.ballWait=(c.ballWait||0)-dt;c.speed=0;
+  if(c.leavingCafe){
+   walkPath(c,dt,2.34);c.doorTime+=dt;
+   if(!c.path.length||c.doorTime>10)backOutside(c);
+   continue
+  }
+  if(c.reply>0&&(c.reply-=dt)<=0&&(!S.insideCafe||c===S.companion)){
+   playSound('reply');c.call=.52;c.happy=1.37;
+   if(c.greeting)say(c,c.phrase,2.7);
+   else say(c,'Mew!',1.085)
+   c.greeting=false;
+  }
+  if(c===S.companion){
+   if(!cat.returnSpot)walkTrail(c,cat,dt,nap>0,cat.restPoint);
+   const check=walkTime(c,cat,dt,nap>0||eat>0||holding||arrival);
+   if(check==='ask'){
+    showBuddy();c.call=.52;playSound('reply');say(c,'One more stroll?',2.8)
+   }else if(check==='leave')farewell(false,true);
+   continue
+  }
+  const toy=!S.insideCafe&&!c.parked&&!c.departing&&c.ballWait<0&&c.talk<=0&&dist(c)>1.6&&
+   balls.find(b=>dist(c,b)<4.82&&Math.hypot(b.vx,b.vz)>.69);
   if(toy){
+   c.path=null;c.sleeping=false;c.routinePose='';
    c.yaw=turn(c.yaw,face(c,toy),Math.min(1,dt*13));
    if(dist(c,toy)<1.144&&toy.y<1.37){
-    kick(toy,5.4,c);c.pat=.55;c.happy=1.27;c.ballWait=3.361;c.wait=2;c.moveTime=0
+    kick(toy,5.4,c);c.pat=.55;c.happy=1.27;c.ballWait=3.361
    }else{
     c.speed=3.73;move(c,-sin(c.yaw)*dt*c.speed,-cos(c.yaw)*dt*c.speed,.32,1.21)
    }
-  }else if(c.talk>0||d<2.832&&Math.abs(cat.y-c.y)<2){
-   c.yaw=turn(c.yaw,face(c,cat),dt*5);
-  }else{
-    if(c.id===1&&d<4.8&&Math.abs(c.hz-5.84)<.1&&Math.abs(c.hx-1.95)<.1&&dist(c,{x:0,z:9})<4.4){
-     c.wait=1;c.moveTime=0;c.yaw=turn(c.yaw,face(c,cat),dt*2)
-    }
-    if(c.wait<=0){
-     c.want=face(c,{x:c.hx+(Math.random()-.5)*4.132,z:c.hz+(Math.random()-.5)*4.126});
-     c.wait=3+Math.random()*4;c.moveTime=1.47
-    }
-    if(c.moveTime>0){c.speed=1.071;c.moveTime-=dt;c.yaw=turn(c.yaw,c.want,dt*4)}
-   let hits=move(c,-sin(c.yaw)*dt*c.speed,-cos(c.yaw)*dt*c.speed,.32,1.21);
-   if(hits[0]||hits[1])c.moveTime=0
-  }
+  }else updateRoutine(c,S,dt)
  }
 }
 function physics(dt,t){
  actionDelay-=dt;
  advanceClock(S,dt);movePeople(S.people,S,dt);
- player(dt);
+ player(dt);ai(dt);
  if(S.insideCafe){
   if(cafeRoom().cutlery.step(dt))playSound('tink');
-  const c=S.companion;
-  if(c){
-   if(c.reply>0&&(c.reply-=dt)<=0){playSound('reply');c.call=.52;say(c,'Mew!',1.085)}
-   if(cat.returnSpot)c.speed=0;else walkTrail(c,cat,dt,nap>0,cat.restPoint)
-  }
   return
  }
- ai(dt,t);
  for(let b of balls){
   if(dist(b)<.841&&Math.abs(b.y-cat.y)<.97&&cat.speed>.5&&Math.hypot(b.vx,b.vz)<cat.speed+.501)kick(b,cat.speed+1.63);
   const [hx,hz]=move(b,b.vx*dt,b.vz*dt,.413,.82);
@@ -658,8 +698,10 @@ function view(dt){
  let max=(S.insideCafe?Math.min(S.zoom,5.45):S.zoom)/Math.cos(.327);
  for(const b of blocks){
   if(b.top<=base+.12||b.w<.52&&b.d<.52||b.kind==='beam'||b.kind==='deck'||b.house&&cat.y>b.house.h-.08)continue;
-  // Leave space for the indoor door plaque, frames, shutters and near plane.
-  const pad=b.kind==='room'?.39:.147;
+  // Street-level flowers and shutters project beyond the wall. Taper
+  // the camera margin when the player backs right up to the façade.
+  const pad=b.kind==='room'?.39:b.house&&cat.y<3?
+   clamp(Math.max(b.left-cx,cx-b.right,b.back-cz,cz-b.front)-.65,.147,1.09):.147;
   const ax=(b.left-pad-cx)/(sx*flat||.000001),bx=(b.right+pad-cx)/(sx*flat||.000001);
   const az=(b.back-pad-cz)/(sz*flat||.000001),bz=(b.front+pad-cz)/(sz*flat||.000001);
   const start=Math.max(0,Math.min(ax,bx),Math.min(az,bz));
@@ -715,8 +757,11 @@ function hud(dt,t){
  if(message<=0)$('#toast').hidden=true;
  if(speech>0)bubble($('#speech'),who,who.role?3.21:1.975);else $('#speech').hidden=true;
  for(let c of pals){
-  if(dist(c)>12.3||S.companion===c||speech>0&&who===c)c.tag.hidden=true;
-  else bubble(c.tag,c,1.847+.053*sin(3*t))
+  if(dist(c)>12.3||S.companion===c||c.leavingCafe||speech>0&&who===c)c.tag.hidden=true;
+  else{
+   c.tag.classList.toggle('asleep',!!c.sleeping);
+   bubble(c.tag,c,(c.sleeping?1.38:1.847)+.053*sin(3*t))
+  }
  }
  for(let p of S.people){
   if(!p.draw||dist(p)>8.3||cat.y>6.3||speech>0&&who===p)p.tag.hidden=true;
@@ -739,7 +784,7 @@ function hud(dt,t){
  if($('#place span').textContent!==title)$('#place span').textContent=title;
  near=null;let score=1;
  for(let a of S.insideCafe?roomSpots:[...pals,...balls,...spots,...butterflies,piazzaBox,...scents]){
-  if(a===S.companion||a.fly>0||a.moving||a.action==='bat'&&Math.abs(cat.y-a.y)>.45)continue;
+  if(a===S.companion||a.departing>3||a.fly>0||a.moving||a.action==='bat'&&Math.abs(cat.y-a.y)>.45)continue;
   let d=dist(a)/(a.r||2.644);
   if(a.name)d*=.863;
   if(d<score&&Math.abs(cat.y-(a.y||0))<1.51){near=a;score=d}
@@ -779,7 +824,7 @@ function animate(dt,t){
  cat.eating=lerp(cat.eating||0,eat>0?1:0,1-Math.exp(-dt*9));
  cat.charm.scale.setScalar(S.bond===4?1.17:0);
  for(let a of [cat,...pals]){
-  if(S.insideCafe&&a!==cat&&a!==S.companion)continue;
+  if(S.insideCafe&&a!==cat&&a!==S.companion&&!a.leavingCafe)continue;
   a.idle=(a.speed>.07||a.trick||a.stalk>.1||a.eating>.1||a.happy>0||a.sleeping||a.route||a.climb||a.crouch||Math.abs(a.vy)>.1)?0:(a.idle||0)+dt;
   const idleTime=a.idle%(24+a.id*.47),f=idleTime-6.26;
   a.autoTrick=a.hiding?'':idleTime>12&&idleTime<14.4?'stretch':idleTime>17?'sit':'';
@@ -789,7 +834,10 @@ function animate(dt,t){
    a.attention=S.portrait||a.hiding?camera.position:focus||camera.position;
    a.curious=!!focus&&!S.portrait&&!a.hiding;
    if(a.curious&&focus.action==='sniff'&&dist(focus)<focus.r&&idleTime>3&&idleTime<4.68)a.autoTrick='sniff';
-  }else a.attention=dist(a)<4.8?cat:null;
+  }else{
+   if(a.routinePose)a.autoTrick=a.routinePose;
+   a.attention=dist(a)<4.8?cat:null
+  }
   a.groom=f>0&&f<2.34?sin(f*PI/2.34):0;
   a.animate(dt,t)
  }

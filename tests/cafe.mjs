@@ -31,8 +31,12 @@ try{
    const ctx=probe.getContext('2d');
    ctx.drawImage(document.querySelector('#world'),0,0,40,28);
    const pixels=ctx.getImageData(0,0,40,28).data;
-   const tones=new Set();
-   for(let i=0;i<pixels.length;i+=4)tones.add((pixels[i]>>4)*256+(pixels[i+1]>>4)*16+(pixels[i+2]>>4));
+   const tones=new Set(),counts=new Uint16Array(4096);
+   for(let i=0;i<pixels.length;i+=4){
+    const tone=(pixels[i]>>4)*256+(pixels[i+1]>>4)*16+(pixels[i+2]>>4);
+    tones.add(tone);counts[tone]++
+   }
+   window.dominant=Math.max(...counts)/(40*28);
    return tones.size
   }
  });
@@ -55,7 +59,11 @@ try{
  await p.goto(new URL('../outputs/Porto Miao.html',import.meta.url).href);
  await p.locator('#beginLabel').dispatchEvent('click');
  await tick();
- if(process.argv.includes('--curious')){
+ if(process.argv.includes('--routines')){
+  const {routines}=await import('./routines.mjs');
+  await routines({p,walk,tick,shot,ask});
+  assert.deepEqual(errors,[]);
+ }else if(process.argv.includes('--curious')){
   await explore({p,walk,tick,shot,ask});
   await walk('w',865);await ask('Greet Luna');await p.keyboard.press('e');await tick();
   await follow({p,walk,tick,shot});

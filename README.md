@@ -1,12 +1,12 @@
-# Porto Miao · Curious Paws 4.2
+# Porto Miao · Cats About Town 4.3
 
 Play as a cat of your own design on a Mediterranean island. The town is one outdoor area with streets, a market, a windmill, a harbour and 18 connected rooftops. Watch the sun set over the harbour, get to know the residents and find a second home at Caffè Sole. Explore at your own pace.
 
-[Play online](https://thebluesonic-coder.github.io/miso/) · [Stable offline HTML](releases/v4.1-through-the-cafe-door/Porto%20Miao.html)
+[Play online](https://thebluesonic-coder.github.io/miso/) · [Stable offline HTML 4.2](releases/v4.2-curious-paws/Porto%20Miao.html)
 
 ## A day in Porto Miao
 
-Open **outputs/Porto Miao.html** after building, or open the supplied standalone 4.2 HTML in a browser with WebGL 2 enabled. The finished file bundles the game, graphics, fonts and sound code for offline play. The public links above still point to the stable 4.1 release during this playtest.
+Open **outputs/Porto Miao.html** after building, or open the supplied standalone 4.3 HTML in a browser with WebGL 2 enabled. The finished file bundles the game, graphics, fonts and sound code for offline play. The online version remains at 4.1 during this local playtest.
 
 The first time you play, choose one of nine looks and give your cat a name. Drag the model to turn it around or select **Try a pose**. You can set the colours of the eyes independently under **Face** by switching off **Match eye colours**. Use **Body** to choose the size, coat length and tail. **Style** includes scarves, bow ties, bell collars and daisies. Click **Play** to walk into the square.
 
@@ -15,6 +15,16 @@ Click your cat’s portrait or press **K** to make changes at any time. Click **
 Click the paw in the bottom corner or press **B** to try sitting, stretching, rolling, kneading, washing, waving, slow blinking or napping. Move to get up. Try the slow blink near Luna. Press **V** for a close view and **R** to reset the camera. One of the four rope scratching posts is just behind you and to the left as you start in the square. Walk up and use **E**.
 
 Press **T** or click the clock to see the residents’ hours, your next step with Sofia and the time controls. One day lasts about 12 minutes of active play. Pick Morning, Noon, Sunset or Night to skip forward to the next occurrence. **Hold clock** keeps the current light and opening hours while you explore. **Resume clock** starts time again. Opening menus and switching to a hidden tab pause the game.
+
+### Cats About Town
+
+Open **J → Around town** or tap the friendship counter to find out what the five cats are up to and where they plan to go next. Choose **Town map** to see their current positions. A friend who spots you nearby may wander over to say hello. Use **E** or tap the invitation to walk together.
+
+Try the market after 09:00 to catch Luna and Pip together. At noon look for Luna napping by the piazza bench. Fig and Sunny meet in Windmill Park in the evening. If you want to see them on their way, let the clock run. Skipping ahead places them at their new stops.
+
+After **2½ minutes** without an interaction, your companion asks for another stroll. Tap **Stay together**, meow nearby with **Q**, nuzzle them with **E**, or share an activity to start another three minutes. If you carry on quietly, they say goodbye at **three minutes** and head back to their day. Look for them on the map and invite them again whenever you like. You keep your hearts and scarves.
+
+This counts active play on the ground. Menus, hidden tabs, naps, hiding in boxes and trips across the roofs pause the countdown. Skipping time does not use up your walk. Holding the town clock keeps the light and schedules in place while your walk continues. You can still say goodbye straight away with **X** or the **×** on the companion card.
 
 ### Curious Paws
 

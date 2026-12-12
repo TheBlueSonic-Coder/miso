@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Porto Miao • Curious Paws 4.2</title>
+<title>Porto Miao • Cats About Town 4.3</title>
 <style>
 @font-face{font-family:Fredoka;font-weight:600;src:url(data:font/woff2;base64,FREDOKA_DATA)}
 @font-face{font-family:Nunito;font-weight:200 1000;src:url(data:font/woff2;base64,NUNITO_DATA)}
@@ -49,6 +49,17 @@ nav{position:absolute;top:var(--gap);right:var(--gap);display:flex;gap:12px}.rou
 #trailTip{display:flex;align-items:center;gap:9px;width:auto;padding:10px 15px;font-size:14px}#trailTip svg{width:24px;height:24px}
 #buddyTitle{color:#107b7d;font:600 18px Fredoka;display:block;padding-right:22px}#buddyText{display:block;margin:6px 0 0;font-weight:800}
 #goodbye{position:absolute;right:9px;top:9px;width:26px;height:26px;border-radius:50%;box-shadow:none;background:#efe6d2;font-size:17px}
+#stay{width:100%;margin-top:8px;padding:8px 4px;background:#157c7e;color:white;border-radius:16px;box-shadow:none;font:600 15px Fredoka}
+#stay:hover{background:#0c666b}
+.marker.asleep i{display:none}.marker.asleep:after{content:'Zzz';font-size:16px;color:#47639a}
+#panel .where{font-weight:900;color:#107473;line-height:1.3;margin:3px 0}
+#panel .later{color:#536876;font-weight:800;font-size:13px}
+#panel .later b{color:#9e5035;font-variant-numeric:tabular-nums;margin-right:5px}
+#panel .timetable .entry{padding:8px 0}
+#panel .timetable .badge{margin-left:0}
+#panel .timetable .bar{gap:8px}
+#panel .timetable .entry>svg{width:52px;height:52px}
+#panel .timetable .hint{font-size:13px;font-weight:800;line-height:1.35;color:#526971;margin:5px auto 8px}
 #ask.route{background:#107e82;color:white;border:2px solid #fff6df}#ask.route kbd{background:var(--paper);color:var(--aqua)}
 #power{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);background:#1c304ad9;box-shadow:var(--shadow);width:172px;color:white;text-align:center;font-size:14px;padding:8px 14px 10px;border-radius:17px}
 #power div{height:7px;background:#ffffff40;border-radius:8px;margin:4px 0 0}#power i{height:100%;display:block;background:#ffcc54;border-radius:inherit}
@@ -247,7 +258,7 @@ nav{position:absolute;top:var(--gap);right:var(--gap);display:flex;gap:12px}.rou
 <button id="status" title="Edit your cat (K)" aria-label="Edit your cat"><svg id="catface"><use href="#face"/></svg><div id="name"><b>Miso</b><div id="hearts" aria-label="Running energy"></div></div></button>
 <div id="counters"><button class="count" title="Golden fish · Open map" data-map><svg><use href="#fish"/></svg><span id="fishCount"></span></button><button class="count" title="Friendship journal (J)" id="friendsBtn"><svg><use href="#paw"/></svg><span id="pawCount"></span></button><button class="count" title="Rooftop routes" id="roofsBtn"><svg><use href="#feather"/></svg><span id="featherCount"></span></button></div>
 <button id="trailTip" title="Town life"><svg><use href="#heart"/></svg><span id="tipText">Meet Sofia at the café</span></button>
-<div id="buddy" hidden><strong id="buddyTitle"></strong><button id="goodbye" title="Say goodbye" aria-label="Say goodbye">×</button><span id="buddyText"></span></div>
+<div id="buddy" hidden><strong id="buddyTitle"></strong><button id="goodbye" title="Say goodbye" aria-label="Say goodbye">×</button><span id="buddyText" aria-live="polite"></span><button id="stay" hidden>Stay together</button></div>
 <div id="power" hidden>Release to pounce<div><i></i></div></div>
 <div id="place"><svg><use href="#pin"/></svg><span>Piazza del Sole</span></div>
 <nav><button id="clock" title="Town life (T)" aria-label="Clock and town life"><svg><use href="#daylight"/></svg><span id="clockText">16:30</span></button><button class="round" title="Town map (M)" aria-label="Town map" data-map><svg><use href="#map"/></svg></button><button class="round" title="Pause (Esc)" aria-label="Pause" id="pauseBtn"><svg><use href="#pause"/></svg></button></nav>
