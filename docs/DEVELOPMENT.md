@@ -1,8 +1,8 @@
 # Developing Porto Miao
 
-## 4.3 · Cats About Town playtest
+## 4.3 · Cats About Town release
 
-Use **feature/cats-about-town** for this playtest. Local main holds the approved 4.2 game and source. The published version is 4.1. Rebuild before testing. The commands below assume the locked dependencies are installed in src and tests.
+Local main holds the approved game and source at **v4.3.0**. The published version is 4.3. Rebuild before testing. The commands below assume the locked dependencies are installed in src and tests.
 
 ~~~powershell
 npm.cmd test --prefix src
@@ -53,6 +53,7 @@ Use npm on macOS or Linux. The tests stub rendering. Open the built file offline
 | 4.0 | [Nine Lives](../releases/v4.0-nine-lives/Porto%20Miao.html) | Creator, cat actions and three save slots |
 | 4.1 | [Through the Café Door](../releases/v4.1-through-the-cafe-door/Porto%20Miao.html) | Caffè Sole interior, companion naps and furniture |
 | 4.2 | [Curious Paws](../releases/v4.2-curious-paws/Porto%20Miao.html) | Following distance, attention, boxes, scents and spoon play |
+| 4.3 | [Cats About Town](../releases/v4.3-cats-about-town/Porto%20Miao.html) | Daily walks, journal plans, greetings and automatic goodbyes |
 
 For rollback open the archived HTML in a separate browser profile or extract the matching source ZIP to a separate folder. Earlier versions may be unable to import later saves. Keep the original browser data and exported backups.
 
@@ -93,6 +94,8 @@ Published 12 December 2026 from the separate [Pages commit](https://github.com/T
 
 The final 982,394-byte build passed both scripted browser runs, offline creation and export/import/reload. Chrome 159.0.8154.58 at 800 × 500 with Auto and SwiftShader measured 816.7 ms median frame time, 950 ms p95, 440 median draws and 280,562 median triangles at spawn. These short software-rendered samples compare the starting scene only. Measure on physical GPUs before judging hardware performance.
 
-## 4.3 playtest measurements
+## 4.3 release measurements
 
 The 991,281-byte HTML passed the full simulation, three browser routes and the offline creation, export, import and reload checks. Both output files have SHA-256 `f39aa453caefe9515ac90007a561faef863f5ad755bc29b729a105cc54360a7c`. Chrome 159.0.8154.58 at 800 × 500 with Auto and SwiftShader recorded a 750 ms median frame, 883.4 ms p95, 439 median draws and 280,560 median triangles at spawn. The build grew by 8,887 bytes. Draw counts are close to 4.2. Software timing and emulated touch leave real phone and GPU performance unmeasured.
+
+Published on 12 December 2026 from [Pages commit 422c65f](https://github.com/TheBlueSonic-Coder/miso/commit/422c65f8cfa1c69732b41b125d5bf39d4f4edd7a). The homepage, index.html and Porto Miao.html returned HTTP 200 and matched the archived 4.3 SHA-256. The source ZIP contains the approved development snapshot at 56bd00c. Local tag v4.3.0 includes both archived files.

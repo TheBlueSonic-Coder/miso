@@ -1,14 +1,14 @@
 # Porto Miao · Development handover
 
-**4.3 playtest** · Cats About Town · Local rollback at 4.2 · 4.1 on GitHub Pages
+**4.3 released** · Cats About Town · Live on GitHub Pages · Local rollback at 4.2
 
 Porto Miao is a playable, single-player, third-person 3D cat simulator. The player creates a cat and explores a sunny Mediterranean island town. Keep the colourful cartoon style, the low camera, expressive cat movement and the freedom to wander without a timer or penalties. The player should be able to open one HTML file and play offline.
 
 ## Pick up the project
 
-The repository root contains this handover, README.md and the active src/ tree. Read [development and rollback](docs/DEVELOPMENT.md) before editing. The first local Git snapshot records the unchanged Nine Lives source and archived releases. Local main is tagged v4.2.0. Foundations is preserved at v4.0.1.
+The repository root contains this handover, README.md and the active src/ tree. Read [development and rollback](docs/DEVELOPMENT.md) before editing. The first local Git snapshot records the unchanged Nine Lives source and archived releases. Local main is tagged v4.3.0. Foundations is preserved at v4.0.1.
 
-Use src/ for all changes. Build from that directory to regenerate outputs/. Existing local players should keep using the same file path and browser profile. A clean checkout also includes a playable copy under releases/v4.2-curious-paws/.
+Use src/ for all changes. Build from that directory to regenerate outputs/. Existing local players should keep using the same file path and browser profile. A clean checkout also includes a playable copy under releases/v4.3-cats-about-town/.
 
 ## Move player progress separately
 
@@ -90,7 +90,7 @@ The handover source matched all 22 files in the v4.0 source archive. In a separa
 
 ## 4.3 · Cats About Town
 
-The local playtest is on **feature/cats-about-town**. The single HTML is built from src/. The previous approved game and its matching source are archived under releases/v4.2-curious-paws/ and tagged v4.2.0. Public hosting is separate.
+Released on 12 December 2026. Local **v4.3.0** preserves the approved game and source under releases/v4.3-cats-about-town/. The tested source is commit 56bd00c on **feature/cats-about-town**. [Pages commit 422c65f](https://github.com/TheBlueSonic-Coder/miso/commit/422c65f8cfa1c69732b41b125d5bf39d4f4edd7a) publishes the same game and the player guide. The previous approved game and its matching source are archived under releases/v4.2-curious-paws/ and tagged v4.2.0. Public hosting is separate.
 
 Each cat has six stops in routines.js, indexed by the existing cat ID. The last wraps through midnight. Loading a slot or skipping time places independent cats according to the saved hour, with a proximity check on skips. During play they walk to each stop, even while the player is in the café. The town map shows actual positions. **J → Around town** uses the same schedule for the current activity and next destination.
 
@@ -110,7 +110,7 @@ curiosity.js owns the boxes, scents, spoon motion and attention selection. game.
 
 ## 4.1 · Through the Café Door
 
-Use cafe.js for the room layout and portal positions, salon.js for scenery, and game.js for scene switches, movement, prompts and the camera. The room is built once on first entry on a disconnected collision island. Its static batches live in their own scene. The main cat, companion, their shadows and the aiming rings transfer between scenes. The map pins indoor cats to the exterior door. The windows show a stylised coastal illustration. Time and resident schedules advance while outdoor props and other cats pause.
+Use cafe.js for the room layout and portal positions, salon.js for scenery, and game.js for scene switches, movement, prompts and the camera. The room is built once on first entry on a disconnected collision island. Its static batches live in their own scene. The main cat, companion, their shadows and the aiming rings transfer between scenes. The map pins indoor cats to the exterior door. The windows show a stylised coastal illustration. Time, resident schedules and independent cat routines advance while outdoor scenery animation pauses.
 
 Both indoor rests are optional and independent of Sofia’s adoption steps. Keep the outdoor bowl and cushion. Saves remain edition 4 and do not persist room position or a walking companion. Existing cats resume in the square. No save migration was needed.
 

@@ -2,11 +2,11 @@
 
 Play as a cat of your own design on a Mediterranean island. The town is one outdoor area with streets, a market, a windmill, a harbour and 18 connected rooftops. Watch the sun set over the harbour, get to know the residents and find a second home at Caffè Sole. Explore at your own pace.
 
-[Play online](https://thebluesonic-coder.github.io/miso/) · [Stable offline HTML 4.2](releases/v4.2-curious-paws/Porto%20Miao.html)
+[Play online](https://thebluesonic-coder.github.io/miso/) · [Stable offline HTML 4.3](releases/v4.3-cats-about-town/Porto%20Miao.html)
 
 ## A day in Porto Miao
 
-Open **outputs/Porto Miao.html** after building, or open the supplied standalone 4.3 HTML in a browser with WebGL 2 enabled. The finished file bundles the game, graphics, fonts and sound code for offline play. The online version remains at 4.1 during this local playtest.
+Open **outputs/Porto Miao.html** after building, or open the supplied standalone 4.3 HTML in a browser with WebGL 2 enabled. The finished file bundles the game, graphics, fonts and sound code for offline play. The same 4.3 build is available on GitHub Pages.
 
 The first time you play, choose one of nine looks and give your cat a name. Drag the model to turn it around or select **Try a pose**. You can set the colours of the eyes independently under **Face** by switching off **Match eye colours**. Use **Body** to choose the size, coat length and tail. **Style** includes scarves, bow ties, bell collars and daisies. Click **Play** to walk into the square.
 
