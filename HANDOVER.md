@@ -1,6 +1,6 @@
 # Porto Miao · Development handover
 
-**Stable 4.1** · Through the Café Door · 12 December 2026
+**4.2 playtest** · Curious Paws · Stable 4.1 remains on GitHub Pages
 
 Porto Miao is a playable, single-player, third-person 3D cat simulator. The player creates a cat and explores a sunny Mediterranean island town. Keep the colourful cartoon style, the low camera, expressive cat movement and the freedom to wander without a timer or penalties. The player should be able to open one HTML file and play offline.
 
@@ -43,6 +43,7 @@ The lockfile pins Three.js 0.180.0, esbuild 0.25.11 and Fredoka and Nunito 5.3.1
 | 3 · Summer Days | Day and night, five residents with schedules, café meals, Sofia’s adoption story and a second home |
 | 4 · Nine Lives | Live 3D creator with nine presets, independent eye colours, custom names, articulated movement, actions, prowl, zoomies, four scratching posts, three save slots and JSON backups |
 | 4.1 · Through the Café Door | One playable café, furniture, basket and window naps, indoor camera and companions |
+| 4.2 · Curious Paws | More space for friends, expressive turns and idle attention, scent interactions, two delivery boxes and a loose café spoon |
 
 Caffè Sole opens from the blue paw door. The other buildings remain closed. The shoreline keeps cats on land.
 
@@ -86,13 +87,21 @@ The handover source matched all 22 files in the v4.0 source archive. In a separa
 4. Meet Sofia, eat, nap on the striped cushion, then skip to the next morning with **T**. Check that adoption keeps the rooftop home.
 5. Switch cats, reload and verify that progress stays separate. Use a disposable test slot for backup and reset checks.
 
+## 4.2 · Curious Paws
+
+Development branch **feature/curious-paws**. Build the local playtest from src/. The public site and the stable tag v4.1.0 are unchanged.
+
+The follow-distance change addresses a friend standing nose-to-tail in the café. In friends.js the walking trail is 3.12 units behind the leader with a lateral offset on clear level ground. The normal stationary target is 2.48 units, within the 2.73 nuzzle range. Check climbs, beams and leaps before changing this. Naps have their own closer placements.
+
+curiosity.js owns the boxes, scents, spoon motion and attention selection. game.js handles state transitions. cats.js animates the body, head, ears and tail. The spoon resets on café entry. Hiding and prop position are temporary. No save fields were added. Test with the two café browser runs in docs/DEVELOPMENT.md and the full simulation suite.
+
 ## 4.1 · Through the Café Door
 
 Use cafe.js for the room layout and portal positions, salon.js for scenery, and game.js for scene switches, movement, prompts and the camera. The room is built once on first entry on a disconnected collision island. Its static batches live in their own scene. The main cat, companion, their shadows and the aiming rings transfer between scenes. The map pins indoor cats to the exterior door. The windows show a stylised coastal illustration. Time and resident schedules advance while outdoor props and other cats pause.
 
 Both indoor rests are optional and independent of Sofia’s adoption steps. Keep the outdoor bowl and cushion. Saves remain edition 4 and do not persist room position or a walking companion. Existing cats resume in the square. No save migration was needed.
 
-Follow the new README walkthrough alone and with Luna. Verify the return to the piazza, the basket and bench share space with Luna, and the camera stays clear near walls. Run the browser checks described in docs/DEVELOPMENT.md. Check real touch devices and hardware performance before drawing conclusions about mobile play. The approved game went live at [GitHub Pages](https://thebluesonic-coder.github.io/miso/) with public commit 95f5d6f. No later milestone has been agreed.
+Follow the new README walkthrough alone and with Luna. Verify the return to the piazza, the basket and bench share space with Luna, and the camera stays clear near walls. Run the browser checks described in docs/DEVELOPMENT.md. Check real touch devices and hardware performance before drawing conclusions about mobile play. The approved game went live at [GitHub Pages](https://thebluesonic-coder.github.io/miso/) with public commit 95f5d6f.
 
 ## 4.0.1 · Foundations
 

@@ -258,6 +258,18 @@ export class Cat{
   const airborne=Math.abs(this.vy)>.25&&!this.climb,climb=this.climb||0;
   const still=!airborne&&!climb&&!this.route&&!this.sleeping&&speed<.22;
   const blend=1-Math.exp(-dt*10);
+  const spin=this.yaw-(this.lastFacing??this.yaw);
+  this.lastFacing=this.yaw;
+  const turnRate=clamp(Math.atan2(sin(spin),cos(spin))/Math.max(.01,dt),-5,5);
+  this.bank=lerp(this.bank||0,airborne||climb?0:turnRate*pace*.028,1-Math.exp(-dt*7));
+  const investigating=active==='sniff'&&still;
+  this.sniff=lerp(this.sniff||0,investigating?1:0,blend);
+  this.peek=lerp(this.peek||0,this.hiding?1:0,blend);
+  const sniff=this.sniff,peek=this.peek;
+  const scentPhase=(this.trick?phase:t)*14.7;
+  const breathe=sin(scentPhase)*sniff,curious=this.curious&&still&&!active&&!this.hiding;
+  const tilt=curious?Math.pow(Math.max(0,sin(t*1.8)),3):0;
+  this.tilt=lerp(this.tilt||0,tilt,blend);
   for(const key of ['sit','roll','stretch','knead','scratch','wash','wave','blink']){
    let target=+(still&&active===key);
    if(key==='roll')target*=smooth(0,.67,phase)*smooth(3.12,2.27,phase);
@@ -276,13 +288,13 @@ export class Cat{
   const hop=this.hop>0?sin(PI*this.hop/.58)*.287:0;
   this.hop=Math.max(0,this.hop-dt);this.call=Math.max(0,(this.call||0)-dt);
   const lift=airborne?0:(.066+.056*fast)*Math.abs(sin(beat))*(1-.79*creep)*pace;
-  const y0=.716+lift+.013*sin(3.05*t+this.id)-squash*.19+climb*.38-nap*.284-.135*stretch-.117*sit-.191*roll+claw*.141-.066*knead;
+  const y0=.716-.09*sniff-peek*(.166+.126*cos(t*2.7))+lift+.013*sin(3.05*t+this.id)-squash*.19+climb*.38-nap*.284-.135*stretch-.117*sit-.191*roll+claw*.141-.066*knead;
   this.root.position.set(this.x,this.y+hop,this.z);this.root.rotation.y=this.yaw;
   const p=this.torso;
   p.position.set(roll*.382,y0,sit*.018);
   p.rotation.x=(airborne?clamp(this.vy*.051,-.407,.394):.041*pace*sin(beat*2)-squash*.107+climb*1.054)+.479*sit-.437*stretch+.938*claw-.118*knead;
   p.rotation.y=.041*pace*cos(beat)*(1-fast);
-  p.rotation.z=.029*pace*sin(beat)+(this.crouch||0)*.065*sin(t*24)+roll*(2.76+.26*sin(phase*6))+.08*knead*sin(t*8);
+  p.rotation.z=this.bank+.029*pace*sin(beat)+(this.crouch||0)*.065*sin(t*24)+roll*(2.76+.26*sin(phase*6))+.08*knead*sin(t*8);
   invert.copy(p.quaternion).invert();
   const floor=this.preview?this.y:floorAt(this.x,this.z,this.y),base=this.preview?null:support(this.x,this.z,this.y);
   const at=(x,z)=>base?.surface?.(x,z)??floor;
@@ -343,7 +355,7 @@ export class Cat{
   this.neck.rotation.x=-.65*claw-.23*sit-.42*climb;
   const head=this.head;
   let ly=0,lx=0;
-  if(this.attention&&still){
+  if(this.attention&&(still||pace<.81&&!airborne&&!climb)){
    const d=this.attention;
    gaze.set(d.x-this.x,d.y-this.y-1.05,d.z-this.z);
    const ang=Math.atan2(-gaze.x,-gaze.z)-this.yaw;
@@ -352,13 +364,15 @@ export class Cat{
     ly=clamp(rel,-.76,.76);lx=clamp(Math.atan2(gaze.y,Math.hypot(gaze.x,gaze.z)),-.38,.327)
    }
   }
-  this.lookYaw=turn(this.lookYaw,ly,1-Math.exp(-dt*5.3));
+  this.lookYaw=turn(this.lookYaw,ly*(1-.71*pace),1-Math.exp(-dt*5.3));
   this.lookPitch=lerp(this.lookPitch,lx,1-Math.exp(-dt*5.1));
   const look=(1-nap)*(1-cleaning)*(1-roll)*(1-eat)*(1-claw);
   head.position.set(.019*pace*sin(beat),.427-.435*roll-.177*nap-.339*eat+.071*stretch-.05*cleaning,-.549-.189*eat-.095*stretch+.142*nap+.084*sit);
+  head.position.z-=.165*sniff+.042*breathe-.235*peek;
+  head.position.y+=.11*peek+.022*breathe-.096*sniff;
   head.rotation.y=look*(this.lookYaw+(1-pace)*(.109*sin(t*1.61+this.id)+.049*sin(2*t)))-cleaning*.44+nap*.89+.316*roll;
-  head.rotation.x=look*this.lookPitch+.037*sin(beat*2)*pace+.047*sin(2.2*t)+this.happy*.067-.72*climb-.473*sit+.113*stretch-.89*claw-.132*nap-eat*(.747+.14*sin(t*11))-cleaning*(.533+.166*sin(t*8));
-  head.rotation.z=(this.happy>0?.173*sin(4*t):.042*sin(1.98*t))+.246*cleaning-.204*nap+wave*.184+.091*roll;
+  head.rotation.x=-.17*sniff+.055*breathe+look*this.lookPitch+.037*sin(beat*2)*pace+.047*sin(2.2*t)+this.happy*.067-.72*climb-.473*sit+.113*stretch-.89*claw-.132*nap-eat*(.747+.14*sin(t*11))-cleaning*(.533+.166*sin(t*8));
+  head.rotation.z=.195*this.tilt-.56*this.bank+(this.happy>0?.173*sin(4*t):.042*sin(1.98*t))+.246*cleaning-.204*nap+wave*.184+.091*roll;
   this.jaw.scale.y=sat(this.call*6)+.82*cleaning*Math.max(0,sin(t*8))+.52*eat*Math.abs(sin(t*11));
   this.jaw.scale.x=this.jaw.scale.y>.01?1:0;
   for(let i=0;i<2;i++){
@@ -369,17 +383,17 @@ export class Cat{
    pupil.position.x=-this.lookYaw*.019;pupil.position.y=this.lookPitch*.037;
    const ear=this.ears[i];
    ear.rotation.z=(i?-1:1)*(.074+.267*Math.pow(Math.max(0,sin(t*3.41+i*.82+this.id)),24)+.233*fast+.246*nap);
-   ear.rotation.x=fast*.45+nap*.22-.17*creep;
+   ear.rotation.x=-.17*sniff-.116*this.tilt+fast*.45+nap*.22-.17*creep;
    ear.rotation.y=this.lookYaw*.49+(i?-1:1)*.197*sin(t*2.62+i)
   }
   this.tail.bend((u,pos)=>{
-   const fold=Math.max(nap,sit,claw),flat=Math.max(airborne?1:0,creep,fast*.79,climb,roll);
+   const fold=Math.max(nap,sit,claw,peek),flat=Math.max(airborne?1:0,creep,fast*.79,climb,roll);
    const sway=sin(t*2.8+u*3)+.193*sin(t*6.23+u);
    const x=lerp(.519*u*sin(u*2.32)+.177*u*sway+.105*pace*sin(beat+u*2)*u,.63*sin(u*2.26),fold);
    const y=lerp(lerp(.109+.868*sin(u*1.59)-.105*u*u+.083*sway*u+.136*this.happy*u,.071+.121*sin(u*4+t*2.16),flat),
     -.009-.28*sin(u*2.71)+.347*sit*u+.558*claw*u,fold);
    const z=lerp(.565+(.662+.696*flat)*u+.235*sin(PI*u),.49+.31*sin(PI*u)-.714*u*u,fold);
-   pos.set(x*(1-.63*roll),y,z)
+   pos.set(x*(1-.63*roll)-this.bank*2.4*u*u,y,z)
   })
  }
 }

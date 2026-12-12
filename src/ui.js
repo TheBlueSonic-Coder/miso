@@ -28,6 +28,8 @@ export function playSound(type){
   case 'chime':[523,784,1046].forEach((f,i)=>bell(f,f,.83,.15*i,.063));break;
   case 'jump':bell(268,629,.253,0,.055);break;
   case 'land':bell(106,53,.153,0,.052);bell(149,91,.103,.067,.034);break;
+  case 'tink':bell(1840,1832,.29,0,.055);bell(2770,2762,.21,.034,.027);break;
+  case 'rustle':for(let j=0;j<6;j++)bell(163+19*j,67,.064,j*.036,.035,'triangle');break;
   case 'boop':bell(243,69,.294,0,.122);break;
   case 'meow':case 'reply':{
    const f=type==='reply'?628:491;
@@ -275,7 +277,8 @@ export function showMenu(S,menu,save,home,reset){
   const guide=touch?['Move & run','Drag the stick','Look around','Swipe the view','Greet or play','Tap the prompt','Jump or meow','Tap the buttons']:['Walk & run','W A S D  ·  Hold Shift','Look around','Drag or arrow keys','Zoom','Mouse wheel','Camera front · back','V  ·  R','Actions · Edit cat','B  ·  K','Prowl · Zoomies','C  ·  F','Jump','Space','Greet or play','E','Meow','Q','Map  ·  Pause','M  ·  Esc'];
   p.innerHTML+='<h1>Porto Miao</h1><p>Meet five cats and collect twelve golden fish. Walk with a friend or stop for a nap. Hearts refill when Miso slows down.</p><div class="guide">'+guide.map((a,i)=>i%2?'<b>'+a+'</b>':'<span>'+a+'</span>').join('')+'</div><div class="row"><button class="action" id="showMap">Town map</button><button class="action" id="sound">'+sound()+'</button></div><div class="row"><button class="action" id="home">Go to square</button><button class="action main" id="resume">Resume</button></div><div class="row"><button class="action" id="editKitty">Edit your cat</button><button class="action" id="reset">Your cats &amp; saves</button></div><div style="font-size:12px;color:#647466;margin-top:10px">'+(S.save?'Friends and fish save in this browser.':'Progress lasts until this tab closes.')+'</div>';
   p.querySelector('p').textContent=touch?'Tap Jump for a hop or hold and release for a long pounce. Tap the prompt to climb trellises and leap from teal arrows.':'Tap Space for a hop or hold and release to pounce. Press E at a trellis or teal arrows. Press X to say goodbye.';
-  if(S.insideCafe)p.querySelector('p').textContent='Hop onto a chair or the checked table. Nap in the basket or on the striped bench. The blue door marked Piazza leads outside.';
+  if(S.insideCafe)p.querySelector('p').textContent='Find the spoon on the checked table, sniff the pastries or hide in the lemon box. The blue Piazza door leads outside.';
+  else p.querySelector('p').textContent+=' Try the lemon box to the left of your starting point.';
   const extra=document.createElement('div');extra.className='row';p.querySelector('.guide').after(extra);
   const btn=(label,fn)=>{const b=document.createElement('button');b.className='action';b.textContent=label;b.onclick=fn;extra.appendChild(b)};
   btn('Journal',()=>menu('journal'));btn('Town life',()=>menu('life'));btn('Rooftops',()=>menu('roofs'));

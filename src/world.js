@@ -2,6 +2,7 @@ import {T,scene,town,mesh,orb,rock,cyl,ring,group,box,plane,line,painted,PI,TAU,
 import {house,bench,lemon,cypress,lamp,flags,market,cafe,pot} from './village.js';
 import {scenery,paving,coastTick} from './coast.js';
 import {roofDetails} from './roofs.js';
+import {delivery,piazzaBox} from './curiosity.js';
 import {evening} from './summer.js';
 const cream=0xfff0cc,blue=0x227eb6,sea=0x0f929b,red=0xee5247,navy=0x31496a;
 const waterDrops=[],sleepy=[],petals=[];
@@ -124,7 +125,7 @@ export const catData=[
 import {buildResidents} from './residents.js';
 import {createPeople} from './neighbours.js';
 export function buildTown(people=createPeople()){
- paving();scenery();quay();
+ paving();scenery();quay();delivery(town,piazzaBox);
  // The seafront piazza and its cafés.
  house(-9.14,9.43,7.52,8.2,PI/2,0xffe3aa,blue,'',7.63,true);
  house(-9.54,1.982,7.27,8.38,PI/2,0xfff5de,sea,'',6.939,true);

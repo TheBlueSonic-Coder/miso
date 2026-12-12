@@ -3,6 +3,7 @@
 import {chromium} from 'playwright-core';
 import {mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {explore,follow} from './curious.mjs';
 const browser=await chromium.launch({channel:'chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const shots=process.env.PORTO_SHOTS;
 if(shots)mkdirSync(shots,{recursive:true});
@@ -54,6 +55,13 @@ try{
  await p.goto(new URL('../outputs/Porto Miao.html',import.meta.url).href);
  await p.locator('#beginLabel').dispatchEvent('click');
  await tick();
+ if(process.argv.includes('--curious')){
+  await explore({p,walk,tick,shot,ask});
+  await walk('w',865);await ask('Greet Luna');await p.keyboard.press('e');await tick();
+  await follow({p,walk,tick,shot});
+  assert.deepEqual(errors,[]);
+  console.log('Moving, side view and stationary follow passed.');
+ }else{
  await walk('w',865);await shot('luna');await ask('Greet Luna');
  await p.keyboard.press('e');await tick();
  await walk('w',1270);await tick();await walk('d',1240);await tick();
@@ -89,6 +97,10 @@ try{
  await walk('w',245);await tick();await walk('a',1030);await tick();
  await p.keyboard.press('Space');await walk('w',512);await tick(440);
  await shot('table');
+ await ask('Bat the spoon');
+ await tap();await tick(340);await shot('swat');
+ await tick(1400);await shot('spoon');
+ assert.ok(!(await p.locator('#ask').isVisible()));
  await p.keyboard.press('t');
  await p.locator('[data-hour="22.25"]').dispatchEvent('click');
  await tick();await shot('night');
@@ -126,4 +138,5 @@ try{
  assert.deepEqual(slots[1].fish,[1,7]);assert.deepEqual(slots[1].feathers,[1,2]);
  assert.deepEqual(errors,[]);
  console.log('Edition-four import, solo entry, portrait map, adoption and both home recalls passed.');
+ }
 }finally{await browser.close()}

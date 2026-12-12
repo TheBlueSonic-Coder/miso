@@ -1,5 +1,6 @@
 import {wall,zones,PI} from './engine.js';
 import {startTrail} from './friends.js';
+import {carton,delivery,teaspoon,treats} from './curiosity.js';
 import {buildSalon} from './salon.js';
 
 // Keep an isolated patch of collision space far from every outdoor route.
@@ -11,10 +12,11 @@ export const basket={action:'cosy',label:'Curl up in the basket',x:centre-4.13,z
 export const seat={action:'cosy',label:'Nap by the window',x:centre+5.72,z:.4,y:1.01,r:2.15};
 export const besideBasket={x:basket.x+1.68,y:0,z:basket.z-.47};
 export const besideSeat={x:seat.x,y:seat.y,z:seat.z-1.38};
-export const roomSpots=[exit,basket,seat];
+const parcel=carton(centre+3.37,4.5);
+export const roomSpots=[exit,basket,seat,parcel,...treats(centre)];
 export const arrivals=[
- {x:4.81,z:.79,yaw:PI/2,friendX:3.68,friendZ:1.09},
- {x:centre,z:1.25,yaw:0,friendX:centre+1.61,friendZ:1.54}
+ {x:4.81,z:.79,yaw:PI/2,friendX:2.77,friendZ:1.51},
+ {x:centre,z:1.25,yaw:0,friendX:centre+2.46,friendZ:1.46}
 ];
 export function arrive(cat,friend,indoors){
  const p=arrivals[+indoors];
@@ -50,5 +52,8 @@ export function cafeRoom(){
  const trees=[[-5.8,-4.76],[5.8,-4.76],[-5.75,5.18],[5.75,5.18]];
  for(const [x,z] of trees)solid(x,z,1.2,1.2,3.3,'plant');
  room=buildSalon({centre,W,D,ceiling,table,chairs,trees,basket,seat});
+ delivery(room.scene,parcel);
+ room.cutlery=teaspoon(room.scene,centre);
+ roomSpots.push(room.cutlery.spoon);
  return room
 }

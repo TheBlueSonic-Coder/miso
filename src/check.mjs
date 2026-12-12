@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
-const src=await build({absWorkingDir:process.cwd(),stdin:{contents:"export * from './world.js';export * from './engine.js';export * from './roofs.js';export * from './friends.js';export * from './summer.js';export * from './neighbours.js';export * from './residents.js';export * from './cats.js';export * from './looks.js';export * from './saves.js';export * from './studio.js';export * from './cafe.js';",resolveDir:process.cwd()},write:false,bundle:true,platform:'node',format:'cjs',plugins:[{
+const src=await build({absWorkingDir:process.cwd(),stdin:{contents:"export * from './world.js';export * from './engine.js';export * from './roofs.js';export * from './friends.js';export * from './summer.js';export * from './neighbours.js';export * from './residents.js';export * from './cats.js';export * from './looks.js';export * from './saves.js';export * from './studio.js';export * from './cafe.js';export * from './curiosity.js';",resolveDir:process.cwd()},write:false,bundle:true,platform:'node',format:'cjs',plugins:[{
  name:'test',setup(b){b.onLoad({filter:/engine\.js$/},args=>({contents:fs.readFileSync(args.path,'utf8')
  .replace(/export const renderer=.*;/,'export const renderer={shadowMap:{},capabilities:{maxTextureSize:1024,getMaxAnisotropy:()=>2}};')
  .replace(/const el=document\.createElement.*?;\s*const tex=new T.CanvasTexture\(el\);/s,'const tex=new T.Texture();')}))}
@@ -293,4 +293,61 @@ console.log('Each legacy key, fallback order, malformed slots, three active slot
  assert.equal(floorAt(entrance.x,entrance.z,3,.324),0);
  assert.equal(serialize(town),snapshot);
  console.log('Doorway, room reuse, furniture, collision boundaries and companion naps pass.');
+}
+{
+ const {piazzaBox,roomSpots,boxExit,interest,centre,cafeRoom,standingGap,followGap}=mod.exports;
+ const parcel=roomSpots.find(a=>a.action==='hide');
+ for(const target of [piazzaBox,parcel]){
+  assert.equal(floorAt(target.x,target.z),1.02);
+  for(let i=0;i<16;i++){
+   const back=boxExit(target,{x:target.x+Math.sin(i),z:target.z+Math.cos(i)});
+   assert.ok(back&&onLand(back.x,back.z,.34)&&floorAt(back.x,back.z,20,.34)===0);
+  }
+ }
+ const {bat,step,reset,spoon}=cafeRoom().cutlery;
+ for(const fps of [75,100,144]){
+  reset();
+  const begin={x:spoon.x,y:spoon.y,z:spoon.z};
+  bat({x:centre-3.85,z:-1.35});
+  let impacts=0;
+  for(let i=0;i<fps*3;i++)if(step(1/fps))impacts++;
+  assert.ok(impacts>0&&!spoon.moving&&spoon.y<.08&&spoon.z>begin.z+1.5);
+  const {x,z}=spoon;
+  bat({x:x-.6,z});
+  for(let i=0;i<fps*3;i++)step(1/fps);
+  assert.ok(spoon.x>x&&spoon.y<.08&&!spoon.moving);
+  reset();assert.equal(spoon.z,begin.z);assert.equal(spoon.y,begin.y)
+ }
+ const eye={x:0,y:0,z:0,yaw:0};
+ const rolling={x:0,z:-3,y:0,vx:4};
+ assert.equal(interest(eye,[{x:0,y:0,z:-1.6},rolling]),rolling);
+ assert.equal(interest(eye,[{x:0,y:0,z:1}]),null);
+ console.log('Both box exits, spoon bounce, re-batting at three time steps and gaze priority pass.');
+ for(let id=1;id<=5;id++){
+  const cat={x:0,y:0,z:10,yaw:0,speed:0,vy:0,id:0};
+  const c={...cat,x:1.5,id};startTrail(c,cat);
+  const dt=1/90,gap=()=>Math.hypot(c.x-cat.x,c.z-cat.z);
+  let low=Infinity,high=0;
+  for(const speed of [1.48,3.96,7.28,10.68]){
+   cat.speed=speed;
+   const n=Math.ceil(4/speed/dt);
+   for(let j=0;j<n;j++){
+    cat.z-=speed*dt;walkTrail(c,cat,dt,false);
+    if(cat.z<5){low=Math.min(low,gap());high=Math.max(high,gap())}
+   }
+  }
+  if(id===1)console.log('Follow range',low,high);
+  assert.ok(low>=followGap-.23&&high<5.3);
+  cat.speed=0;
+  for(let j=0;j<160;j++)walkTrail(c,cat,dt,false);
+  assert.ok(Math.abs(gap()-standingGap)<.02&&gap()<2.73,'Stationary nuzzle range');
+  cat.speed=3.96;cat.yaw=Math.PI;
+  let closest=Infinity;
+  for(let j=0;j<180;j++){
+   cat.z+=cat.speed*dt;walkTrail(c,cat,dt,false);
+   closest=Math.min(closest,gap());
+  }
+  assert.ok(closest>1.55,'Turn crowding '+closest);
+ }
+ console.log('All five friends leave space during prowling, walking, running, zoomies, stops and turns.');
 }

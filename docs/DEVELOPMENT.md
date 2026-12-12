@@ -1,5 +1,22 @@
 # Developing Porto Miao
 
+## 4.2 · Curious Paws playtest
+
+Use **feature/curious-paws** for this playtest. The published version is 4.1. Rebuild before testing. The commands below assume the locked dependencies are installed in src and tests.
+
+~~~powershell
+npm.cmd test --prefix src
+npm.cmd run build --prefix src
+node tests/verify.mjs
+node tests/cafe.mjs --curious
+node tests/cafe.mjs
+node tests/offline.mjs
+~~~
+
+The first browser run checks the square box, sniffing, following on the street and inside the café, the pastry case and the indoor box. The second checks the previous café route plus the spoon. Keyboard, mouse and touch emulation run in an isolated Chrome profile. The browser checks use a controlled clock for movement. The offline benchmark uses the normal clock. Use a physical device for hardware and touch performance.
+
+The simulation suite checks all five companions at four movement speeds and at rest, the nuzzle threshold, turn clearance, both boxes, attention priority and spoon bounces at three time steps. The nominal following distance is measured along the trail. Sideways movement on open ground increases the straight-line distance, and corners and obstacles can reduce it. Check the window seat and rooftop rugs separately because their closer shared nap positions are intentional.
+
 ## Working tree
 
 - Edit src/ only for game code. The dependency lockfile and the regression suite (check.mjs) live alongside the modules.
@@ -67,3 +84,7 @@ The café walkthrough drives the built HTML with a controlled clock in an offlin
 The same 800 × 500 square benchmark measured 975,569 bytes, 800 ms median, 866.7 ms p95, 440 median draws and 309,406 median triangles. The HTML grew by 14,521 bytes. This measures the starting view only. Software graphics timings vary and cannot establish hardware playability.
 
 Published 12 December 2026 from the separate [Pages commit](https://github.com/TheBlueSonic-Coder/miso/commit/95f5d6f68b85f7b67cf5fbe7f1ea8e397c38ec6f). The root, index.html and Porto Miao.html all returned HTTP 200 and matched the archived SHA-256. Local development tag v4.1.0 includes the release archive.
+
+## 4.2 playtest measurements
+
+The final 982,394-byte build passed both scripted browser runs, offline creation and export/import/reload. Chrome 159.0.8154.58 at 800 × 500 with Auto and SwiftShader measured 816.7 ms median frame time, 950 ms p95, 440 median draws and 280,562 median triangles at spawn. These short software-rendered samples compare the starting scene only. Measure on physical GPUs before judging hardware performance.

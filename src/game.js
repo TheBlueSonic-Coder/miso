@@ -1,5 +1,6 @@
 import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clamp,lerp,v,spots,blocks,inside,move,floorAt,spot,painted,visibility} from './engine.js';
 import {buildTown,worldTick,catData,fishData} from './world.js';
+import {boxExit,piazzaBox,scents,interest} from './curiosity.js';
 import {Cat,prepareCats,drawCats,setCatStage} from './cats.js';
 import {arrive,arrivals,basket,besideBasket,besideSeat,entrance,roomSpots,cafeRoom,ceiling} from './cafe.js';
 import {showMenu,bindControls,playSound} from './ui.js';
@@ -251,7 +252,21 @@ S.nextTime=h=>{
 };
 addEventListener('pagehide',save);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+const popOut={action:'pop',label:'Hop out of the box'};
+function cartonLeap(target,enter){
+ stopCharge();S.dash=0;cat.trick='';cat.petted=null;
+ const point={x:cat.x,y:cat.y,z:cat.z};
+ startRoute(cat,{kind:'leap',point,target,carton:enter?'in':'out'});
+ cat.route.arc=1.42;grounded=airSpeed=0;
+ playSound('rustle')
+}
+function pop(){
+ if(!cat.hiding||cat.route)return;
+ cat.hiding=false;
+ cartonLeap(cat.returnSpot,false)
+}
 function beginJump(){
+ if(cat.hiding){pop();return}
  if(cat.route||arrival||S.paused||holding)return;
  cat.trick='';S.dash=0;nap=eat=0;holding=true;charge=0
 }
@@ -262,6 +277,7 @@ function finishJump(){
 function switchStage(indoors){
  if(S.insideCafe===indoors)return;
  stage=indoors?cafeRoom().scene:scene;
+ if(indoors)cafeRoom().cutlery.reset();
  S.insideCafe=indoors;
  stage.add(aim);setCatStage(stage,S.companion);
  renderer.shadowMap.needsUpdate=true;
@@ -283,6 +299,24 @@ function throughDoor(indoors){
 function interact(){
  if(!near||S.paused||actionDelay>0||cat.route||nap>0)return;
  const a=near;actionDelay=.47;cat.trick='';S.dash=0;S.prowl=false;S.portrait=false;
+ if(a.action==='hide'){
+  const back=boxExit(a,cat);
+  if(!back)return;
+  cat.returnSpot=back;
+  if(S.insideCafe)S.yaw=face(arrivals[1],a);
+  speech=0;
+  S.keys.clear();S.stepX=S.stepY=0;$('#stick').style.transform='';
+  cartonLeap(a,true);return
+ }
+ if(a.action==='pop'){pop();return}
+ if(a.action==='sniff'||a.action==='fruit'){
+  cat.petted=null;cat.yaw=face(cat,a);cat.speed=0;cat.trick='sniff';cat.trickTime=0;
+  say(cat,a.note||'Smells like summer!',2.1);playSound('purr');return
+ }
+ if(a.action==='bat'){
+  cat.yaw=face(cat,a);cat.pat=.55;cat.trick='bat';cat.trickTime=0;
+  cafeRoom().cutlery.bat(cat);return
+ }
  if(a.action==='enter'||a.action==='exit'){throughDoor(a.action==='enter');return}
  if(a.action==='cosy'){
   const point={x:cat.x,y:cat.y,z:cat.z};
@@ -315,7 +349,6 @@ function interact(){
   case 'play':kick(a,9.2);break;
   case 'water':burst(cat.x,cat.y+.791,cat.z,'water');playSound('water');S.energy=5;say(cat,'Splish splash!');break;
   case 'nap':nap=3.9;burst(cat.x,cat.y+1.15,cat.z,'zzz');S.energy=5;playSound('purr');say(cat,'Zzz…',3.84);break;
-  case 'fruit':say(cat,'Smells like summer!');playSound('meow');cat.happy=1.7;break;
   case 'fish':burst(a.x,.13,a.z,'water');playSound('water');say(cat,'So many sardines!');break;
   case 'mill':say(cat,'Whoooosh…');playSound('wind');break
   case 'butterfly':a.fly=1.33;cat.hop=.58;burst(a.x,a.y,a.z);playSound('jump');say(cat,'Almost!');break
@@ -335,7 +368,7 @@ function meow(){
  }
 }
 function recall(p){
- switchStage(false);
+ switchStage(false);cat.hiding=false;cat.returnSpot=null;cat.restPoint=null;
  stopCharge();arrival=null;eat=0;S.portrait=S.prowl=false;S.dash=S.cool=0;cat.trick='';cat.idle=cat.stalk=0;cat.bed=null;cat.petted=null;
  Object.assign(cat,{x:p?.x??0,y:p?.y??0,z:p?.z??9,yaw:0,vy:0,speed:0,climb:0,route:null,hop:0});
  S.energy=5;S.pitch=p ? .43 : .247;S.yaw=0;S.zoom=5.24;camDist=5.54;
@@ -392,7 +425,7 @@ function menu(which){
  });
 }
 bindControls(S,menu,interact,meow,beginJump,finishJump,stopCharge);
-const duration={sit:Infinity,wave:2.72,roll:3.16,wash:3.78,knead:4.5,scratch:3.42,blink:1.33,stretch:2.88};
+const duration={sniff:2.1,bat:.65,sit:Infinity,wave:2.72,roll:3.16,wash:3.78,knead:4.5,scratch:3.42,blink:1.33,stretch:2.88};
 function rearView(){
  S.portrait=false;S.yaw=cat.yaw;S.pitch=.247;S.zoom=5.24
 }
@@ -405,6 +438,7 @@ S.action=key=>{
   else{S.portrait=true;S.yaw=cat.yaw+PI-.31;S.zoom=3.47;S.pitch=.115}
   return
  }
+ if(cat.hiding){pop();return}
  if(grounded<=0){toast('Land on your paws first.','paw',1.34);return}
  if(key==='dash'&&(S.cool>0||S.energy<.88)){
   toast(S.cool>0?'Catching my breath…':'Rest for a moment.','heart',1.13);return
@@ -432,9 +466,17 @@ S.action=key=>{
  if(key==='wave'){cat.call=.55;playSound('meow')}
 };
 function routeStep(dt){
- const {kind,cosy,target}=cat.route;
+ const {kind,cosy,target,carton}=cat.route;
  if(updateRoute(cat,dt)){
   edgeDelay=.28;grounded=.12;playSound('land');
+  if(carton){
+   cat.hiding=carton==='in';
+   if(cat.hiding){
+    cat.yaw=S.yaw+PI;cat.idle=0;S.pitch=.18;
+    playSound('rustle')
+   }else cat.returnSpot=null;
+   return
+  }
   if(cosy){
    cat.restPoint=target===basket?besideBasket:besideSeat;
    nap=9;S.energy=5;cat.yaw=target===basket?PI*.83:PI*.17;playSound('purr');
@@ -458,6 +500,11 @@ function player(dt){
  let dx=(held('KeyD')?1:0)-(held('KeyA')?1:0)+S.stepX,dz=(held('KeyS')?1:0)-(held('KeyW')?1:0)+S.stepY;
  if(S.dash>0&&!dx&&!dz){dx=-sin(cat.yaw-S.yaw);dz=-cos(cat.yaw-S.yaw)}
  const mag=Math.hypot(dx,dz);
+ if(cat.hiding){
+  S.yaw+=dt*2.11*((held('ArrowLeft')?1:0)-(held('ArrowRight')?1:0));
+  if(mag>.08)pop();
+  return
+ }
  if(mag||holding||jumpBuffer>0)cat.trick='';
  if(cat.trick){
   cat.trickTime+=dt;
@@ -543,7 +590,7 @@ function ai(dt,t){
   c.wait-=dt;c.talk-=dt;c.ballWait=(c.ballWait||0)-dt;
   const d=dist(c);c.speed=0;
   if(c.reply>0){c.reply-=dt;if(c.reply<=0){playSound('reply');c.call=.52;c.happy=1.37;say(c,'Mew!',1.085)}}
-  if(c===S.companion){walkTrail(c,cat,dt,nap>0);continue}
+  if(c===S.companion){if(!cat.returnSpot)walkTrail(c,cat,dt,nap>0);continue}
   if(c.parked){if(d<3.1)c.yaw=turn(c.yaw,face(c,cat),dt*4);continue}
   const toy=c.ballWait<0&&c.talk<=0&&d>1.6&&balls.find(b=>dist(c,b)<4.82&&Math.hypot(b.vx,b.vz)>.69);
   if(toy){
@@ -570,13 +617,15 @@ function ai(dt,t){
  }
 }
 function physics(dt,t){
+ actionDelay-=dt;
  advanceClock(S,dt);movePeople(S.people,S,dt);
  player(dt);
  if(S.insideCafe){
+  if(cafeRoom().cutlery.step(dt))playSound('tink');
   const c=S.companion;
   if(c){
    if(c.reply>0&&(c.reply-=dt)<=0){playSound('reply');c.call=.52;say(c,'Mew!',1.085)}
-   walkTrail(c,cat,dt,nap>0,cat.restPoint)
+   if(cat.returnSpot)c.speed=0;else walkTrail(c,cat,dt,nap>0,cat.restPoint)
   }
   return
  }
@@ -658,11 +707,11 @@ function aimJump(){
 }
 function hud(dt,t){
  aimJump();
- const status=S.prowl?'Prowling':S.dash>0?'Zoomies':nap>0?'Napping':cat.trick==='sit'?'Sitting':'Actions';
+ const status=cat.hiding?'Hiding':cat.trick==='sniff'?'Sniffing':S.prowl?'Prowling':S.dash>0?'Zoomies':nap>0?'Napping':cat.trick==='sit'?'Sitting':'Actions';
  const tag=$('#actName');
  if(tag.textContent!==status)tag.textContent=status;
  $('#acts').classList.toggle('inUse',status!=='Actions');
- message-=dt;speech-=dt;meowDelay-=dt;actionDelay-=dt;
+ message-=dt;speech-=dt;meowDelay-=dt;
  if(message<=0)$('#toast').hidden=true;
  if(speech>0)bubble($('#speech'),who,who.role?3.21:1.975);else $('#speech').hidden=true;
  for(let c of pals){
@@ -689,8 +738,8 @@ function hud(dt,t){
  const title=S.insideCafe||cat.y<2.23&&dist(sill)<1.54?'Caffè Sole':high?(perches.find(p=>dist(p)<3.58)?.name||'The Rooftops'):z< -12?'Porto Miao':z>26?'Windmill Park':z>14?(x< -10?'Sunset Terrace':'Via del Vento'):x>15?'Lemon Grove':x< -14?'Market Lane':'Piazza del Sole';
  if($('#place span').textContent!==title)$('#place span').textContent=title;
  near=null;let score=1;
- for(let a of S.insideCafe?roomSpots:[...pals,...balls,...spots,...butterflies]){
-  if(a===S.companion||a.fly>0)continue;
+ for(let a of S.insideCafe?roomSpots:[...pals,...balls,...spots,...butterflies,piazzaBox,...scents]){
+  if(a===S.companion||a.fly>0||a.moving||a.action==='bat'&&Math.abs(cat.y-a.y)>.45)continue;
   let d=dist(a)/(a.r||2.644);
   if(a.name)d*=.863;
   if(d<score&&Math.abs(cat.y-(a.y||0))<1.51){near=a;score=d}
@@ -712,8 +761,9 @@ function hud(dt,t){
  }
  const action=roofChoices(cat);
  if(action&&(!near||high||action.score<score+.092))near=action;
- if(!near&&S.companion&&dist(S.companion)<2.73&&Math.abs(S.companion.y-cat.y)<1.2)near=S.companion;
+ if(!near&&cat.speed<.3&&S.companion&&dist(S.companion)<2.73&&Math.abs(S.companion.y-cat.y)<1.2)near=S.companion;
  if(cat.route||arrival||nap>0||eat>0||holding||grounded<=0||cat.trick==='scratch')near=null;
+ if(cat.hiding)near=popOut;
  const label=near?(near.name?(!S.friends.has(near.id)?'Greet ':near===S.companion?'Nuzzle ':'Walk with ')+near.name:near.label):'';
  if(label!==lastLabel){
   lastLabel=label;$('#ask').innerHTML=(matchMedia('(pointer:coarse)').matches?'':'<kbd>E</kbd> ')+label
@@ -732,9 +782,13 @@ function animate(dt,t){
   if(S.insideCafe&&a!==cat&&a!==S.companion)continue;
   a.idle=(a.speed>.07||a.trick||a.stalk>.1||a.eating>.1||a.happy>0||a.sleeping||a.route||a.climb||a.crouch||Math.abs(a.vy)>.1)?0:(a.idle||0)+dt;
   const idleTime=a.idle%(24+a.id*.47),f=idleTime-6.26;
-  a.autoTrick=idleTime>12&&idleTime<14.4?'stretch':idleTime>17?'sit':'';
+  a.autoTrick=a.hiding?'':idleTime>12&&idleTime<14.4?'stretch':idleTime>17?'sit':'';
   if(a===cat){
-   a.attention=S.portrait||!near||near.y==null&&!near.person?camera.position:near.person||near
+   const nearby=S.insideCafe?roomSpots:[...butterflies,...balls,...scents,piazzaBox];
+   const focus=interest(cat,[...nearby,near?.person||near,S.companion]);
+   a.attention=S.portrait||a.hiding?camera.position:focus||camera.position;
+   a.curious=!!focus&&!S.portrait&&!a.hiding;
+   if(a.curious&&focus.action==='sniff'&&dist(focus)<focus.r&&idleTime>3&&idleTime<4.68)a.autoTrick='sniff';
   }else a.attention=dist(a)<4.8?cat:null;
   a.groom=f>0&&f<2.34?sin(f*PI/2.34):0;
   a.animate(dt,t)

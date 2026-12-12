@@ -1,4 +1,4 @@
-# Porto Miao · Through the Café Door 4.1
+# Porto Miao · Curious Paws 4.2
 
 Play as a cat of your own design on a Mediterranean island. The town is one outdoor area with streets, a market, a windmill, a harbour and 18 connected rooftops. Watch the sun set over the harbour, get to know the residents and find a second home at Caffè Sole. Explore at your own pace.
 
@@ -6,7 +6,7 @@ Play as a cat of your own design on a Mediterranean island. The town is one outd
 
 ## A day in Porto Miao
 
-Open **outputs/Porto Miao.html** after building, or open the supplied standalone 4.1 HTML in a browser with WebGL 2 enabled. The finished file bundles the game, graphics, fonts and sound code for offline play.
+Open **outputs/Porto Miao.html** after building, or open the supplied standalone 4.2 HTML in a browser with WebGL 2 enabled. The finished file bundles the game, graphics, fonts and sound code for offline play. The public links above still point to the stable 4.1 release during this playtest.
 
 The first time you play, choose one of nine looks and give your cat a name. Drag the model to turn it around or select **Try a pose**. You can set the colours of the eyes independently under **Face** by switching off **Match eye colours**. Use **Body** to choose the size, coat length and tail. **Style** includes scarves, bow ties, bell collars and daisies. Click **Play** to walk into the square.
 
@@ -15,6 +15,16 @@ Click your cat’s portrait or press **K** to make changes at any time. Click **
 Click the paw in the bottom corner or press **B** to try sitting, stretching, rolling, kneading, washing, waving, slow blinking or napping. Move to get up. Try the slow blink near Luna. Press **V** for a close view and **R** to reset the camera. One of the four rope scratching posts is just behind you and to the left as you start in the square. Walk up and use **E**.
 
 Press **T** or click the clock to see the residents’ hours, your next step with Sofia and the time controls. One day lasts about 12 minutes of active play. Pick Morning, Noon, Sunset or Night to skip forward to the next occurrence. **Hold clock** keeps the current light and opening hours while you explore. **Resume clock** starts time again. Opening menus and switching to a hidden tab pause the game.
+
+### Curious Paws
+
+Try the **LIMONI** box just ahead and left of your starting spot. Press **E** or tap **Hide in the box**. Watch your cat peep over the edge. Move, jump or use **Hop out of the box** to leave. There is another delivery inside Caffè Sole, near the door.
+
+Look for the flowers on the right of the piazza, the lemon tree on the harbour side of the fountain or the market fruit. Inside the café, investigate the espresso machine and pastries. Let your cat pause near a scent or use the sniff prompt. Eyes and ears follow nearby movement, including butterflies and rolling balls.
+
+Hop onto the café's checked table to find a turquoise-handled teaspoon. Bat it onto the tiles, follow the clink and bat it again from the floor. A fresh spoon appears on your next visit.
+
+Friends give you extra space on walks and step to one side on clear ground. Stop to let a friend settle beside you, then use the nuzzle prompt. Shared naps still bring you close together.
 
 ### Through the Café Door
 
@@ -122,6 +132,7 @@ For an optional local preview from src, run `npm run preview` and open http://12
 
 | File | What it controls |
 | --- | --- |
+| curiosity.js | Delivery boxes, scent targets, gaze priority and the teaspoon |
 | cafe.js | Door positions, indoor arrival, furniture collision and resting spots |
 | salon.js | Café model, art, lights, windows and overhead visibility |
 | summer.js | Clock, sky, sea, lighting and shadows |
