@@ -1,4 +1,5 @@
 import {buildings,clamp,cos,sin,TAU,PI,zones} from './engine.js';
+import {entrance} from './cafe.js';
 import {fishData} from './world.js';
 import {trellises,perches,jumps,beams} from './roofs.js';
 import {profiles,stages,goal} from './friends.js';
@@ -134,7 +135,8 @@ function drawMap(S,high,local=false){
   g.beginPath();g.moveTo(5,0);g.quadraticCurveTo(-1,-11,-9,0);g.quadraticCurveTo(-1,11,5,0);g.lineTo(10,5);g.lineTo(10,-5);g.closePath();g.fill();g.stroke();dot(-4,-.5,1.28,'#8e572b');g.restore()
  });
  for(let a of S.pals){
-  const x=u(a.x),y=k(a.z),met=S.friends.has(a.id);
+  const mark=S.insideCafe&&a===S.companion?entrance:a;
+  const x=u(mark.x),y=k(mark.z),met=S.friends.has(a.id);
   dot(x,y,10,'#fff9e7');dot(x,y,8,met?'#2c9a7c':'#ef7060');
   g.textAlign='center';g.font='bold 12px Nunito';g.fillStyle='white';g.fillText(met?'✓':'?',x,y+4);
   const labelY=y+(a.id===3||a.id===1?22:-12);
@@ -161,7 +163,8 @@ function drawMap(S,high,local=false){
   }
   g.font='600 15px Fredoka, sans-serif';g.fillStyle='#225065';g.fillText('Porto Miao',271,81)
  }
- g.save();g.translate(u(S.cat.x),k(S.cat.z));g.rotate(-S.yaw);g.beginPath();g.moveTo(0,-13);g.lineTo(-8,8);g.lineTo(0,5);g.lineTo(8,8);g.closePath();g.strokeStyle='#ffffff';g.lineWidth=4;g.stroke();g.fillStyle='#1c4677';g.fill();g.restore()
+ const here=S.insideCafe?entrance:S.cat;
+ g.save();g.translate(u(here.x),k(here.z));g.rotate(-S.yaw-(S.insideCafe?PI/2:0));g.beginPath();g.moveTo(0,-13);g.lineTo(-8,8);g.lineTo(0,5);g.lineTo(8,8);g.closePath();g.strokeStyle='#ffffff';g.lineWidth=4;g.stroke();g.fillStyle='#1c4677';g.fill();g.restore()
 }
 const hex=n=>'#'+n.toString(16).padStart(6,'0');
 function journal(S,p,menu){
@@ -208,7 +211,7 @@ function townLife(S,p,menu,save){
  <div><b>Day ${S.day} · ${phase}</b><strong>${timeText(S.hour)}</strong></div>
  </div><div class="times">${[[8,'Morning'],[12,'Noon'],[20,'Sunset'],[22.25,'Night']].map(([h,label])=>'<button data-hour="'+h+'">'+label+'</button>').join('')}</div>
  <div class="flow"><span>Skip ahead to the next chosen time.</span><button id="hold">${S.still?'Resume clock':'Hold clock'}</button></div>
- <div class="message"><div><strong>${S.bond===4?'Home at Caffè Sole':'Miso & Sofia'}</strong><span class="link">${[1,2,3,4].map(i=>'<svg style="color:'+(S.bond>=i?'#ed615c':'#dac4af')+'"><use href="#heart"/></svg>').join('')}</span></div>${hint(S)}</div>
+ <div class="message"><div><strong>${S.bond===4?'Home at Caffè Sole':'Miso & Sofia'}</strong><span class="link">${[1,2,3,4].map(i=>'<svg style="color:'+(S.bond>=i?'#ed615c':'#dac4af')+'"><use href="#heart"/></svg>').join('')}</span></div>${hint(S)}<br>${S.insideCafe?"Use the Piazza door to reach the outdoor window seat.":"Look for the paw on the blue door under the striped awning to go inside."}</div>
  ${S.people.map(a=>`<div class="neighbour">${faceCard(a)}<div><b>${a.name}</b> ${S.met[a.id]?'♥':''} · ${a.role}<small>${a.place} · ${timeText(a.hours[0])} – ${timeText(a.hours[1])}</small></div><em class="${a.active?'out':''}">${a.active?'Outside':'Indoors'}</em></div>`).join('')}
  <div class="row"><button class="action" id="neighbourMap">Find people</button>${S.bond===4?'<button class="action" id="visitCafe">Caffè Sole</button>':''}<button class="action main" id="resume">Resume</button></div>`;
  p.querySelectorAll('[data-hour]').forEach(b=>b.onclick=()=>S.nextTime(Number(b.dataset.hour)));
@@ -272,6 +275,7 @@ export function showMenu(S,menu,save,home,reset){
   const guide=touch?['Move & run','Drag the stick','Look around','Swipe the view','Greet or play','Tap the prompt','Jump or meow','Tap the buttons']:['Walk & run','W A S D  ·  Hold Shift','Look around','Drag or arrow keys','Zoom','Mouse wheel','Camera front · back','V  ·  R','Actions · Edit cat','B  ·  K','Prowl · Zoomies','C  ·  F','Jump','Space','Greet or play','E','Meow','Q','Map  ·  Pause','M  ·  Esc'];
   p.innerHTML+='<h1>Porto Miao</h1><p>Meet five cats and collect twelve golden fish. Walk with a friend or stop for a nap. Hearts refill when Miso slows down.</p><div class="guide">'+guide.map((a,i)=>i%2?'<b>'+a+'</b>':'<span>'+a+'</span>').join('')+'</div><div class="row"><button class="action" id="showMap">Town map</button><button class="action" id="sound">'+sound()+'</button></div><div class="row"><button class="action" id="home">Go to square</button><button class="action main" id="resume">Resume</button></div><div class="row"><button class="action" id="editKitty">Edit your cat</button><button class="action" id="reset">Your cats &amp; saves</button></div><div style="font-size:12px;color:#647466;margin-top:10px">'+(S.save?'Friends and fish save in this browser.':'Progress lasts until this tab closes.')+'</div>';
   p.querySelector('p').textContent=touch?'Tap Jump for a hop or hold and release for a long pounce. Tap the prompt to climb trellises and leap from teal arrows.':'Tap Space for a hop or hold and release to pounce. Press E at a trellis or teal arrows. Press X to say goodbye.';
+  if(S.insideCafe)p.querySelector('p').textContent='Hop onto a chair or the checked table. Nap in the basket or on the striped bench. The blue door marked Piazza leads outside.';
   const extra=document.createElement('div');extra.className='row';p.querySelector('.guide').after(extra);
   const btn=(label,fn)=>{const b=document.createElement('button');b.className='action';b.textContent=label;b.onclick=fn;extra.appendChild(b)};
   btn('Journal',()=>menu('journal'));btn('Town life',()=>menu('life'));btn('Rooftops',()=>menu('roofs'));

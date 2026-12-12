@@ -65,9 +65,9 @@ export function shade(p,x,z,w,d=w,y=.015){
  const a=plane(p,soft,x,y,z,w,d);a.rotation.x=-PI/2;a.receiveShadow=false;return a
 }
 // Collapse the static meshes into instanced draws, preserving object transforms.
-export function batch(root){
+export function batch(root,destination=scene){
  root.updateWorldMatrix(true,true);
- for(let i=0;i<overhead.length;i++){
+ if(destination===scene)for(let i=0;i<overhead.length;i++){
   const g=overhead[i];
   g.traverse(m=>{if(m.isMesh)m.userData.cover=i+1});
   overhead[i]={bounds:new T.Box3().setFromObject(g).expandByScalar(.12),hidden:false}
@@ -85,8 +85,9 @@ export function batch(root){
   const first=list[0],a=new T.InstancedMesh(first.geometry,plain?lit:first.material,list.length);
   a.castShadow=first.castShadow;a.receiveShadow=first.receiveShadow;
   list.forEach((m,i)=>{a.setMatrixAt(i,m.matrixWorld);if(plain)a.setColorAt(i,m.material.color)});
-  scene.add(a);
-  if(list.length>1||first.userData.cover){
+  destination.add(a);
+  // Small rooms use Three's batch bounds, never the town's instance culler.
+  if(destination===scene&&(list.length>1||first.userData.cover)){
    if(!a.geometry.boundingSphere)a.geometry.computeBoundingSphere();
    const bounds=new Float32Array(4*list.length);
    list.forEach((m,i)=>{

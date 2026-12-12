@@ -1,6 +1,7 @@
 import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clamp,lerp,v,spots,blocks,inside,move,floorAt,spot,painted,visibility} from './engine.js';
 import {buildTown,worldTick,catData,fishData} from './world.js';
-import {Cat,prepareCats,drawCats} from './cats.js';
+import {Cat,prepareCats,drawCats,setCatStage} from './cats.js';
+import {arrive,arrivals,basket,besideBasket,besideSeat,entrance,roomSpots,cafeRoom,ceiling} from './cafe.js';
 import {showMenu,bindControls,playSound} from './ui.js';
 import {support,heightAt,ring} from './engine.js';
 import {perches,roofChoices,startRoute,updateRoute,tickRoofs} from './roofs.js';
@@ -15,6 +16,8 @@ import {portrait,defaults,dyes} from './looks.js';
 const book=openBook(k=>localStorage.getItem(k)),saved=book.slots[book.active];
 const state={...restore(saved||{}),book,established:!!saved&&!book.legacy,save:true,energy:5,prowl:false,dash:0,cool:0,portrait:false,paused:'',yaw:0,pitch:.247,zoom:5.24,stepX:0,stepY:0,keys:new Set(),time:0,companion:null};
 const S=state,held=k=>state.keys.has(k);
+let stage=scene;
+S.insideCafe=false;
 function save(){
  if(!S.established)return;
  book.slots[book.active]=JSON.parse(serialize(S));
@@ -110,7 +113,7 @@ function burst(x,y,z,kind='gold'){
   else g.arc(48,48,31,0,TAU);g.closePath();g.stroke();g.fill()
  }),transparent:true,depthWrite:false});
  for(let j=0;j<(kind==='heart'||kind==='zzz'?6:15);j++){
-  const obj=new T.Sprite(fxMats[kind]);obj.position.set(x,y,z);scene.add(obj);let a=Math.random()*TAU;
+  const obj=new T.Sprite(fxMats[kind]);obj.position.set(x,y,z);stage.add(obj);let a=Math.random()*TAU;
   flecks.push({obj,kind,t:0,life:.86+Math.random()*.56,vx:sin(a)*1.41,vy:1.18+Math.random()*2.1,vz:cos(a)*1.41})
  }
 }
@@ -154,6 +157,11 @@ function share(what){
 }
 function farewell(quiet=false){
  const c=S.companion;if(!c)return;
+ // A friend dismissed indoors rejoins the street outside the blue door.
+ if(S.insideCafe){
+  const p=arrivals[0];Object.assign(c,{x:p.friendX,z:p.friendZ,y:0,reply:0});
+  scene.add(c.blob,c.contact)
+ }
  leaveTrail(c);S.companion=null;
  if(!quiet){say(c,'See you soon!');toast(c.name+' is taking a break.','paw')}
  progress()
@@ -251,9 +259,36 @@ function finishJump(){
  if(!holding)return;
  holding=false;power=clamp((charge-.13)/.52,0,1);charge=0;cat.crouch=0;jumpBuffer=.158
 }
+function switchStage(indoors){
+ if(S.insideCafe===indoors)return;
+ stage=indoors?cafeRoom().scene:scene;
+ S.insideCafe=indoors;
+ stage.add(aim);setCatStage(stage,S.companion);
+ renderer.shadowMap.needsUpdate=true;
+ for(const a of flecks)a.obj.removeFromParent();
+ flecks.length=0;
+ near=null;speech=message=0
+}
+function throughDoor(indoors){
+ switchStage(indoors);
+ stopCharge();nap=eat=edgeDelay=airSpeed=0;grounded=.12;
+ S.keys.clear();S.stepX=S.stepY=0;$('#stick').style.transform='';
+ arrive(cat,S.companion,indoors);
+ S.yaw=indoors?0:PI+.46;S.pitch=indoors?.154:.247;S.zoom=indoors?5.39:5.24;
+ cameraY=0;camDist=indoors?4.6:4.5;
+ playSound('chime');
+ $('#toast').hidden=true;
+ save()
+}
 function interact(){
  if(!near||S.paused||actionDelay>0||cat.route||nap>0)return;
  const a=near;actionDelay=.47;cat.trick='';S.dash=0;S.prowl=false;S.portrait=false;
+ if(a.action==='enter'||a.action==='exit'){throughDoor(a.action==='enter');return}
+ if(a.action==='cosy'){
+  const point={x:cat.x,y:cat.y,z:cat.z};
+  startRoute(cat,{kind:'leap',point,target:a,cosy:true});
+  cat.route.arc=.56;grounded=airSpeed=0;playSound('jump');return
+ }
  if(['person','meal','sill'].includes(a.action)){cafeAction(a);return}
  if(a.kind){
   if(a.kind==='rest'){
@@ -300,6 +335,7 @@ function meow(){
  }
 }
 function recall(p){
+ switchStage(false);
  stopCharge();arrival=null;eat=0;S.portrait=S.prowl=false;S.dash=S.cool=0;cat.trick='';cat.idle=cat.stalk=0;cat.bed=null;cat.petted=null;
  Object.assign(cat,{x:p?.x??0,y:p?.y??0,z:p?.z??9,yaw:0,vy:0,speed:0,climb:0,route:null,hop:0});
  S.energy=5;S.pitch=p ? .43 : .247;S.yaw=0;S.zoom=5.24;camDist=5.54;
@@ -396,9 +432,16 @@ S.action=key=>{
  if(key==='wave'){cat.call=.55;playSound('meow')}
 };
 function routeStep(dt){
- const kind=cat.route.kind;
+ const {kind,cosy,target}=cat.route;
  if(updateRoute(cat,dt)){
   edgeDelay=.28;grounded=.12;playSound('land');
+  if(cosy){
+   cat.restPoint=target===basket?besideBasket:besideSeat;
+   nap=9;S.energy=5;cat.yaw=target===basket?PI*.83:PI*.17;playSound('purr');
+   burst(cat.x,cat.y+1.27,cat.z,'zzz');
+   S.pitch=.4;S.yaw=target===basket?.52:-1.25;
+   return
+  }
   if(kind==='up'){
    S.pitch=.438;share('up');
    if(!roofHint&&S.companion?.id!==4){toast('Stand on teal arrows and press E to leap.','feather',3.66);roofHint=true}
@@ -437,7 +480,7 @@ function player(dt){
    cat.yaw=towards
   }
  }
- if(nap<=0)cat.bed=null;
+ if(nap<=0)cat.bed=cat.restPoint=null;
  if(cat.bed){
   const p=cat.bed,f=1-Math.exp(-dt*10);
   cat.x=lerp(cat.x,p.x+.48,f);cat.z=lerp(cat.z,p.z-.05,f);
@@ -528,7 +571,16 @@ function ai(dt,t){
 }
 function physics(dt,t){
  advanceClock(S,dt);movePeople(S.people,S,dt);
- player(dt);ai(dt,t);
+ player(dt);
+ if(S.insideCafe){
+  const c=S.companion;
+  if(c){
+   if(c.reply>0&&(c.reply-=dt)<=0){playSound('reply');c.call=.52;say(c,'Mew!',1.085)}
+   walkTrail(c,cat,dt,nap>0,cat.restPoint)
+  }
+  return
+ }
+ ai(dt,t);
  for(let b of balls){
   if(dist(b)<.841&&Math.abs(b.y-cat.y)<.97&&cat.speed>.5&&Math.hypot(b.vx,b.vz)<cat.speed+.501)kick(b,cat.speed+1.63);
   const [hx,hz]=move(b,b.vx*dt,b.vz*dt,.413,.82);
@@ -554,18 +606,20 @@ function view(dt){
  cameraY=clamp(cameraY,cat.y-.88,cat.y+1.1);
  const base=(S.portrait?.89:1.27)+cameraY,cx=cat.x,cz=cat.z;
  const pitch=S.pitch,dy=sin(pitch+.08),flat=cos(pitch+.08);
- let max=S.zoom/Math.cos(.327);
+ let max=(S.insideCafe?Math.min(S.zoom,5.45):S.zoom)/Math.cos(.327);
  for(const b of blocks){
   if(b.top<=base+.12||b.w<.52&&b.d<.52||b.kind==='beam'||b.kind==='deck'||b.house&&cat.y>b.house.h-.08)continue;
-  const ax=(b.left-.147-cx)/(sx*flat||.000001),bx=(b.right+.147-cx)/(sx*flat||.000001);
-  const az=(b.back-.147-cz)/(sz*flat||.000001),bz=(b.front+.147-cz)/(sz*flat||.000001);
+  // Leave space for the indoor door plaque, frames, shutters and near plane.
+  const pad=b.kind==='room'?.39:.147;
+  const ax=(b.left-pad-cx)/(sx*flat||.000001),bx=(b.right+pad-cx)/(sx*flat||.000001);
+  const az=(b.back-pad-cz)/(sz*flat||.000001),bz=(b.front+pad-cz)/(sz*flat||.000001);
   const start=Math.max(0,Math.min(ax,bx),Math.min(az,bz));
   const end=Math.min(Math.max(ax,bx),Math.max(az,bz));
   if(end>start&&start<max&&base+dy*start<heightAt(b,cx+sx*flat*start,cz+sz*flat*start)+.11)max=Math.max(.17,start-.11)
  }
  camDist=max<camDist?max:lerp(camDist,max,1-Math.exp(-dt*9));
  const nearWall=clamp(1-camDist/3,0,1),h=base+dy*camDist+nearWall*1.967;
- camera.position.set(cx+sx*camDist*flat,h,cz+sz*camDist*flat);
+ camera.position.set(cx+sx*camDist*flat,S.insideCafe?Math.min(h,ceiling-.57):h,cz+sz*camDist*flat);
  camera.rotation.set(-lerp(pitch,Math.atan2(h-cat.y-.718,camDist*flat),nearWall),S.yaw,0,'YXZ');
  camera.updateMatrixWorld()
 }
@@ -632,16 +686,19 @@ function hud(dt,t){
  if(heartNum!==n){heartNum=n;$('#hearts').innerHTML=Array.from({length:5},(_,i)=>'<svg style="color:'+(i<n?'#f3625c':'#decfbd')+'"><use href="#heart"/></svg>').join('')}
  const {x,z}=cat;
  const high=cat.y>5.75;
- const title=cat.y<2.23&&dist(sill)<1.54?'Caffè Sole':high?(perches.find(p=>dist(p)<3.58)?.name||'The Rooftops'):z< -12?'Porto Miao':z>26?'Windmill Park':z>14?(x< -10?'Sunset Terrace':'Via del Vento'):x>15?'Lemon Grove':x< -14?'Market Lane':'Piazza del Sole';
+ const title=S.insideCafe||cat.y<2.23&&dist(sill)<1.54?'Caffè Sole':high?(perches.find(p=>dist(p)<3.58)?.name||'The Rooftops'):z< -12?'Porto Miao':z>26?'Windmill Park':z>14?(x< -10?'Sunset Terrace':'Via del Vento'):x>15?'Lemon Grove':x< -14?'Market Lane':'Piazza del Sole';
  if($('#place span').textContent!==title)$('#place span').textContent=title;
  near=null;let score=1;
- for(let a of [...pals,...balls,...spots,...butterflies]){
+ for(let a of S.insideCafe?roomSpots:[...pals,...balls,...spots,...butterflies]){
   if(a===S.companion||a.fly>0)continue;
   let d=dist(a)/(a.r||2.644);
   if(a.name)d*=.863;
   if(d<score&&Math.abs(cat.y-(a.y||0))<1.51){near=a;score=d}
  }
- if(cat.y<1.45){
+ if(!S.insideCafe&&cat.y<1.45){
+  if(cat.y<.25&&dist(entrance)<entrance.r&&cat.z<1.66){
+   near=entrance;score=.32*dist(entrance)/entrance.r
+  }
   const special=S.people.map(p=>offer(S,p)).filter(Boolean);
   if(bowlFull(S))special.push({...cafeBowl,action:'meal',r:1.91,label:'Eat Sofia’s snack'});
   if(S.bond>=2)special.push({...sill,action:'sill',r:1.96,label:'Nap on the windowsill'});
@@ -667,11 +724,12 @@ function hud(dt,t){
  $('#ask').classList.toggle('route',!!near?.kind);
 }
 function animate(dt,t){
- worldTick(t);tickRoofs(t,S.feathers);flutter(dt,t);
+ if(!S.insideCafe){worldTick(t);tickRoofs(t,S.feathers);flutter(dt,t)}
  cat.sleeping=nap>0;
  cat.eating=lerp(cat.eating||0,eat>0?1:0,1-Math.exp(-dt*9));
  cat.charm.scale.setScalar(S.bond===4?1.17:0);
  for(let a of [cat,...pals]){
+  if(S.insideCafe&&a!==cat&&a!==S.companion)continue;
   a.idle=(a.speed>.07||a.trick||a.stalk>.1||a.eating>.1||a.happy>0||a.sleeping||a.route||a.climb||a.crouch||Math.abs(a.vy)>.1)?0:(a.idle||0)+dt;
   const idleTime=a.idle%(24+a.id*.47),f=idleTime-6.26;
   a.autoTrick=idleTime>12&&idleTime<14.4?'stretch':idleTime>17?'sit':'';
@@ -681,7 +739,9 @@ function animate(dt,t){
   a.groom=f>0&&f<2.34?sin(f*PI/2.34):0;
   a.animate(dt,t)
  }
- view(dt);drawCats();animateResidents(S,t);updateSky(S.hour,t);visibility(cat);
+ view(dt);drawCats(stage);
+ if(S.insideCafe)cafeRoom().update(S.hour,camera,cat);
+ else{animateResidents(S,t);updateSky(S.hour,t);visibility(cat)}
  for(let a of fish){
   a.o.position.y=a.y+.827+.113*sin(t*2.967+a.i);
   a.o.rotation.y=.497*sin(t*2+a.i);a.o.rotation.z=.184+.133*sin(2.45*t)
@@ -717,8 +777,8 @@ function frame(now){
  advance();
  if(S.paused==='creator')preview(dt);
  else if(!S.paused){
-  S.time+=dt;animate(dt,S.time);
-  renderer.render(scene,camera);
+  // Resizing clears the drawing buffer. Apply the pixel budget before the
+  // camera update and draw, including the first frame after rotating a phone.
   if(++frames>5&&document.visibilityState==='visible'&&delta>1&&delta<350&&S.quality==='Auto'){
    samples.push(delta);
    if(samples.length>=16){
@@ -726,6 +786,8 @@ function frame(now){
     if(median>39&&autoPixels>1060000){autoPixels=autoPixels>1550000?1490000:1050000;resize()}
    }
   }
+  S.time+=dt;animate(dt,S.time);
+  renderer.render(stage,camera);
  }
  requestAnimationFrame(frame)
 }

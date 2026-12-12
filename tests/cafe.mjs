@@ -1,0 +1,129 @@
+// Exercise the shipping HTML through its controls, with a stepped clock so
+// movement distances are independent of the host GPU. No game state injection.
+import {chromium} from 'playwright-core';
+import {mkdirSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({channel:'chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const shots=process.env.PORTO_SHOTS;
+if(shots)mkdirSync(shots,{recursive:true});
+try{
+ const p=await browser.newPage({offline:true,hasTouch:true,viewport:{width:960,height:600}});
+ const errors=[];
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)});
+ p.on('console',m=>{if(m.type()==='error')console.log(m.text())});
+ await p.addInitScript(()=>{
+  let time=0,queue=[];
+  performance.now=()=>time;
+  window.requestAnimationFrame=cb=>queue.push(cb);
+  window.step=ms=>{
+   while(ms>400){
+    time+=400;ms-=400;
+    window.dispatchEvent(new KeyboardEvent('keyup',{code:'ShiftRight'}))
+   }
+   time+=ms;
+   const callbacks=queue;queue=[];
+   callbacks.forEach(f=>f(time))
+   // Check the WebGL canvas itself, excluding HUD text. A wall or door
+   // covering the camera otherwise passes every interaction assertion.
+   const probe=document.createElement('canvas');
+   probe.width=40;probe.height=28;
+   const ctx=probe.getContext('2d');
+   ctx.drawImage(document.querySelector('#world'),0,0,40,28);
+   const pixels=ctx.getImageData(0,0,40,28).data;
+   const tones=new Set();
+   for(let i=0;i<pixels.length;i+=4)tones.add((pixels[i]>>4)*256+(pixels[i+1]>>4)*16+(pixels[i+2]>>4));
+   return tones.size
+  }
+ });
+ const tick=async(ms=130)=>{
+  const colours=await p.evaluate(dt=>window.step(dt),ms);
+  assert.ok(colours>15,'Obstructed camera ('+colours+' colours)')
+ };
+ const walk=async(key,ms)=>{
+  await p.keyboard.down(key);await tick(ms);await p.keyboard.up(key)
+ };
+ const shot=async name=>{
+  if(shots)await p.screenshot({path:shots+'/'+name+'.png'});
+  console.log(name,await p.locator('#place').innerText(),await p.locator('#ask').innerText());
+  assert.deepEqual(errors,[])
+ };
+ const ask=async label=>{
+  assert.ok(await p.locator('#ask').isVisible());
+  assert.ok((await p.locator('#ask').innerText()).includes(label),label);
+ };
+ await p.goto(new URL('../outputs/Porto Miao.html',import.meta.url).href);
+ await p.locator('#beginLabel').dispatchEvent('click');
+ await tick();
+ await walk('w',865);await shot('luna');await ask('Greet Luna');
+ await p.keyboard.press('e');await tick();
+ await walk('w',1270);await tick();await walk('d',1240);await tick();
+ await shot('entrance');await ask('Enter Caffè Sole');
+ await p.keyboard.press('e');await tick();await tick();await shot('salon');
+ assert.equal(await p.locator('#place span').innerText(),'Caffè Sole');
+ assert.ok(await p.locator('#buddy').isVisible());
+ await tick();await tick();
+ await walk('a',910);await shot('basket');await ask('basket');
+ await p.keyboard.press('e');await tick(880);await tick(800);await tick();await shot('nap');
+ assert.equal(await p.locator('#actName').innerText(),'Napping');
+ await walk('ArrowRight',246.45);
+ await walk('d',2250);await tick();await walk('w',500);await tick();
+ await shot('window');await ask('Nap by the window');
+ const tap=async()=>{
+  const {x,y,width,height}=await p.locator('#ask').boundingBox();
+  await p.touchscreen.tap(x+width/2,y+height/2)
+ };
+ await tap();await tick(900);await tick(800);await tick();await shot('sill');
+ assert.equal(await p.locator('#actName').innerText(),'Napping');
+ await walk('ArrowLeft',592.42);await walk('a',1500);await tick();
+ await walk('ArrowLeft',1488.91);await walk('w',1310);await tick();
+ await shot('exit');await ask('Back to the piazza');
+ await tap();await tick();await tick();await shot('outside');
+ assert.equal(await p.locator('#place span').innerText(),'Piazza del Sole');
+ assert.ok(await p.locator('#buddy').isVisible());
+ console.log('Round trip with Luna, touch prompts and both café naps passed.');
+ await tick();await tick();await tap();await tick();await tick();
+ assert.equal(await p.locator('#place span').innerText(),'Caffè Sole');
+ await p.keyboard.press('x');await tick();
+ assert.ok(!await p.locator('#buddy').isVisible());
+ // Jump from the central aisle onto the checked table.
+ await walk('w',245);await tick();await walk('a',1030);await tick();
+ await p.keyboard.press('Space');await walk('w',512);await tick(440);
+ await shot('table');
+ await p.keyboard.press('t');
+ await p.locator('[data-hour="22.25"]').dispatchEvent('click');
+ await tick();await shot('night');
+ await p.mouse.move(425,301);await p.mouse.down();
+ await p.mouse.move(682,332);await p.mouse.up();await tick();
+ await p.keyboard.press('r');await tick();
+ await p.keyboard.press('Escape');await p.locator('#home').dispatchEvent('click');
+ await tick();await shot('square');
+ assert.equal(await p.locator('#place span').innerText(),'Piazza del Sole');
+ const slot=await p.evaluate(()=>JSON.parse(localStorage['porto-miao-nine-lives-4']).slots[0]);
+ assert.deepEqual(slot.friends,[1]);
+ assert.equal(slot.home,null);
+ assert.equal(slot.bond,0);
+ console.log('Re-entry, farewell, night lighting, mouse look and square recall passed.');
+ // Import an edition-four story with both homes and enter alone at night.
+ const click=id=>p.locator(id).dispatchEvent('click');
+ await p.keyboard.press('Escape');await click('#reset');
+ const legacy={game:'Porto Miao',edition:4,cat:{...slot,look:{...slot.look,name:'Pesto'},
+  day:7,bond:4,visitDay:3,home:1,feathers:[1,2],fish:[1,7],still:true}};
+ await p.locator('#incoming').setInputFiles({name:'Pesto.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(legacy))});
+ await p.getByText('Imported Pesto into save 2.').waitFor();
+ await click('#slots .slot:nth-child(2)');await tick();
+ await walk('w',2135);await tick();await walk('d',1240);await tick();
+ await ask('Enter Caffè Sole');await tap();await tick();await tick();
+ assert.ok(!await p.locator('#buddy').isVisible());
+ assert.equal(await p.locator('#place span').innerText(),'Caffè Sole');
+ await p.setViewportSize({width:390,height:844});await tick();await shot('portrait');
+ await p.keyboard.press('m');await p.keyboard.press('m');await tick();
+ await p.keyboard.press('Escape');await click('#visitCafe');await tick();
+ await ask('Nap on the windowsill');
+ await p.keyboard.press('Escape');await click('#roofHome');await tick();
+ const slots=await p.evaluate(()=>JSON.parse(localStorage['porto-miao-nine-lives-4']).slots);
+ assert.equal(slots[0].look.name,'Miso');assert.equal(slots[0].bond,0);
+ assert.equal(slots[1].look.name,'Pesto');assert.equal(slots[1].home,1);assert.equal(slots[1].bond,4);
+ assert.deepEqual(slots[1].fish,[1,7]);assert.deepEqual(slots[1].feathers,[1,2]);
+ assert.deepEqual(errors,[]);
+ console.log('Edition-four import, solo entry, portrait map, adoption and both home recalls passed.');
+}finally{await browser.close()}

@@ -1,12 +1,12 @@
 # Porto Miao · Development handover
 
-**Current release** · Nine Lives 4.0 · 12 December 2026
+**Local 4.1 playtest** · Through the Café Door · Public release remains Nine Lives 4.0 · 12 December 2026
 
 Porto Miao is a playable, single-player, third-person 3D cat simulator. The player creates a cat and explores a sunny Mediterranean island town. Keep the colourful cartoon style, the low camera, expressive cat movement and the freedom to wander without a timer or penalties. The player should be able to open one HTML file and play offline.
 
 ## Pick up the project
 
-The repository root contains this handover, README.md and the active src/ tree. Read [development and rollback](docs/DEVELOPMENT.md) before editing. The first local Git snapshot records the unchanged Nine Lives source and archived releases. No later gameplay scope has been agreed.
+The repository root contains this handover, README.md and the active src/ tree. Read [development and rollback](docs/DEVELOPMENT.md) before editing. The first local Git snapshot records the unchanged Nine Lives source and archived releases. The feature/cafe-interior branch contains the 4.1 playtest. The stable foundations checkpoint is v4.0.1.
 
 Use src/ for all changes. Build from that directory to regenerate outputs/. Existing local players should keep using the same file path and browser profile. A clean checkout also includes a playable copy under releases/v4.0-nine-lives/.
 
@@ -42,8 +42,9 @@ The lockfile pins Three.js 0.180.0, esbuild 0.25.11 and Fredoka and Nunito 5.3.1
 | 2 · Rooftop Friends | 18 connected roofs, eight trellises, 12 marked leaps, six beams, six feather rugs, companions, friendship activities and a rooftop home |
 | 3 · Summer Days | Day and night, five residents with schedules, café meals, Sofia’s adoption story and a second home |
 | 4 · Nine Lives | Live 3D creator with nine presets, independent eye colours, custom names, articulated movement, actions, prowl, zoomies, four scratching posts, three save slots and JSON backups |
+| 4.1 · Through the Café Door | One playable café, furniture, basket and window naps, indoor camera and companions |
 
-The island is one outdoor area. The café seat is outside. Buildings have closed interiors and the shoreline keeps cats on land.
+Caffè Sole opens from the blue paw door. The other buildings remain closed. The shoreline keeps cats on land.
 
 ## Where to change things
 
@@ -85,9 +86,13 @@ The handover source matched all 22 files in the v4.0 source archive. In a separa
 4. Meet Sofia, eat, nap on the striped cushion, then skip to the next morning with **T**. Check that adoption keeps the rooftop home.
 5. Switch cats, reload and verify that progress stays separate. Use a disposable test slot for backup and reset checks.
 
-## Suggested next milestone
+## 4.1 · Through the Café Door
 
-First establish the unchanged v4.0 baseline in the new project. If the next priority is world expansion, a small playable **Caffè Sole interior** would build on Sofia’s story. Try one doorway, one room, one nap spot and a reliable return to the square. Check camera clearance, companion following, daylight, both homes and old saves before extending the idea to other buildings. No next-version feature has been committed.
+Use cafe.js for the room layout and portal positions, salon.js for scenery, and game.js for scene switches, movement, prompts and the camera. The room is built once on first entry on a disconnected collision island. Its static batches live in their own scene. The main cat, companion, their shadows and the aiming rings transfer between scenes. The map pins indoor cats to the exterior door. The windows show a stylised coastal illustration. Time and resident schedules advance while outdoor props and other cats pause.
+
+Both indoor rests are optional and independent of Sofia’s adoption steps. Keep the outdoor bowl and cushion. Saves remain edition 4 and do not persist room position or a walking companion. Existing cats resume in the square. No save migration was needed.
+
+Follow the new README walkthrough alone and with Luna. Verify the return to the piazza, the basket and bench share space with Luna, and the camera stays clear near walls. Run the browser checks described in docs/DEVELOPMENT.md. Check real touch devices and hardware performance before drawing conclusions about mobile play. No publication or later milestone has been agreed.
 
 ## 4.0.1 · Foundations
 

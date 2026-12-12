@@ -403,8 +403,16 @@ export function prepareCats(){
   arr.forEach((m,i)=>obj.setColorAt(i,m.material.color));scene.add(obj);anim.push([obj,arr])
  }
 }
-export function drawCats(){
+export function setCatStage(destination,friend){
+ for(const [obj] of anim)destination.add(obj);
  for(const a of all){
+  const stage=(!a.id||a===friend)?destination:scene;
+  stage.add(a.blob,a.contact)
+ }
+}
+export function drawCats(stage=scene){
+ for(const a of all){
+  if(a.blob.parent!==stage){a.visible=false;continue}
   const pos=a.root.position.clone().project(camera);
   a.visible=!a.id||(pos.z>0&&pos.z<1&&Math.abs(pos.x)<1.6&&Math.abs(pos.y)<1.6&&a.root.position.distanceToSquared(camera.position)<1050);
   if(a.visible)a.root.updateMatrixWorld()

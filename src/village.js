@@ -209,11 +209,12 @@ export function bench(x,z,ry=0){
  for(let j=0;j<2;j++)box(p,wood,0,.903+j*.251,-.324,2.45,.219,.101,.067);
  spot(x,z,1.92,'Take a catnap','nap')
 }
-export function cafe(x,z,c=red){
+export function cafe(x,z,c=red,byDoor=false){
  const g=group(town,x,0,z);
  shade(g,0,0,2);wall(x,z,1.44,1.42,.99);wall(x,z,.18,.18,2.8);
  cyl(g,0xf6e5c5,0,.927,0,.8,.8,.12,32);cyl(g,0x427288,0,.432,0,.091,.144,.867);cyl(g,0x427288,0,.057,0,.416,.466,.114);
  for(let k of [-1,1]){
+  if(byDoor&&k===1)continue;
   const a=group(g,0,0,k*1.235,k===1?PI:0);
   wall(x,z+k*1.235,.77,.818,.572);shade(a,0,0,1.357);
   cyl(a,blue,0,.526,0,.413,.413,.12,16);

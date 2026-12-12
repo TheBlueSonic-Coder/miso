@@ -44,7 +44,7 @@ export function leaveTrail(c){
  const y=floorAt(c.x,c.z,c.y+.24,.11);
  c.y=y;c.parked=y>.1;
 }
-export function walkTrail(c,cat,dt,rest){
+export function walkTrail(c,cat,dt,rest,restPoint=null){
  // Sample by distance so that a slow stroll and a sprint trace the same path.
  const list=c.trail,latest=list.at(-1);
  if(dist(latest,cat)>.064||latest.air!==!!cat.route||Math.abs(latest.vy)>.2&&cat.vy===0)list.push(record(cat));
@@ -52,7 +52,8 @@ export function walkTrail(c,cat,dt,rest){
  const resting=!cat.route&&Math.abs(cat.vy)<.04&&cat.speed<.25;
  if(!resting)c.beside=null;
  if(resting&&gap<1.85&&!c.climb&&Math.abs(c.vy)<.04&&list.length<40){
-  if(rest&&cat.bed)c.beside={x:cat.bed.x-.61,z:cat.bed.z+.11,y:cat.bed.y};
+  if(rest&&restPoint)c.beside=restPoint;
+  else if(rest&&cat.bed)c.beside={x:cat.bed.x-.61,z:cat.bed.z+.11,y:cat.bed.y};
   if(!c.beside){
    let best=Infinity;
    for(let n of [1,-1,1.45,-1.45,.65,-.65,2,-2,0]){

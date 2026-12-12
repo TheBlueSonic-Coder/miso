@@ -1,10 +1,10 @@
-# Porto Miao · Nine Lives 4.0
+# Porto Miao · Through the Café Door 4.1
 
 Play as a cat of your own design on a Mediterranean island. The town is one outdoor area with streets, a market, a windmill, a harbour and 18 connected rooftops. Watch the sun set over the harbour, get to know the residents and find a second home at Caffè Sole. Explore at your own pace.
 
 ## A day in Porto Miao
 
-Open [Nine Lives 4.0](releases/v4.0-nine-lives/Porto%20Miao.html) from disk or use your existing **outputs/Porto Miao.html** in a browser with WebGL 2 enabled. The finished file bundles the game, graphics, fonts and sound code for offline play.
+Open **outputs/Porto Miao.html** after building, or open the supplied standalone 4.1 HTML in a browser with WebGL 2 enabled. The finished file bundles the game, graphics, fonts and sound code for offline play.
 
 The first time you play, choose one of nine looks and give your cat a name. Drag the model to turn it around or select **Try a pose**. You can set the colours of the eyes independently under **Face** by switching off **Match eye colours**. Use **Body** to choose the size, coat length and tail. **Style** includes scarves, bow ties, bell collars and daisies. Click **Play** to walk into the square.
 
@@ -13,6 +13,14 @@ Click your cat’s portrait or press **K** to make changes at any time. Click **
 Click the paw in the bottom corner or press **B** to try sitting, stretching, rolling, kneading, washing, waving, slow blinking or napping. Move to get up. Try the slow blink near Luna. Press **V** for a close view and **R** to reset the camera. One of the four rope scratching posts is just behind you and to the left as you start in the square. Walk up and use **E**.
 
 Press **T** or click the clock to see the residents’ hours, your next step with Sofia and the time controls. One day lasts about 12 minutes of active play. Pick Morning, Noon, Sunset or Night to skip forward to the next occurrence. **Hold clock** keeps the current light and opening hours while you explore. **Resume clock** starts time again. Opening menus and switching to a hidden tab pause the game.
+
+### Through the Café Door
+
+From the square, walk past Luna towards the harbour. Look to the right, under the red and white awning. Find the blue door with a gold paw sign, between the outdoor window seat and the café tables. Walk up to the mat and press **E** or tap **Enter Caffè Sole**. Bring a friend along if you like. The café is open all day and night.
+
+Hop onto a chair, the checked table or the counter. Try the woven basket to your left or the striped bench on the right. Use the nearby prompt to nap, then move to wake up. Look around by dragging or swiping. To leave, approach the blue **Piazza** door opposite the counter and use **Back to the piazza**. **Esc → Go to square** also works.
+
+Sofia still meets you outdoors. Meals and adoption use the original blue bowl and outdoor cushion. Indoor naps leave both home choices unchanged.
 
 ### A home for your cat
 
@@ -67,7 +75,7 @@ Select **Find people** in Town life or **People** on the map to locate each neig
 
 On a touchscreen, use the stick on the left, swipe the view to look around and tap the action buttons. Push the stick all the way to run. Landscape orientation gives you more room.
 
-The hearts beside your cat show running energy. Zoomies use energy and have a short cooldown. Slow down to recover. To reach a fish on stacked crates, jump onto the smaller crate first. For the longest assisted leaps, use the marked take-off points. The island boundary keeps your cat on dry land. The interiors of houses are closed.
+The hearts beside your cat show running energy. Zoomies use energy and have a short cooldown. Slow down to recover. To reach a fish on stacked crates, jump onto the smaller crate first. For the longest assisted leaps, use the marked take-off points. The island boundary keeps your cat on dry land. Caffè Sole is the first building you can enter.
 
 ## Friends and homes
 
@@ -112,6 +120,8 @@ For an optional local preview from src, run `npm run preview` and open http://12
 
 | File | What it controls |
 | --- | --- |
+| cafe.js | Door positions, indoor arrival, furniture collision and resting spots |
+| salon.js | Café model, art, lights, windows and overhead visibility |
 | summer.js | Clock, sky, sea, lighting and shadows |
 | neighbours.js | Working hours, resident paths, meals, Sofia’s story and save validation |
 | residents.js | Animated neighbours, laundry, café window and fishing crates |
@@ -130,7 +140,7 @@ For an optional local preview from src, run `npm run preview` and open http://12
 | check.mjs | Town routes, rooftop traversal, companion movement, friendship milestones and save tests |
 | build.mjs | Single-file bundling and licence inclusion |
 
-The tests search a grid of walkable surfaces to approximate street access and use the movement code on stairs, beams and rugs. They check the roof network, traverse the marked climbs and leaps in both directions with a companion, and exercise all five friendship progressions and save migration. They also check 1,440 samples of the sky, the residents’ walking routes and schedules, breakfast, adoption and saving both homes. The suite also tests the creator, nine looks, thirteen animation states per cat and save file round trips. The renderer is stubbed during these checks. Play in a browser to review camera angles, animations and free jumps.
+The tests search a grid of walkable surfaces to approximate street access and use the movement code on stairs, beams and rugs. They check the roof network, traverse the marked climbs and leaps in both directions with a companion, and exercise all five friendship progressions and save migration. They also check 1,440 samples of the sky, the residents’ walking routes and schedules, breakfast, adoption and saving both homes. The suite also tests the creator, nine looks, thirteen animation states per cat and save file round trips. The renderer is stubbed during these checks. See [the browser tests](docs/DEVELOPMENT.md) for an offline café walkthrough. Play in a browser to review camera angles, animations and free jumps.
 
 ## Credits
 

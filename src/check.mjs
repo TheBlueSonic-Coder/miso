@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
-const src=await build({absWorkingDir:process.cwd(),stdin:{contents:"export * from './world.js';export * from './engine.js';export * from './roofs.js';export * from './friends.js';export * from './summer.js';export * from './neighbours.js';export * from './residents.js';export * from './cats.js';export * from './looks.js';export * from './saves.js';export * from './studio.js';",resolveDir:process.cwd()},write:false,bundle:true,platform:'node',format:'cjs',plugins:[{
+const src=await build({absWorkingDir:process.cwd(),stdin:{contents:"export * from './world.js';export * from './engine.js';export * from './roofs.js';export * from './friends.js';export * from './summer.js';export * from './neighbours.js';export * from './residents.js';export * from './cats.js';export * from './looks.js';export * from './saves.js';export * from './studio.js';export * from './cafe.js';",resolveDir:process.cwd()},write:false,bundle:true,platform:'node',format:'cjs',plugins:[{
  name:'test',setup(b){b.onLoad({filter:/engine\.js$/},args=>({contents:fs.readFileSync(args.path,'utf8')
  .replace(/export const renderer=.*;/,'export const renderer={shadowMap:{},capabilities:{maxTextureSize:1024,getMaxAnisotropy:()=>2}};')
  .replace(/const el=document\.createElement.*?;\s*const tex=new T.CanvasTexture\(el\);/s,'const tex=new T.Texture();')}))}
@@ -232,3 +232,65 @@ assert.throws(()=>readBackup(backup(all[0]).padEnd(48001)));
 console.log('Each legacy key, fallback order, malformed slots, three active slots and invalid imports pass.');
 }
 
+{
+ const {arrive,arrivals,entrance,exit,cafeRoom,basket,seat,centre,halfWidth,halfDepth,besideBasket,besideSeat}=mod.exports;
+ assert.ok(reach(entrance.x,entrance.z,.7,0));
+ const snapshot=serialize(town);
+ const before=blocks.length;
+ const room=cafeRoom(),count=blocks.length;
+ assert.ok(count>before);
+ assert.equal(room,cafeRoom());assert.equal(blocks.length,count);
+ for(const h of [0,6,12,18,20,23])room.update(h);
+ assert.ok(room.scene.children.length<90,'Unbatched interior');
+ const player={id:0},buddy={id:1};
+ for(let n=0;n<8;n++){
+  const inside=n%2===0;
+  arrive(player,buddy,inside);
+  for(const c of [player,buddy]){
+   assert.ok(onLand(c.x,c.z,.324));
+   assert.equal(floorAt(c.x,c.z,20,.324),0);
+   assert.ok(!blocks.some(b=>b.bottom<1.2&&mod.exports.inside(b,c.x,c.z,.324)));
+  }
+  assert.equal(buddy.trail.length,2);
+  assert.ok(buddy.trail.every(p=>inside?p.x>60:p.x<10));
+  assert.equal(serialize(town),snapshot);
+ }
+ const step=(dx,dz,n)=>{
+  for(let i=0;i<n;i++){
+   move(player,dx,dz,.324,1.19);
+   walkTrail(buddy,player,1/80,false)
+  }
+ };
+ arrive(player,buddy,true);step(0,.04,200);
+ assert.ok(Math.abs(player.z-exit.z)<.3);
+ assert.ok(player.z<halfDepth-.6);
+ assert.ok(buddy.z>2&&buddy.z<player.z);
+ arrive(player,null,true);step(0,-.04,200);
+ assert.ok(Math.abs(player.z+3.21)<.03,'Counter must block walking');
+ for(const s of [-1,1]){
+  arrive(player,null,true);step(0,.04,65);step(s*.04,0,250);
+  assert.ok(Math.abs(player.x-centre)<halfWidth-.6);
+ }
+ for(const [x,z,y] of [[-3.85,-1.35,1.42],[-2.15,-1.35,.76],[-5.55,-1.35,.76],[0,-4,1.67]])
+  assert.equal(floorAt(centre+x,z,3,.15),y);
+ for(const [p,beside] of [[basket,besideBasket],[seat,besideSeat]]){
+  assert.equal(floorAt(p.x,p.z,20,.31),p.y);
+  assert.equal(floorAt(beside.x,beside.z,20,.31),beside.y);
+  arrive(player,buddy,true);
+  Object.assign(player,{x:p.x-1.66,z:p.z,y:0});
+  if(p===basket)player.x=p.x+1.66;
+  Object.assign(buddy,{x:player.x,z:p.z+.75});startTrail(buddy,player);
+  startRoute(player,{kind:'leap',point:{x:player.x,y:0,z:p.z},target:p,cosy:true});
+  player.route.arc=.56;
+  for(let i=0;i<300;i++){
+   if(player.route)updateRoute(player,.01);
+   walkTrail(buddy,player,.01,!player.route,beside)
+  }
+  assert.equal(player.y,p.y);
+  assert.ok(buddy.sleeping&&Math.hypot(buddy.x-beside.x,buddy.z-beside.z)<.14);
+  assert.ok(Math.hypot(buddy.x-p.x,buddy.z-p.z)>1.28)
+ }
+ assert.equal(floorAt(entrance.x,entrance.z,3,.324),0);
+ assert.equal(serialize(town),snapshot);
+ console.log('Doorway, room reuse, furniture, collision boundaries and companion naps pass.');
+}

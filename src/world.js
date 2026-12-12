@@ -132,7 +132,15 @@ export function buildTown(people=createPeople()){
  house(9.625,10.728,6.622,8.854,-PI/2,0xffc49d,sea,'',7.52,true);
  house(10.15,2.576,8.018,8.23,-PI/2,0xfff1ca,blue,'Caffè Sole',7.59);
  house(11.52,-7.93,7.343,6.241,0,0xfff9e9,blue,'',6.423,true);
- cafe(4.562,-.596);cafe(4.557,-4.32,0xfba927);
+ // Leave the blue door and its approach clear of the terrace chairs.
+ cafe(4.562,-1.06,undefined,true);cafe(4.557,-4.32,0xfba927);
+ const entry=group(town,5.61,0,.216,-PI/2);
+ box(entry,0x167778,0,.035,.76,1.94,.06,1.12,.08);
+ for(const edge of [-.78,.78])box(entry,0xffda80,edge,.067,.76,.052,.01,1.06);
+ box(entry,0x774124,0,1.65,0,1.19,.69,.087,.08);
+ box(entry,0xffdc83,0,1.65,.05,1.08,.58,.035,.08);
+ orb(entry,0xaf3931,0,1.573,.08,.154,.094,.026);
+ for(let i=0;i<4;i++)orb(entry,0xaf3931,(i-1.5)*.132,1.699+.083*sin(i*PI/3),.081,.058,.067,.025);
  fountain(-3.06,-3.282);
  flags(-6,3.475,6.46,3.008,5.351,1.624,18);
  flags(-7.23,-7.51,8.66,-6.612,5.412,1.552,23);

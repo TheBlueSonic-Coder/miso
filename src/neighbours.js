@@ -37,7 +37,7 @@ export function hint(S){
  if(S.bond===1)return 'Eat from the little blue bowl outside Caffè Sole, beside the red awning.';
  if(S.bond===2)return 'Nap on the striped cushion by the café window.';
  if(S.bond===3&&!invitation(S))return 'Visit Sofia on another day. Choose a time on the clock to skip ahead.';
- if(!working(0,S.hour))return 'Sofia is inside. Come back between 07:00 and 22:00.';
+ if(!working(0,S.hour))return 'Sofia is off duty. Look for her outside between 07:00 and 22:00.';
  return S.bond===3?'Sofia has something to ask you. Find her at Caffè Sole.':'Greet Sofia in the red apron on the right of the starting square.'
 }
 export function offer(S,p){
