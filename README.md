@@ -2,6 +2,8 @@
 
 Play as a cat of your own design on a Mediterranean island. The town is one outdoor area with streets, a market, a windmill, a harbour and 18 connected rooftops. Watch the sun set over the harbour, get to know the residents and find a second home at Caffè Sole. Explore at your own pace.
 
+[Play online](https://thebluesonic-coder.github.io/miso/) · [Stable offline HTML](releases/v4.1-through-the-cafe-door/Porto%20Miao.html)
+
 ## A day in Porto Miao
 
 Open **outputs/Porto Miao.html** after building, or open the supplied standalone 4.1 HTML in a browser with WebGL 2 enabled. The finished file bundles the game, graphics, fonts and sound code for offline play.

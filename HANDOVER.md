@@ -1,14 +1,14 @@
 # Porto Miao · Development handover
 
-**Local 4.1 playtest** · Through the Café Door · Public release remains Nine Lives 4.0 · 12 December 2026
+**Stable 4.1** · Through the Café Door · 12 December 2026
 
 Porto Miao is a playable, single-player, third-person 3D cat simulator. The player creates a cat and explores a sunny Mediterranean island town. Keep the colourful cartoon style, the low camera, expressive cat movement and the freedom to wander without a timer or penalties. The player should be able to open one HTML file and play offline.
 
 ## Pick up the project
 
-The repository root contains this handover, README.md and the active src/ tree. Read [development and rollback](docs/DEVELOPMENT.md) before editing. The first local Git snapshot records the unchanged Nine Lives source and archived releases. The feature/cafe-interior branch contains the 4.1 playtest. The stable foundations checkpoint is v4.0.1.
+The repository root contains this handover, README.md and the active src/ tree. Read [development and rollback](docs/DEVELOPMENT.md) before editing. The first local Git snapshot records the unchanged Nine Lives source and archived releases. Local main is tagged v4.1.0. Foundations is preserved at v4.0.1.
 
-Use src/ for all changes. Build from that directory to regenerate outputs/. Existing local players should keep using the same file path and browser profile. A clean checkout also includes a playable copy under releases/v4.0-nine-lives/.
+Use src/ for all changes. Build from that directory to regenerate outputs/. Existing local players should keep using the same file path and browser profile. A clean checkout also includes a playable copy under releases/v4.1-through-the-cafe-door/.
 
 ## Move player progress separately
 
@@ -92,7 +92,7 @@ Use cafe.js for the room layout and portal positions, salon.js for scenery, and 
 
 Both indoor rests are optional and independent of Sofia’s adoption steps. Keep the outdoor bowl and cushion. Saves remain edition 4 and do not persist room position or a walking companion. Existing cats resume in the square. No save migration was needed.
 
-Follow the new README walkthrough alone and with Luna. Verify the return to the piazza, the basket and bench share space with Luna, and the camera stays clear near walls. Run the browser checks described in docs/DEVELOPMENT.md. Check real touch devices and hardware performance before drawing conclusions about mobile play. No publication or later milestone has been agreed.
+Follow the new README walkthrough alone and with Luna. Verify the return to the piazza, the basket and bench share space with Luna, and the camera stays clear near walls. Run the browser checks described in docs/DEVELOPMENT.md. Check real touch devices and hardware performance before drawing conclusions about mobile play. The approved game went live at [GitHub Pages](https://thebluesonic-coder.github.io/miso/) with public commit 95f5d6f. No later milestone has been agreed.
 
 ## 4.0.1 · Foundations
 
