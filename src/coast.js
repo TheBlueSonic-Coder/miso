@@ -1,5 +1,6 @@
 import {scene,town,mesh,orb,rock,cyl,group,box,plane,line,painted,T,PI,cos,sin,R,rng,pick,wall,zones,shade,spot,TAU,v} from './engine.js';
 import {makeSky,beacon,halo} from './summer.js';
+import {cobbledSquare} from './mould.js';
 export function paving(){
  const map=painted(1536,(g,n)=>{
   g.fillStyle='#c49d78';g.fillRect(0,0,n,n);
@@ -24,7 +25,8 @@ export function paving(){
   for(let i=0;i<3900;i++){g.fillStyle=pick(['#d8ab7d10','#fffdec14']);g.beginPath();g.ellipse(rng()*n,rng()*n,R(4,30),R(3,15),rng()*PI,0,TAU);g.fill()}
  });
  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(8,7);
- const p=plane(town,new T.MeshLambertMaterial({map}),0,0,12,68,56);p.rotation.x=-PI/2;
+ const p=plane(town,new T.MeshLambertMaterial({map}),0,-.037,12,68,56);p.rotation.x=-PI/2;
+ cobbledSquare();
  box(town,0xbd9272,0,-1.05,12,67.98,2,55.98);
  for(let [x,z,w,d] of [[0,-15.78,68,.45],[0,39.78,68,.45],[-33.78,12,.45,55.25],[33.78,12,.45,55.25]]){
   const n=Math.round((w+d)/1.1);
@@ -81,9 +83,9 @@ function makeIsland(x,z,w,height,d,light=false){
 export function scenery(){
  makeSky();
  for(let i=0;i<24;i++){
-  let a=TAU*i/24,dx=sin(a)*124,dz=cos(a)*124,y=R(14,38);
+  let a=TAU*i/24,dx=sin(a)*90,dz=cos(a)*90,y=R(10,27);
   for(let j=0;j<8;j++){
-   const m=orb(town,0xfffdf2,dx+cos(a)*(j-4)*3.3,y+R(.2,3),dz-sin(a)*(j-4)*3.3,R(5,10),R(1.7,6),6,10);m.castShadow=false
+   const m=orb(town,0xfffdf2,dx+cos(a)*(j-4)*3.3,y+R(.2,3),dz-sin(a)*(j-4)*3.3,R(3,6.2),R(1.2,4),4,14);m.castShadow=false
   }
  }
  makeIsland(-47,-77,28,17,19);makeIsland(33,-75,19,11,16,true);makeIsland(88,-37,32,16,27);makeIsland(-80,23,23,14,13);makeIsland(-46,84,32,21,22);

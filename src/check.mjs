@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
-const src=await build({absWorkingDir:process.cwd(),stdin:{contents:"export * from './world.js';export * from './engine.js';export * from './roofs.js';export * from './friends.js';export * from './summer.js';export * from './neighbours.js';export * from './residents.js';export * from './cats.js';export * from './looks.js';export * from './saves.js';export * from './studio.js';export * from './cafe.js';export * from './curiosity.js';export * from './streets.js';export * from './routines.js';export * from './piazza.js';export * from './wildlife.js';",resolveDir:process.cwd()},write:false,bundle:true,platform:'node',format:'cjs',plugins:[{
+const src=await build({absWorkingDir:process.cwd(),stdin:{contents:"export * from './clay.js';export * from './world.js';export * from './engine.js';export * from './roofs.js';export * from './friends.js';export * from './summer.js';export * from './neighbours.js';export * from './residents.js';export * from './cats.js';export * from './looks.js';export * from './saves.js';export * from './studio.js';export * from './cafe.js';export * from './curiosity.js';export * from './streets.js';export * from './routines.js';export * from './piazza.js';export * from './wildlife.js';",resolveDir:process.cwd()},write:false,bundle:true,platform:'node',format:'cjs',plugins:[{
  name:'test',setup(b){b.onLoad({filter:/engine\.js$/},args=>({contents:fs.readFileSync(args.path,'utf8')
  .replace(/export const renderer=.*;/,'export const renderer={shadowMap:{},capabilities:{maxTextureSize:1024,getMaxAnisotropy:()=>2}};')
  .replace(/const el=document\.createElement.*?;\s*const tex=new T.CanvasTexture\(el\);/s,'const tex=new T.Texture();')}))}
@@ -189,12 +189,28 @@ for(let i=0;i<presets.length;i++){
   for(let j=0;j<21;j++){pet.trickTime=j*.05;sample(i*5+j*.05)}
  }
 }
+// Returning to a preset must never accumulate raised stripes or new grain.
+pet.style(defaults);
+const beforePress=[pet.back,pet.face].map(g=>g.attributes.position.array.slice());
+pet.style(lookOf({pattern:2}));pet.style(defaults);
+for(const [i,g] of [pet.back,pet.face].entries()){
+ assert.deepEqual(g.attributes.position.array,beforePress[i]);
+ assert.ok(g.attributes.normal.array.every(Number.isFinite));
+ assert.ok(g.attributes.position.array.some((x,j)=>x-g.userData.baseShape.array[j]>.02))
+}
+const grain=mod.exports.clayField();
+assert.deepEqual(grain,mod.exports.clayField());
+assert.ok(new Set(grain).size>50);
 const original=JSON.parse(serialize(town));delete original.look;
 const book=openBook(k=>k==='porto-miao-neighbours-3'?JSON.stringify(original):null);
 assert.equal(book.legacy,true);assert.equal(book.slots[0].look.trim,1);assert.equal(book.slots[0].bond,4);
 const second=restore({look:{name:'Fico',tail:2,ear:2,build:0,eye:4,other:5,trim:7},fish:[2,3],hour:15});
 book.slots[1]=JSON.parse(serialize(second));book.active=1;
 const again=openBook(k=>k===storageKey?JSON.stringify(book):null);
+assert.notEqual(storageKey,'porto-miao-nine-lives-4');
+assert.deepEqual(openBook(k=>k==='porto-miao-nine-lives-4'?JSON.stringify(book):null),again);
+assert.equal(openBook(k=>JSON.stringify(k===storageKey?{...book,active:0}:book)).active,0);
+console.log('Clay relief, stable grain, preset recovery, and separate edition 4 storage passed.');
 assert.equal(again.active,1);assert.equal(again.slots[2],null);
 assert.equal(again.slots[0].home,1);assert.deepEqual(again.slots[1],book.slots[1]);
 for(const slot of again.slots.slice(0,2))assert.deepEqual(readBackup(backup(slot)),slot);

@@ -22,6 +22,7 @@ function scratchPost(x,z,accent){
  orb(p,0xffb736,0,1.793,0,.175,.175,.175,18);
  for(let i=0;i<3;i++)ring(p,cream,0,1.793,0,.175,.012,16).rotation.x=i*.76
 }
+import {slab} from './mould.js';
 function fountain(x,z){
  const p=group(town,x,0,z);shade(p,0,0,7.12);wall(x,z,3.86,3.86,.808);wall(x,z,1.2,1.2,2.21);
  spot(x,z,3.25,'Splash in the fountain','water');
@@ -31,8 +32,8 @@ function fountain(x,z){
  cyl(p,blue,0,.495,0,2.132,2.132,.135,36);
  for(let j=0;j<38;j++){
   const a=TAU*j/38;
-  box(p,cream,2.062*sin(a),.697,2.062*cos(a),.361,.208,.43,.069).rotation.y=a;
-  box(p,0x73e6d5,2.135*sin(a),.49,2.135*cos(a),.078,.078,.03).rotation.set(0,a,PI/4,'YXZ')
+  slab(p,cream,2.062*sin(a),.697,2.062*cos(a),.361,.208,.43,.069).rotation.y=a;
+  slab(p,j%2?0xfab448:0x73e6d5,2.142*sin(a),.49,2.142*cos(a),.106,.106,.058,.026).rotation.set(0,a,PI/4,'YXZ')
  }
  cyl(p,0x36d6e5,0,.62,0,1.91,1.942,.082,48);
  cyl(p,stone,0,1.12,0,.244,.598,1.14,24);
@@ -40,17 +41,17 @@ function fountain(x,z){
  ring(p,cream,0,1.92,0,1.018,.109);ring(p,blue,0,1.788,0,.886,.05);
  cyl(p,0x35cae4,0,1.917,0,1,1,.06,28);cyl(p,stone,0,2.193,0,.213,.38,.443);
  orb(p,cream,0,2.47,0,.247);
- const stream=new T.MeshBasicMaterial({color:0x86edfc,transparent:true,opacity:.78});
+ const stream=0x6ceaf3;
  for(let j=0;j<12;j++){
   let a=j*PI/6;
   for(let i=0;i<8;i++){
    const pt=u=>[sin(a)*(.963+.524*u),1.961+.433*u-1.708*u*u,cos(a)*(.963+.524*u)];
-   line(p,stream,pt(i/8),pt((i+1)/8),.042,.048,6).castShadow=false
+   line(p,stream,pt(i/8),pt((i+1)/8),.057,.063,10).castShadow=false
   }
   for(let i=0;i<2;i++)waterDrops.push([orb(scene,0xb9fbff,0,0,0,.051,.092,.051,6),x,z,a,i]);
   if(j%2===0)for(let i=0;i<8;i++){
    let pt=u=>[sin(a)*u*.598,2.627+2.764*u-3.407*u*u,cos(a)*u*.598];
-   line(p,stream,pt(i/8),pt((i+1)/8),.046,.042,6).castShadow=false
+   line(p,stream,pt(i/8),pt((i+1)/8),.062,.058,10).castShadow=false
   }
  }
 }

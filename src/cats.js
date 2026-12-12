@@ -1,4 +1,5 @@
 import {T,scene,camera,group,orb,cyl,mesh,ring,shade,geo,PI,TAU,cos,sin,v,clamp,lerp,floorAt,support} from './engine.js';
+import {clayMat} from './clay.js';
 export const coats=[
  [0xff9337,0xc85324,0xfff1d1,0xffb278,0xe93838],
  [0x475678,0x273653,0xfff8e6,0x738195,0x32baaa],
@@ -9,36 +10,40 @@ export const coats=[
 ];
 import {defaults,palette,eyes} from './looks.js';
 const ink=0x271e32,vanilla=0xfff5db,pink=0xffa39c;
+const glaze=()=>new T.MeshPhongMaterial({shininess:89,specular:0x635955});
 const others=[null,{fur:5,mark:6,eye:1,other:1},{pattern:4,fur:7,eye:3,other:3,fluff:1,tail:1},{pattern:0,fur:4,mark:5,eye:0,other:0,ear:1},{pattern:1,fur:6,eye:1,other:1,ear:2,tail:1},{pattern:3,fur:0,mark:8,eye:2,other:4}];
 const all=[],anim=[];
 const sat=n=>clamp(n,0,1),smooth=(a,b,u)=>{let t=sat((u-a)/(b-a));return t*t*(3-2*t)};
 const turn=(a,b,w)=>a+Math.atan2(sin(b-a),cos(b-a))*w;
 function mantle(p,x,y,z,rx,ry,rz,detail){
  const g=new T.SphereGeometry(1,detail,Math.round(detail*.68));
+ // Keep the original sphere so editing a coat never builds up displacement.
+ g.userData.baseShape=g.attributes.position.clone();
  g.setAttribute('color',new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3));
- const m=mesh(p,g,new T.MeshLambertMaterial({vertexColors:true}),x,y,z,rx,ry,rz);
+ const m=mesh(p,g,clayMat({vertexColors:true}),x,y,z,rx,ry,rz);
  m.frustumCulled=false;return g
 }
 // Paint continuous markings in local surface coordinates, including the back of the head.
 function paint(g,head,a){
  const {fur,mark,bib,cream}=palette(a),base=new T.Color(fur),stripe=new T.Color(mark),chest=new T.Color(bib),white=new T.Color(cream);
- const p=g.attributes.position,col=g.attributes.color,tmp=new T.Color();
+ const p=g.userData.baseShape,col=g.attributes.color,tmp=new T.Color();
+ let relief=0;
  const mix=(c,n)=>tmp.lerp(c,sat(n));
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),z=p.getZ(i),ax=Math.abs(x);
   const wave=.06*sin(9*x+4*y+z*3)+.043*cos(z*13-5*x);
-  tmp.copy(base);
+  tmp.copy(base);relief=0;
   if(a.pattern===0){
    if(head){
-    const h=z<0?.43:.04,front=y+(.02-ax*.14),len=smooth(h-.05,h+.15,front);
+    const h=z<0?.51:.04,front=y+(.02-ax*.14),len=smooth(h-.11,h+.15,front);
     const arc=ax-.094*(1-y);
-    const band=Math.min(ax*.88,Math.abs(arc-.239),Math.abs(arc-.48));
-    const crown=smooth(.092*len+.009,.092*len-.024,band)*len;
+    const band=Math.min(ax*.88,Math.abs(arc-.276),Math.abs(arc-.544));
+    const crown=smooth(.116*len+.011,.067*len-.025,band)*len;
     const cheek=smooth(.53,.87,ax)*smooth(.07,.029,Math.min(Math.abs(y-.148*z+.009),Math.abs(y-.123*z-.226)));
-    mix(stripe,Math.max(cheek,crown))
+    relief=Math.max(cheek,crown);mix(stripe,relief)
    }else{
     const phase=3.65*PI*(z+.026*cos(x*5)+.045*y);
-    mix(stripe,smooth(.5,.684,cos(phase))*smooth(-.32,.17,y+.128*sin(9*z)));
+    relief=smooth(.33,.81,cos(phase))*smooth(-.32,.17,y+.128*sin(9*z));mix(stripe,relief)
    }
   }
   if(a.pattern===3){
@@ -65,16 +70,29 @@ function paint(g,head,a){
     Math.max(-y-.39,.55-ax-.52*y-1.4*(z+1));
    mix(chest,smooth(.0,.041,blaze))
   }
-  tmp.multiplyScalar(.9+.11*(y*.5+.5));
+  const imprint=.009*sin(x*8+y*4+z)*cos(y*9-z*4)+.005*cos(10*z+7*x);
+  const lift=1+imprint+(head?.045:.034)*relief;
+  g.attributes.position.setXYZ(i,x*lift,y*lift,z*lift);
+  tmp.multiplyScalar(.88+.12*(y*.5+.5)-.18*relief*(1-relief));
   col.setXYZ(i,tmp.r,tmp.g,tmp.b)
  }
- col.needsUpdate=true
+ col.needsUpdate=g.attributes.position.needsUpdate=true;
+ g.computeVertexNormals();
+ // The duplicated vertices at the sphere seam must share normals.
+ const count=g.parameters.widthSegments,normals=g.attributes.normal;
+ for(let i=0;i<p.count;i+=count+1){
+  const n=v().fromBufferAttribute(normals,i).add(v().fromBufferAttribute(normals,i+count)).normalize();
+  for(const j of [i,i+count])normals.setXYZ(j,n.x,n.y,n.z)
+ }
+ for(let i=0;i<=count;i++){
+  normals.setXYZ(i,0,1,0);normals.setXYZ(p.count-i-1,0,-1,0)
+ }
 }
 function earShape(s){
  const pts=[],faces=[];
  for(let i=0;i<=10;i++){
-  const t=i/10,f=Math.pow(1-.984*t,.74);
-  for(let j=0;j<18;j++){const a=j*TAU/18;pts.push(.219*f*cos(a)+s*.078*t,.469*t,.151*f*sin(a)+.036*t)}
+  const t=i/10,f=Math.pow(1-.974*t,.62);
+  for(let j=0;j<18;j++){const a=j*TAU/18;pts.push(.221*f*cos(a)+s*.078*t,.435*t,.168*f*sin(a)+.036*t)}
   if(i)for(let j=0;j<18;j++){let a=(i-1)*18+j,b=(i-1)*18+(j+1)%18;faces.push(a,a+18,b,b,a+18,b+18)}
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setIndex(faces);g.computeVertexNormals();return g
@@ -91,7 +109,7 @@ function tailMesh(p){
  });
  const [pos,nor,col]=attrs;
  g.setIndex(idx);
- const tail=mesh(p,g,new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}),0,0,0);
+ const tail=mesh(p,g,clayMat({side:T.DoubleSide,vertexColors:true}),0,0,0);
  tail.frustumCulled=false;let typ=0;
  function colour(a){
   const {fur,mark,cream}=palette(a);
@@ -112,7 +130,7 @@ function tailMesh(p){
    point(u*l,center);point((u+.003)*l,next);
    tangent.subVectors(next,center).normalize();
    e2.crossVectors(tangent,e1).normalize();e1.crossVectors(e2,tangent).normalize();
-   const r=typ===1?.131+.066*sin(PI*u):.117-.012*u;
+   const r=(typ===1?.138+.066*sin(PI*u):.123-.012*u)*(1+.027*cos(i*PI/2));
    for(let j=0;j<m;j++){
     const a=TAU*j/m;
     radial.copy(e1).multiplyScalar(cos(a)*cos(k)).addScaledVector(e2,sin(a)*cos(k)).addScaledVector(tangent,sin(k));
@@ -141,10 +159,10 @@ export class Cat{
   const p=this.torso;
   this.materials={};
   for(const role of ['fur','bib','mark','feet','eye','other','trim','left','right','muzzle','patch','line','whisker','footDot']){
-   this.materials[role]=new T.MeshLambertMaterial()
+   this.materials[role]=clayMat()
   }
   const c=this.materials;
-  this.back=mantle(p,0,0,0,.406,.405,.799,id?54:102);
+  this.back=mantle(p,0,0,0,.432,.415,.789,id?62:102);
   this.fuzz=group(p);
   for(const s of [-1,1])for(let j=0;j<4;j++){
    const u=orb(this.fuzz,j===0?c.bib:c.fur,s*(.276+.023*j),.042-j*.044,-.49+.26*j,.141,.246,.265,10);
@@ -158,23 +176,23 @@ export class Cat{
    const lower=orb(p,c.fur,0,0,0,.114,.242,.12);
    const heel=orb(p,c.fur,0,0,0,.123,.135,.124);
    const paw=group(p);
-   orb(paw,c.feet,0,0,-.029,.155,.116,.181,16);
+   orb(paw,c.feet,0,0,-.029,.163,.122,.193,16);
    orb(paw,c.feet,0,.06,.019,.119,.148,.119);
    orb(paw,0xda8389,0,-.106,-.019,.07,.013,.062,9);
    for(let i=-1;i<=1;i++){
-    orb(paw,c.feet,i*.076,-.014,-.137+.023*Math.abs(i),.071,.092,.083,10);
+    orb(paw,c.feet,i*.093,-.015,-.143+.021*Math.abs(i),.072,.102,.093,12);
     orb(paw,0xf5a9a0,i*.066,-.092,-.145+.018*Math.abs(i),.029,.012,.032,8)
    }
    this.legs.push({upper,lower,heel,paw,a,b})
   }
   this.head=group(p,0,.434,-.572);
   const h=this.head;
-  this.face=mantle(h,0,0,0,.569,.497,.505,id?66:124);
+  this.face=mantle(h,0,0,0,.581,.514,.511,id?80:128);
   this.ears=[];this.eyes=[];this.earTufts=[];this.cheeks=group(h);
   for(let s of [-1,1]){
    const ear=group(h,s*.314,.234,.014);this.ears.push(ear);
    const eg=geo('v4-ear'+s,()=>earShape(s)),outer=s<0?c.left:c.right;
-   mesh(ear,eg,outer,0,0,0);orb(ear,outer,s*.075,.451,.034,.027,.036,.029);
+   mesh(ear,eg,outer,0,0,0);orb(ear,outer,s*.075,.411,.034,.043,.046,.041);
    mesh(ear,eg,pink,0,.024,-.061,.72,.733,.828);
    const tip=group(ear,s*.072,.41,0);this.earTufts.push(tip);
    for(let i=0;i<3;i++)orb(tip,outer,s*i*.027,.056,.022,.017,.119-i*.017,.024,8).rotation.z=-s*(.11+.26*i);
@@ -182,30 +200,35 @@ export class Cat{
     orb(this.cheeks,c.patch,s*(.467-i*.022),-.055-i*.09,-.054,.186,.13,.227,12).rotation.z=s*(.23+.314*i)
    }
    // Rounded irises, shaded rims, separate pupils and two catchlights.
-   const eye=group(h,.232*s,.018,-.464,-s*.425),pupil=group(eye);
+   const eye=group(h,.236*s,.026,-.463,-s*.41),pupil=group(eye);
    this.eyes.push({eye,pupil});
-   orb(eye,ink,0,0,0,.114,.143,.047,23);
-   orb(eye,s===1?c.eye:c.other,0,-.006,-.006,.101,.121,.053,25);
-   orb(pupil,ink,0,.006,-.039,.068,.099,.032,23);
-   orb(pupil,0xffffff,.031,.056,-.068,.031,.034,.012,13);
-   orb(pupil,0xfffeef,-.031,-.03,-.07,.013,.014,.007,9);
-   orb(h,c.muzzle,s*.099,-.128,-.438,.17,.134,.109,20);
+   orb(eye,ink,0,0,0,.124,.153,.049,18);
+   orb(eye,s===1?c.eye:c.other,0,-.009,-.013,.115,.14,.05,18);
+   orb(pupil,0x211722,0,.009,-.045,.077,.103,.033,18);
+   orb(pupil,0xffffff,.031,.061,-.073,.029,.034,.015,10);
+   orb(pupil,0xfffeef,-.029,-.038,-.076,.016,.017,.01,8);
+   eye.traverse(part=>{
+    if(!part.isMesh)return;
+    const tint=part.material.color;
+    part.material=glaze();part.material.color=tint;
+   });
+   orb(h,c.muzzle,s*.102,-.134,-.45,.177,.143,.111,20);
    orb(h,0xf49287,s*.346,-.099,-.375,.054,.023,.013).rotation.y=-s*.748;
    for(let j=0;j<3;j++){
-    const q=orb(h,c.whisker,s*(.481-j*.028),-.122-j*.049,-.425,.226-.015*j,.006,.006,9);
+    const q=orb(h,c.whisker,s*(.484-j*.028),-.122-j*.049,-.441,.245-.015*j,.009,.009,9);
     q.rotation.y=-s*.36;q.rotation.z=s*(.146-j*.17);
-    orb(h,c.footDot,s*(.149+.049*(j%2)),-.132-j*.028,-.539+.018*(j%2),.011)
+    orb(h,c.footDot,s*(.154+.049*(j%2)),-.119-j*.035,-.556+.013*(j%2),.012)
    }
-   const mouth=orb(h,c.line,s*.049,-.16,-.548,.056,.011,.009);
+   const mouth=orb(h,c.line,s*.049,-.165,-.563,.056,.01,.009);
    mouth.rotation.z=.22*s
   }
-  this.jaw=group(h,0,-.178,-.534);
+  this.jaw=group(h,0,-.182,-.551);
   orb(this.jaw,0x542639,0,0,0,.061,.049,.023);
   orb(this.jaw,0xfc8991,0,-.017,-.018,.041,.028,.02);
-  orb(h,0xcb5b63,0,-.096,-.551,.065,.043,.034);
-  orb(h,0xffaaa1,.01,-.081,-.577,.032,.012,.009);
+  orb(h,0xd65260,0,-.099,-.571,.066,.049,.04);
+  orb(h,0xffb3a2,.01,-.08,-.603,.027,.011,.008);
   const neck=group(p,0,.209,-.338);this.neck=neck;
-  this.collar=ring(neck,c.trim,0,0,0,.416,.064,38);
+  this.collar=ring(neck,c.trim,0,0,0,.423,.078,38);
   this.collar.rotation.x=PI/2-.36;
   const knot=group(neck,.301,.021,.298,-.55);
   this.knot=knot;
@@ -244,7 +267,7 @@ export class Cat{
   paint(this.face,true,a);paint(this.back,false,a);this.tail.colour(a);
   this.bodySize=this.size*[.803,1,1.102][a.build];
   this.root.scale.setScalar(this.bodySize);
-  this.head.scale.setScalar([1.12,1,.967][a.build]);
+  this.head.scale.setScalar([1.155,1.067,1.017][a.build]);
   this.ears.forEach(e=>e.scale.set(a.ear===1?1.09:1,a.ear===1?.64:a.ear===2?1.07:1,1));
   this.earTufts.forEach(e=>e.visible=a.ear===2);
   this.fuzz.visible=this.cheeks.visible=!!a.fluff;
@@ -406,13 +429,13 @@ export function prepareCats(){
   a.root.traverse(m=>{
    if(!m.isMesh)return;
    m.userData.cat=a;
-   const key=m.geometry.id;
+   const key=m.geometry.id+(m.material.isMeshPhongMaterial?':glaze':'');
    if(!list.has(key))list.set(key,[]);list.get(key).push(m)
   })
  }
  for(const arr of list.values()){
   const g=arr[0].geometry;
-  const obj=new T.InstancedMesh(g,new T.MeshLambertMaterial({side:arr[0].material.side,vertexColors:!!g.attributes.color}),arr.length);
+  const obj=new T.InstancedMesh(g,arr[0].material.isMeshPhongMaterial?glaze():clayMat({side:arr[0].material.side,vertexColors:!!g.attributes.color}),arr.length);
   obj.instanceMatrix.setUsage(T.DynamicDrawUsage);obj.frustumCulled=false;obj.receiveShadow=true;
   arr.forEach((m,i)=>obj.setColorAt(i,m.material.color));scene.add(obj);anim.push([obj,arr])
  }

@@ -1,4 +1,5 @@
 import {T,scene,town,group,orb,box,ring,cyl,rock,line,plane,painted,wall,shade,PI,TAU,sin,cos,lerp,clamp,v,camera} from './engine.js';
+import {clayMat} from './clay.js';
 import {sill,cafeBowl,bowlFull} from './neighbours.js';
 import {lantern,halo} from './summer.js';
 
@@ -220,7 +221,7 @@ export function buildResidents(people,customers=[]){
    baskets.get(m.geometry).push(m)
   })
  }
- const shared=new T.MeshLambertMaterial();
+ const shared=clayMat();
  for(const [geo,list] of baskets){
   const m=new T.InstancedMesh(geo,shared,list.length);m.receiveShadow=true;m.frustumCulled=false;
   m.instanceMatrix.setUsage(T.DynamicDrawUsage);

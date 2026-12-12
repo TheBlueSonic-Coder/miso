@@ -1,4 +1,6 @@
 import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clamp,lerp,v,spots,blocks,inside,move,floorAt,spot,painted,visibility} from './engine.js';
+import {drawClay} from './finish.js';
+import {skin,clayDetail} from './clay.js';
 import {buildTown,worldTick,catData,fishData} from './world.js';
 import {boxExit,piazzaBox,scents,interest} from './curiosity.js';
 import {Cat,prepareCats,drawCats,setCatStage} from './cats.js';
@@ -29,6 +31,7 @@ function save(){
  try{localStorage.setItem(storageKey,JSON.stringify(book));S.save=true}catch{S.save=false}
 }
 S.saveNow=save;
+skin();
 S.people=createPeople();S.customers=createCustomers();buildTown(S.people,S.customers);
 const flock=wildlife();
 let flutterDelay=0;
@@ -521,7 +524,7 @@ S.action=key=>{
   cat.yaw=face(cat,friend);friend.yaw=face(friend,cat);
   friend.talk=2.43;friend.happy=1.6;
   burst(friend.x,friend.y+1.34,friend.z,'heart')
- }else if(key!=='scratch'&&!S.portrait)cat.yaw=S.yaw+PI-.45;
+ }else if(key!=='scratch'&&!S.portrait)cat.yaw=S.yaw+PI-(key==='sit'?.09:.45);
  if(['knead','wash','blink','scratch'].includes(key))playSound('purr');
  if(key==='wave'){cat.call=.55;playSound('meow');if(friend===S.companion)together()}
 };
@@ -841,7 +844,7 @@ function hud(dt,t){
   lastLabel=label;$('#ask').innerHTML=(matchMedia('(pointer:coarse)').matches?'':'<kbd>E</kbd> ')+label
  }
  $('#ask').hidden=!label||nap>0;
- $('#trailTip').hidden=!!S.companion||speech>0||high||!!near||S.bond===4||t>24||dist({x:0,z:9})>2.14;
+ $('#trailTip').hidden=!!cat.trick||!!S.companion||speech>0||high||!!near||S.bond===4||t>24||dist({x:0,z:9})>2.14;
  if(!$('#trailTip').hidden)$('#tipText').textContent=S.bond?'Visit the café':S.people[0].active?'Meet Sofia at the café':'See who’s awake';
  $('#ask').classList.toggle('route',!!near?.kind);
 }
@@ -885,8 +888,10 @@ function animate(dt,t){
  }
  hud(dt,t)
 }
-let autoPixels=2640000;
+let autoPixels=2270000,lightweight=false;
+const graphics=()=>S.quality==='Auto'&&lightweight?'Eco':S.quality;
 function resize(){
+ clayDetail(graphics());
  camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?65:53;camera.updateProjectionMatrix();
  const budget=S.quality==='Auto'?autoPixels:S.quality==='High'?3800000:601000;
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(budget/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight,false)
@@ -909,15 +914,16 @@ function frame(now){
  else if(!S.paused){
   // Resizing clears the drawing buffer. Apply the pixel budget before the
   // camera update and draw, including the first frame after rotating a phone.
-  if(++frames>5&&document.visibilityState==='visible'&&delta>1&&delta<350&&S.quality==='Auto'){
+  if(++frames>5&&document.visibilityState==='visible'&&delta>1&&delta<4000&&S.quality==='Auto'&&!lightweight){
    samples.push(delta);
    if(samples.length>=16){
     const median=samples.sort((a,b)=>a-b)[8];samples=[];
-    if(median>39&&autoPixels>1060000){autoPixels=autoPixels>1550000?1490000:1050000;resize()}
+    if(median>65){lightweight=true;autoPixels=800000;resize()}
+    else if(median>39&&autoPixels>1060000){autoPixels=autoPixels>1550000?1490000:1050000;resize()}
    }
   }
   S.time+=dt;animate(dt,S.time);
-  renderer.render(stage,camera);
+  drawClay(renderer,stage,camera,graphics());
  }
  requestAnimationFrame(frame)
 }

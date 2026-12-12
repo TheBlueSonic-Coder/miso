@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {clay,clayMat} from './clay.js';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 export {T};
 export const {sin,cos,PI}=Math,TAU=2*PI, clamp=(x,min,max)=>Math.max(min,Math.min(max,x)),lerp=(a,b,t)=>a+(b-a)*t;
@@ -27,7 +28,7 @@ export function overheadGroup(p){
 export const town=group(scene), mats=new Map(),geos=new Map();
 export function mat(c){
  if(c?.isMaterial)return c;
- if(!mats.has(c))mats.set(c,new T.MeshLambertMaterial({color:c}));
+ if(!mats.has(c))mats.set(c,clayMat({color:c}));
  return mats.get(c)
 }
 export const geo=(k,f)=>{if(!geos.has(k))geos.set(k,f());return geos.get(k)};
@@ -59,7 +60,7 @@ export function plane(p,material,x,y,z,w,h){
  let m=mesh(p,geo('p',()=>new T.PlaneGeometry()),material,x,y,z,w,h,1);m.castShadow=false;return m
 }
 export const soft=new T.MeshBasicMaterial({map:painted(128,(g,n)=>{
- let gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'#442b33ad');gr.addColorStop(.45,'#4c344055');gr.addColorStop(1,'#51392f00');g.fillStyle=gr;g.fillRect(0,0,n,n);
+ let gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'#4a2326ec');gr.addColorStop(.45,'#582e3590');gr.addColorStop(1,'#51392f00');g.fillStyle=gr;g.fillRect(0,0,n,n);
 }),transparent:true,depthWrite:false,opacity:.68});
 export function shade(p,x,z,w,d=w,y=.015){
  const a=plane(p,soft,x,y,z,w,d);a.rotation.x=-PI/2;a.receiveShadow=false;return a
@@ -80,9 +81,11 @@ export function batch(root,destination=scene){
   if(!batches.has(key))batches.set(key,{list:[],plain});
   batches.get(key).list.push(m);
  });
- const lit=new T.MeshLambertMaterial();
+ const lit=clayMat();
  for(const {list,plain} of batches.values()){
-  const first=list[0],a=new T.InstancedMesh(first.geometry,plain?lit:first.material,list.length);
+  const first=list[0];
+  if(!plain&&first.material.isMeshLambertMaterial&&!first.material.transparent)clay(first.material);
+  const a=new T.InstancedMesh(first.geometry,plain?lit:first.material,list.length);
   a.castShadow=first.castShadow;a.receiveShadow=first.receiveShadow;
   list.forEach((m,i)=>{a.setMatrixAt(i,m.matrixWorld);if(plain)a.setColorAt(i,m.material.color)});
   destination.add(a);

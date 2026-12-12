@@ -5,7 +5,7 @@ export const pigments=[
  ['Midnight',0x37344a,0x191725],['Cocoa',0x895640,0x49302d],['Seal',0x503944,0x2c1e2a],
  ['Cinnamon',0xc16646,0x692f20],['Lilac',0xb195bc,0x5d4b87],['Rose',0xffafab,0xbb5e6c]
 ];
-export const eyes=[['Jade',0x64b98a],['Honey',0xf6ac32],['Lagoon',0x3ed9d9],['Sky',0x65abf5],['Hazel',0x9bbc43],['Iris',0xaf81ed],['Chestnut',0xaa6245],['Copper',0xe77834]];
+export const eyes=[['Jade',0x39b7a2],['Honey',0xf6ac32],['Lagoon',0x3ed9d9],['Sky',0x65abf5],['Hazel',0x9bbc43],['Iris',0xaf81ed],['Chestnut',0xaa6245],['Copper',0xe77834]];
 export const patterns=['Tabby','Solid','Tuxedo','Calico','Points','Spotted','Tortie'];
 export const builds=['Kitten','Classic','Big cat'],ears=['Upright','Rounded','Tufted'],tails=['Long','Plume','Bobtail'],ruff=['Sleek','Fluffy'];
 export const wear=['Scarf','Bow tie','Bell collar','Daisy','None'];

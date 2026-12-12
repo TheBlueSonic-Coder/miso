@@ -10,9 +10,10 @@ for(const line of lines){
  assert.match(hash,/^[0-9a-f]{64}$/);
  assert.equal(sha(name),hash,name);
 }
-const page=read('outputs/index.html').toString();
-assert.equal(sha('outputs/index.html'),sha('outputs/Porto Miao.html'));
-assert.doesNotMatch(page,/GAME_BUNDLE|NUNITO_DATA|FREDOKA_DATA|<script[^>]+src=/);
+const page=read('outputs/clay/index.html').toString();
+assert.equal(sha('outputs/clay/index.html'),sha('outputs/clay/Porto Miao.html'));
+assert.doesNotMatch(page,/CLAY_SKIN|GAME_BUNDLE|NUNITO_DATA|FREDOKA_DATA|<script[^>]+src=/);
 assert.match(page,/data:font\/woff2;base64/);
-if(process.argv.includes('--nine-lives'))assert.equal(sha('outputs/index.html'),sha('releases/v4.0-nine-lives/Porto Miao.html'));
+assert.match(page,/Clay Edition · C5/);
+assert.match(page,/porto-miao-clay-c5/);
 console.log(lines.length+' release files and both standalone builds verified.');

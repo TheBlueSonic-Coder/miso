@@ -1,19 +1,24 @@
 # Developing Porto Miao
 
-## 4.4 · Life in the Piazza playtest
+## Clay Edition C5 · Local experiment
 
-Develop on **feature/life-in-the-piazza**. Local main holds the approved game and source at **v4.3.0**. The published version is 4.3. Rebuild before testing. The commands below assume the locked dependencies are installed in src and tests.
+Use **experiment/clay-piazza**. The base is **feature/life-in-the-piazza** at 98b6c23. Local main holds v4.3.0. The build and preview on this branch use outputs/clay/. To compare, open the normal 4.4 build in outputs/ or check out the base branch with a clean tree and rebuild there. Do not replace either normal file with the experiment.
+
+Rebuild before testing. The commands below assume the locked dependencies are installed in src and tests.
 
 ~~~powershell
 npm.cmd test --prefix src
 npm.cmd run build --prefix src
 node tests/verify.mjs
+node tests/cafe.mjs --clay
 node tests/cafe.mjs --piazza
 node tests/cafe.mjs --routines
 node tests/cafe.mjs --curious
 node tests/cafe.mjs
 node tests/offline.mjs
 ~~~
+
+The clay run visits the creator, the initial square, a sunset wave and seated pose, each quality setting and portrait orientation. It checks for graphics errors and writes to the regular save key. The offline test also seeds an isolated disposable browser with standard progress and compares its original bytes after saving in Clay Edition. The simulation checks deterministic surface generation, repeated coat editing without accumulating displacement, and which book wins when both are present.
 
 The piazza run checks the afternoon visitors, the indoor reply to a meow, closing time, morning duties and the phone layout. Use the optional PORTO_SHOTS environment variable to save screenshots. Inspect pigeon flights, the terrace, Celia, the evening lights and the journal. The simulation runs a day at 20 steps per second, covering all 25 duties and 12 visits, terrace clearance, reachable chairs, greetings in both scenes, seven birds, takeoff, landing, prowling and unchanged saves.
 
@@ -23,6 +28,27 @@ The simulation walks all 30 scheduled legs against the built town, checks overni
 
 The simulation suite checks all five companions at four movement speeds and at rest, the nuzzle threshold, turn clearance, both boxes, attention priority and spoon bounces at three time steps. The nominal following distance is measured along the trail. Sideways movement on open ground increases the straight-line distance, and corners and obstacles can reduce it. Check the window seat and rooftop rugs separately because their closer shared nap positions are intentional.
 
+## Rendering and performance
+
+The build embeds clay.css and the renderer generates a seamless 512 × 512 RGBA texture once. Both the model shader and the interface use this field. New geometry has its own seed, independent of the town's random sequence. Keep wall and interaction positions in the existing world modules.
+
+High and the initial Auto path use a colour and depth target. The final pass reconstructs positions for short contact shadows. Eco releases the target, draws directly, and samples a single projection of the clay field. Auto first limits resolution under load. A sustained median above 65 ms over 16 sampled game frames selects the lighter path for this session. High overrides that decision. A slow software renderer can therefore sample both paths during the 28-frame Auto check. Benchmark a fixed quality setting separately for a like-for-like GPU comparison.
+
+## C5 measurements and verification
+
+Both standalone copies are 1,022,179 bytes. SHA-256 is `bde4383c8a54bc49ff13393634f77e52027ce7e5cd29331f3a5e3d1aa7d68d2d`. The game gained 15,868 bytes (1.58%) over the regular 4.4 playtest. The original 4.4 files retained their hashes. The 15 archived release files passed checksum verification.
+
+| Chrome 159.0.8154.58, SwiftShader, 800 × 500, Auto | Frame median | Frame p95 | Median draws | Median triangles |
+| --- | ---: | ---: | ---: | ---: |
+| Regular 4.4, recorded baseline | 733.4 ms | 833.3 ms | 437 | 289,070 |
+| Clay C5, final local run | 1,650.1 ms | 1,783.4 ms | 521 | 388,082 |
+
+The software renderer took about 2.25 times as long per median frame. Simplifying the first clay meshes reduced the starting view from 486,400 triangles to 388,082. A repeat sample of the final build in staging gave 1,600 ms median and 2,216.8 ms p95. Recheck on hardware GPUs before deciding on a default. In particular, compare the close café view, looking down the flower wall and walking through the square in High and Eco on the same device.
+
+Simulation, all five controlled browser routes and the offline test passed. Tests covered creator poses, graphics changes, portrait resize, touch emulation, clock changes, cat greetings and departure, visiting customers, both box exits, spoon play, file export and import, and restoring both homes. A first launch seeded a disposable standard book. Saving a graphics change affected only the clay book. For that test the new document clears the temporary clay key between the prior page's final autosave and the first read.
+
+The local QA folder `work/qa-clay-c5/` includes captures and a separate offline `Compare.html` viewer with five matched scenes from 4.4 and C5. These local files are excluded from Git and the game build.
+
 ## 4.4 playtest measurements
 
 The 1,006,311-byte HTML passed the full simulation, all four browser routes and the offline creation, export, import and reload checks. Both output files have SHA-256 `72efa7bed591be2b17beec73e5d17193a250ea343889598506e57ce58e7288ad`. Chrome 159.0.8154.58 at 800 × 500 with Auto and SwiftShader recorded a 733.4 ms median frame, 833.3 ms p95, 437 median draws and 289,070 median triangles at spawn. Compared with 4.3 the file grew by 15,030 bytes, with two fewer draws and 8,510 more triangles in this view. Short software samples vary. Performance on physical phones and hardware GPUs remains unmeasured.
@@ -30,7 +56,7 @@ The 1,006,311-byte HTML passed the full simulation, all four browser routes and 
 ## Working tree
 
 - Edit src/ only for game code. The dependency lockfile and the regression suite (check.mjs) live alongside the modules.
-- The build replaces outputs/Porto Miao.html and outputs/index.html. Both are disposable builds. Keep the same path and browser profile for continuing a local story.
+- The clay build replaces outputs/clay/Porto Miao.html and outputs/clay/index.html. Both are disposable builds. Keep the same path and browser profile for continuing a local story.
 - releases/ contains immutable copies of the original HTML and source archives. The 4.0 project ZIP also contains the original documentation. SHA256SUMS uses paths relative to the repository root.
 - work/ and outputs/ are local and ignored by Git. The original work/ folder includes earlier development and QA copies. Leave those intact.
 - Keep exported player files outside the repository. Export each cat before changing file locations or testing migrations.
@@ -45,7 +71,7 @@ npm.cmd ci
 npm.cmd test
 npm.cmd run build
 Set-Location ..
-Get-FileHash 'outputs/Porto Miao.html', 'outputs/index.html'
+Get-FileHash 'outputs/clay/Porto Miao.html', 'outputs/clay/index.html'
 ```
 
 Use npm on macOS or Linux. The tests stub rendering. Open the built file offline and run the play checks in HANDOVER.md with a disposable browser profile. For an optional local server run npm.cmd run preview from src/.

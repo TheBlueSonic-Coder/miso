@@ -1,6 +1,22 @@
 # Porto Miao · Development handover
 
-**4.4 playtest** · Life in the Piazza · 4.3 on GitHub Pages and archived locally
+**Clay Edition C5** · Local experiment on `experiment/clay-piazza` based on the 4.4 playtest at `98b6c23`. Local main and the published release remain at 4.3.
+
+## Art experiment
+
+Open **outputs/clay/Porto Miao.html**. Use the clock to set sunset and choose Sit from the paw menu. Compare the same view in the standard 4.4 build. Look at Miso and Luna from close up, walk to the café, then try the terrace at night.
+
+| Step | Included |
+| --- | --- |
+| C1 | A repeatable height field for thumbprints and mottled clay, mapped in each object's own coordinates. |
+| C2 | Sculpted coat markings, rounded features, glazed eyes, toe pads and whiskers on the shared cat model, including the creator. |
+| C3 | Tumbled paving in Piazza del Sole, lemon crates, vines, blossoms, fountain details, thicker pennants and café awnings. |
+| C4 | Rose and gold sunsets, warmer windows and lamps, and a depth pass for contact shadows on High and when Auto has headroom. |
+| C5 | Tactile creator, HUD, menu surfaces, keys and touch buttons. |
+
+The whole town is playable. The detailed remodelling is concentrated in the piazza. The wider town shares the surface shaders and lighting, with many earlier models intact. Animation stays smooth. The experiment introduces no new story, save schema or release number.
+
+Review the final art direction, mobile frame times, input and graphics settings on real hardware before considering a merge or publication. Keep any work on stepped animation or a wider rebuild separate until agreed.
 
 Porto Miao is a playable, single-player, third-person 3D cat simulator. The player creates a cat and explores a sunny Mediterranean island town. Keep the colourful cartoon style, the low camera, expressive cat movement and the freedom to wander without a timer or penalties. The player should be able to open one HTML file and play offline.
 
@@ -8,7 +24,7 @@ Porto Miao is a playable, single-player, third-person 3D cat simulator. The play
 
 The repository root contains this handover, README.md and the active src/ tree. Read [development and rollback](docs/DEVELOPMENT.md) before editing. The first local Git snapshot records the unchanged Nine Lives source and archived releases. Local main is tagged v4.3.0. Foundations is preserved at v4.0.1.
 
-Use src/ for all changes. Build from that directory to regenerate outputs/. Existing local players should keep using the same file path and browser profile. A clean checkout also includes a playable copy under releases/v4.3-cats-about-town/.
+Use src/ for all changes. Build from that directory to regenerate outputs/clay/. Existing local players should keep using the same file path and browser profile. A clean checkout also includes a playable copy under releases/v4.3-cats-about-town/.
 
 ## Move player progress separately
 
@@ -62,7 +78,7 @@ Caffè Sole opens from the blue paw door. The other buildings remain closed. The
 
 ### Save compatibility
 
-- Browser storage key `porto-miao-nine-lives-4` holds an edition, active slot index and three slots. The importer accepts single-cat JSON backups marked `game: "Porto Miao"` and `edition: 4`.
+- The experiment writes only `porto-miao-clay-c5`. If there is no clay book and the same origin exposes `porto-miao-nine-lives-4`, it can seed from that standard book. File URLs may have separate storage. Each book holds an edition, active slot index and three slots. The importer accepts single-cat JSON backups marked `game: "Porto Miao"` and `edition: 4`.
 - If no usable v4 book exists, the game checks `porto-miao-neighbours-3`, `porto-miao-rooftops-2` and `porto-miao-summer-1` in that order. It preserves the old keys.
 - Existing saves use numeric IDs. Fish are 0–11, feathers and rooftop homes 0–5, and cat friends 1–5. Preserve their order or migrate IDs explicitly. `bond` tracks Sofia. `bonds` tracks cat friendships.
 - Add new persistent fields to both loading and saving, supply defaults for older saves, and test switching slots, older data and JSON round trips. Changing the edition also needs a plan for importing earlier backups.
@@ -91,7 +107,7 @@ The handover source matched all 22 files in the v4.0 source archive. In a separa
 
 ## 4.4 · Life in the Piazza
 
-Use **feature/life-in-the-piazza** for this local build. The stable game and source are at v4.3.0. To play with an existing save, use the original outputs/Porto Miao.html path and browser profile. The storage keys, format, resident IDs and adoption steps remain unchanged.
+The original 4.4 build is on **feature/life-in-the-piazza**. The stable game and source are at v4.3.0. To play with an existing save, use the original outputs/Porto Miao.html path and browser profile. The storage keys, format, resident IDs and adoption steps remain unchanged.
 
 - **neighbours.js** keeps five residents on their original working hours. Duties change the stops where they linger and the jobs they perform. A normal shift change keeps their position. Loading a save or skipping the clock starts them at the appropriate stop. Keep the path indices in sync with the duty tables.
 - **piazza.js** handles three customers and twelve scheduled visits. Bea approaches from the south and Marco from the harbour. Celia approaches the far chair from the café door. They are temporary visitors and have no saved friendship IDs. Keep the near chair free for the player. The Town life panel in ui.js shows service and current duties.

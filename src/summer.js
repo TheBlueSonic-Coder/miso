@@ -20,10 +20,10 @@ const ramp=(a,b,x)=>{let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 export function daylight(h){
  const angle=(h-5.66)*PI/14.75;
  const day=ramp(4.92,7.1,h)*ramp(21.19,18.82,h);
- const warm=ramp(4.84,5.82,h)*ramp(8.14,5.97,h)+ramp(17.53,19.98,h)*ramp(21.62,20.16,h);
+ const warm=ramp(4.84,5.82,h)*ramp(8.14,5.97,h)+ramp(16.28,19.98,h)*ramp(21.62,20.16,h);
  const night=1-ramp(5,6.35,h)*ramp(21.05,19.22,h);
  const a=(h<12?h+24:h)-20.5;
- return {day,warm,night,sun:v(.105*cos(angle),sin(angle)*.95,-.88+.53*sin(angle)).normalize(),
+ return {day,warm,night,sun:v(.228*cos(angle),sin(angle)*.95,-.88+.53*sin(angle)).normalize(),
   moon:v(.122*cos(a*PI/9),.265*sin(a*PI/9)+.015,-.98).normalize()}
 }
 const uni={uDay:{value:1},uGold:{value:0},uNight:{value:0},uSun:{value:v()},uMoon:{value:v()},time:{value:0}};
@@ -33,7 +33,7 @@ const header=`varying vec3 wp;
  vec3 blendSky(vec3 morning,vec3 dusk,vec3 night){
    return mix(mix(night,morning,uDay),dusk,uGold);
  }
- vec3 haze(){return blendSky(vec3(.78,.917,1.),vec3(1.,.682,.488),vec3(.157,.24,.424));}
+ vec3 haze(){return blendSky(vec3(.78,.917,1.),vec3(1.,.647,.423),vec3(.157,.24,.424));}
 `;
 const skySource=header+`
  float hash(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -45,8 +45,12 @@ const skySource=header+`
    vec3 col=mix(mix(haze(),low,smoothstep(-.04,.21,h)),high,smoothstep(.1,.58,h));
    float d=distance(p,uSun);
    float m=distance(p,uMoon);
-   col+=vec3(1.,.653,.271)*uGold*.76*exp(-3.85*d);
-   col+=vec3(1.,.87,.52)*exp(-12.*d)*.45;
+   vec3 rose=mix(vec3(.998,.68,.276),vec3(.846,.259,.414),smoothstep(-.035,.276,h));
+   col=mix(col,rose,uGold*.9);
+   col+=vec3(.235,.197,.014)*uGold*exp(-4.*d);
+   vec2 brush=p.xy*vec2(980.,1300.)+p.z*500.;
+   col+=(hash(floor(brush))-.5)*.022+.012*sin(p.y*248.+sin(p.x*63.)+p.z*145.);
+   col+=vec3(1.,.87,.52)*exp(-12.*d)*.34;
    col=mix(col,vec3(1.,1.,.834),1.-smoothstep(.064,.066,d));
    if(uNight>.001){
      vec2 uv=vec2(atan(p.x,p.z)*.159155+.5,asin(clamp(h,-1.,1.))*.31831+.5)*vec2(540.,270.);
@@ -62,7 +66,8 @@ const skySource=header+`
      crater+=1.-smoothstep(.004,.006,length(q+vec2(.016,.019)));
      col-=.069*crater*step(m,.046)*uNight;
    }
-   gl_FragColor=vec4(col,1.);
+   gl_FragColor=vec4(pow(max(col,vec3(0.)),vec3(2.2)),1.);
+   #include <colorspace_fragment>
  }`;
 const seaSource=header+`
  void main(){
@@ -79,7 +84,8 @@ const seaSource=header+`
   float m=pow(max(dot(eye,normalize(uMoon.xz)),0.),92.)*uNight;
   float streak=.27+.22*rip+.63*smoothstep(.412,.84,rip);
   col+=(b*vec3(1.,.598,.212)+m*vec3(.54,.69,.846))*streak;
-  gl_FragColor=vec4(mix(col,haze(),smoothstep(50.,170.,d)),1.);
+  gl_FragColor=vec4(pow(max(mix(col,haze(),smoothstep(50.,170.,d)),vec3(0.)),vec3(2.2)),1.);
+  #include <colorspace_fragment>
  }`;
 let sky;
 export function makeSky(){
@@ -110,8 +116,8 @@ export function stringLights(x,z,xx,zz,y,n=9){
   line(town,0x483535,at(i/n),at((i+1)/n),.018);
   const [a,b,c]=at((i+.5)/n);
   cyl(town,0x353044,a,b-.076,c,.04,.061,.145,7);
-  orb(town,lantern,a,b-.206,c,.093,.118,.093,9);
-  halo(a,b-.22,c,.83)
+  orb(town,lantern,a,b-.206,c,.106,.124,.106,9);
+  halo(a,b-.22,c,1.17)
  }
 }
 const lights=[];
@@ -126,7 +132,7 @@ export function evening(){
  }
 }
 const color=n=>new T.Color(n);
-const palette=[['#bee7fb','#ffb290','#344b82'],['#fffaff','#ffbcaa','#8aaaf9'],['#ffdece','#ffad84','#917cb6'],['#ffedcd','#ff9946','#a7c9ff']].map(p=>p.map(color));
+const palette=[['#bee7fb','#ffb290','#344b82'],['#fffaff','#ffb5ae','#8aaaf9'],['#ffdece','#e99186','#917cb6'],['#ffedcd','#ffac57','#a7c9ff']].map(p=>p.map(color));
 let lastSun=-1;
 export function updateSky(h,t){
  const {day,warm,night,sun:dir,moon}=daylight(h);
@@ -135,10 +141,10 @@ export function updateSky(h,t){
  sky.position.copy(camera.position);
  const mix=(c,[d,w,n])=>c.copy(n).lerp(d,day).lerp(w,warm);
  mix(scene.fog.color,palette[0]);mix(hemisphere.color,palette[1]);mix(hemisphere.groundColor,palette[2]);mix(sun.color,palette[3]);
- hemisphere.intensity=lerp(.98,1.99,day)+warm*.25;
- const c=camera.getWorldDirection(v()).multiplyScalar(-1);c.y=.53;
- fill.position.copy(c);fill.intensity=.42*night+.172*warm;
- sun.intensity=lerp(.73,2.34,day)+warm*.44;
+ hemisphere.intensity=lerp(1.03,1.57,day)+warm*.26;
+ fill.position.set(-.81,.66,.62);
+ fill.intensity=.97*day+.64*warm+.48*night;
+ sun.intensity=lerp(.78,2.19,day)+warm*.35;
  // Refresh the complete town shadow map only on appreciable changes of light.
  const step=Math.floor(h*2);
  if(step!==lastSun){
@@ -150,8 +156,9 @@ export function updateSky(h,t){
  panes[0].emissive.setHex(0xffa53d).multiplyScalar(night*.99);
  panes[1].emissive.setHex(0xffc65e).multiplyScalar(night*.65);
  panes[2].emissive.setHex(0xff993c).multiplyScalar(night*1.02);
- lantern.emissive.setHex(0xffdf86).multiplyScalar(night*1.23);
+ const lamps=Math.min(1,night+.61*warm);
+ lantern.emissive.setHex(0xffad27).multiplyScalar(lamps*1.02);
  beacon.emissive.setHex(0xffe894).multiplyScalar(night*(.78+.67*Math.pow(.5+.5*sin(1.4*t),12)));
- shine.opacity=night*.55;pool.opacity=night*.77;glows.visible=night>.008;
- for(const {l,strength} of lights)l.intensity=night*strength
+ shine.opacity=lamps*.51;pool.opacity=lamps*.61;glows.visible=lamps>.008;
+ for(const {l,strength} of lights)l.intensity=lamps*strength
 }

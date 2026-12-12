@@ -8,10 +8,11 @@ const browser=await chromium.launch({channel:'chrome',args:['--use-angle=swiftsh
 const shots=process.env.PORTO_SHOTS;
 if(shots)mkdirSync(shots,{recursive:true});
 try{
- const p=await browser.newPage({offline:true,hasTouch:true,viewport:{width:960,height:600}});
+ const clay=process.argv.includes('--clay');
+ const p=await browser.newPage({offline:true,hasTouch:!clay,viewport:clay?{width:1280,height:764}:{width:960,height:600}});
  const errors=[];
  p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)});
- p.on('console',m=>{if(m.type()==='error')console.log(m.text())});
+ p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(0,700));console.log(m.text().slice(0,700))}});
  await p.addInitScript(()=>{
   let time=0,queue=[];
   performance.now=()=>time;
@@ -56,10 +57,34 @@ try{
   assert.ok(await p.locator('#ask').isVisible());
   assert.ok((await p.locator('#ask').innerText()).includes(label),label);
  };
- await p.goto(new URL('../outputs/Porto Miao.html',import.meta.url).href);
+ await p.goto(new URL('../outputs/clay/Porto Miao.html',import.meta.url).href);
+ if(clay&&shots){await p.evaluate(()=>window.step(170));await p.screenshot({path:shots+'/creator.png'})}
  await p.locator('#beginLabel').dispatchEvent('click');
  await tick();
- if(process.argv.includes('--piazza')){
+ if(clay){
+  await tick(500);await shot('start');
+  const graphics=async from=>{
+   await p.keyboard.press('Escape');
+   await p.getByText('Graphics · '+from,{exact:true}).dispatchEvent('click');
+   await p.keyboard.press('Escape')
+  };
+  await graphics('Auto');
+  await p.keyboard.press('t');await p.locator('[data-hour="20"]').dispatchEvent('click');
+  await tick();await tick();await shot('dusk');
+  await p.keyboard.press('b');await p.getByText('Wave',{exact:true}).first().dispatchEvent('click');
+  await tick(650);await tick(400);await shot('wave');
+  await p.keyboard.press('b');await p.getByText('Sit',{exact:true}).first().dispatchEvent('click');
+  await tick(640);await tick(540);
+  // Allow the ordinary time-change notification to expire while posing.
+  for(let i=0;i<18&&await p.locator('#toast').isVisible();i++)await tick(135);
+  await shot('miso');
+  await graphics('High');await tick();await shot('eco');
+  await graphics('Eco');await p.setViewportSize({width:390,height:844});await tick();await shot('portrait');
+  assert.equal(await p.evaluate(()=>document.querySelector('#world').getContext('webgl2').getError()),0);
+  assert.equal(await p.evaluate(()=>localStorage.getItem('porto-miao-nine-lives-4')),null);
+  assert.deepEqual(errors,[]);
+  console.log('Clay Edition creator, poses, High, Eco, Auto, portrait and storage checks passed.');
+ }else if(process.argv.includes('--piazza')){
   const {piazza}=await import('./piazza.mjs');
   await piazza({p,walk,tick,shot,ask});
   assert.deepEqual(errors,[]);
@@ -123,7 +148,7 @@ try{
  await p.keyboard.press('Escape');await p.locator('#home').dispatchEvent('click');
  await tick();await shot('square');
  assert.equal(await p.locator('#place span').innerText(),'Piazza del Sole');
- const slot=await p.evaluate(()=>JSON.parse(localStorage['porto-miao-nine-lives-4']).slots[0]);
+ const slot=await p.evaluate(()=>JSON.parse(localStorage['porto-miao-clay-c5']).slots[0]);
  assert.deepEqual(slot.friends,[1]);
  assert.equal(slot.home,null);
  assert.equal(slot.bond,0);
@@ -145,7 +170,7 @@ try{
  await p.keyboard.press('Escape');await click('#visitCafe');await tick();
  await ask('Nap on the windowsill');
  await p.keyboard.press('Escape');await click('#roofHome');await tick();
- const slots=await p.evaluate(()=>JSON.parse(localStorage['porto-miao-nine-lives-4']).slots);
+ const slots=await p.evaluate(()=>JSON.parse(localStorage['porto-miao-clay-c5']).slots);
  assert.equal(slots[0].look.name,'Miso');assert.equal(slots[0].bond,0);
  assert.equal(slots[1].look.name,'Pesto');assert.equal(slots[1].home,1);assert.equal(slots[1].bond,4);
  assert.deepEqual(slots[1].fish,[1,7]);assert.deepEqual(slots[1].feathers,[1,2]);

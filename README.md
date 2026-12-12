@@ -1,12 +1,18 @@
-# Porto Miao · Life in the Piazza 4.4
+# Porto Miao · Clay Edition C5
+
+This local art experiment builds on **4.4 · Life in the Piazza**. Try the clay version from **outputs/clay/Porto Miao.html**. Open the file directly in a browser with WebGL 2. You can play the whole game offline.
+
+For a first look, start in Piazza del Sole, press **T** and choose **Sunset**, then press **B** and choose **Sit**. Drag to turn the camera, try a wave and look closely at the paw prints, pressed flowers and ridges in the paving. On touchscreens, use the clock and paw buttons. High keeps the extra contact shadows. Eco favours lighter rendering. Auto adjusts to the device.
+
+The experiment keeps separate progress. It can copy an existing edition 4 book if both games can see the same browser storage. To bring a cat over from a different file or address, choose **Your cats & saves → Save file** in the original and **Import file** in Clay Edition.
 
 Play as a cat of your own design on a Mediterranean island. The town is one outdoor area with streets, a market, a windmill, a harbour and 18 connected rooftops. Watch the sun set over the harbour, get to know the residents and find a second home at Caffè Sole. Explore at your own pace.
 
-[Play online](https://thebluesonic-coder.github.io/miso/) · [Stable offline HTML 4.3](releases/v4.3-cats-about-town/Porto%20Miao.html)
+[Play the stable version online](https://thebluesonic-coder.github.io/miso/) · [Stable offline HTML 4.3](releases/v4.3-cats-about-town/Porto%20Miao.html)
 
 ## A day in Porto Miao
 
-Open **outputs/Porto Miao.html** after building, or open the supplied standalone 4.4 HTML in a browser with WebGL 2 enabled. The game, graphics, fonts and sound code are bundled for offline play. GitHub Pages stays on 4.3 during this local playtest.
+The regular 4.4 playtest is separate at **outputs/Porto Miao.html** if you already have a local build. The game, graphics, fonts and sound code are bundled in each build. The clay experiment leaves the published game unchanged.
 
 The first time you play, choose one of nine looks and give your cat a name. Drag the model to turn it around or select **Try a pose**. You can set the colours of the eyes independently under **Face** by switching off **Match eye colours**. Use **Body** to choose the size, coat length and tail. **Style** includes scarves, bow ties, bell collars and daisies. Click **Play** to walk into the square.
 
@@ -129,7 +135,7 @@ The browser saves the name, appearance, day, time, clock setting, neighbours, ad
 
 Use **Save file** to download the current cat and story as JSON. **Import file** adds a Nine Lives backup to an empty slot. When all three slots are occupied you can cancel or confirm replacement of the current cat. Export a backup first to keep the previous story.
 
-On first launch, Nine Lives looks for an earlier game in the same browser storage, starting with Summer Days, then Rooftop Friends and finally the original Porto Miao. Earlier editions keep their own data. Use the same browser profile and file location when upgrading. Browser storage can differ between local files, private sessions and web addresses. Back up each cat separately before moving files or clearing browser storage.
+If the clay and regular edition 4 slots are unavailable, the game can recover progress from Summer Days, Rooftop Friends or the original Porto Miao in that order. Earlier editions keep their own data. Use the same browser profile and file location when upgrading. Browser storage can differ between local files, private sessions and web addresses. Back up each cat separately before moving files or clearing browser storage.
 
 ## Building from source
 
@@ -142,7 +148,7 @@ npm.cmd test
 npm.cmd run build
 ```
 
-On macOS or Linux use `cd src`, then `npm ci`, `npm test` and `npm run build`. Installation needs access to the npm registry. The build writes identical **outputs/Porto Miao.html** and **outputs/index.html** files alongside the src folder. Rebuilding replaces that generated HTML. Edit the files in src to make lasting changes.
+On macOS or Linux use `cd src`, then `npm ci`, `npm test` and `npm run build`. Installation needs access to the npm registry. The build writes identical **outputs/clay/Porto Miao.html** and **outputs/clay/index.html** files alongside the src folder. Rebuilding replaces that generated HTML. Edit the files in src to make lasting changes.
 
 For an optional local preview from src, run `npm run preview` and open http://127.0.0.1:48716/ in a browser. Stop the server with Ctrl+C. The server exposes only the built game at the root path. The preview and a directly opened file use separate browser storage.
 
@@ -170,6 +176,8 @@ For an optional local preview from src, run `npm run preview` and open http://12
 | coast.js | Sky, sea, shoreline, boats, birds and paving |
 | engine.js | Rendering, lighting, visibility and collision helpers |
 | ui.js and index.html | Map, sound, input, menus and HUD |
+| clay.js and clay.css | Generated thumbprints, clay surfaces and interface |
+| mould.js and finish.js | Bevelled props, flowers, cobbles and contact shading |
 | check.mjs | Town routes, rooftop traversal, companion movement, friendship milestones and save tests |
 | build.mjs | Single-file bundling and licence inclusion |
 

@@ -1,12 +1,13 @@
 import {restore,serialize} from './friends.js';
 import {portrait} from './looks.js';
-export const storageKey='porto-miao-nine-lives-4';
+export const storageKey='porto-miao-clay-c5';
 const old=['porto-miao-neighbours-3','porto-miao-rooftops-2','porto-miao-summer-1'];
 const clean=data=>JSON.parse(serialize(restore(data&&typeof data==='object'?data:{})));
 const isSave=x=>x&&typeof x==='object'&&Array.isArray(x.fish)&&Array.isArray(x.friends);
 export function openBook(read){
  const get=k=>{try{return JSON.parse(read(k))}catch{return null}};
- const saved=get(storageKey);
+ // Seed once when both games share an origin. Never write to the regular book.
+ const saved=get(storageKey)??get('porto-miao-nine-lives-4');
  if(saved?.edition===4&&Array.isArray(saved.slots)){
   const slots=[0,1,2].map(i=>isSave(saved.slots[i])?clean(saved.slots[i]):null);
   if(slots.some(Boolean))return {edition:4,slots,active:[0,1,2].includes(saved.active)&&slots[saved.active]?saved.active:slots.findIndex(Boolean)}

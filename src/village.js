@@ -1,9 +1,10 @@
 import {T,scene,town,mesh,orb,rock,cyl,ring,group,box,plane,line,painted,PI,TAU,cos,sin,R,rng,pick,wall,shade,spot,buildings,v,geo} from './engine.js';
 import {overheadGroup} from './engine.js';
+import {slab,bloom,leaf} from './mould.js';
 import {panes,lantern,halo} from './summer.js';
 const milk=0xfff1cd,white=0xfff9df,blue=0x1d71a1,turq=0x159a9b,navy=0x254968,red=0xe94d43,coral=0xf57a51,wood=0x9e5932,bark=0x74503c,stone=0xeac393;
 const leaves=[0x649f32,0x87b943,0x4f903e,0x387b45,0x9dc542];
-const pink=[0xff3483,0xfd5b97,0xe8226e,0xff7cb1,0xd52969];
+const pink=[0xf02d61,0xff5082,0xd31a55,0xff7396,0xc71258];
 const roof=[0xdf6740,0xda5632,0xf07e49,0xd86646,0xf48554];
 const wire=0x463b3c;
 const shades=[blue,0x257cae,turq,0x309582,0x4974a9,0x276391];
@@ -23,6 +24,7 @@ export function pot(p,x,z,s=1,flowers=true,collide=true){
  shade(a,0,0,1.37*s);const c=pick([0xc85a36,0xdb7040,0xe98246,0x2b91ad]);
  cyl(a,c,0,.281*s,0,.35*s,.24*s,.566*s);cyl(a,c,0,.552*s,0,.388*s,.38*s,.125*s);cyl(a,0x663e31,0,.612*s,0,.32*s,.32*s,.02*s);
  if(collide)placeBlock(p,x,z,.59*s,.59*s,.78*s);
+ ring(a,c,0,.529*s,0,.367*s,.041*s,16);
  for(let i=0;i<11;i++){
   let k=i*2.4,dx=cos(k)*s,dz=sin(k)*s;
   const m=orb(a,pick(leaves),dx*.216,.81*s+R(0,.16)*s,dz*.216,.083*s,R(.263,.53)*s,.119*s,7);
@@ -30,7 +32,13 @@ export function pot(p,x,z,s=1,flowers=true,collide=true){
  }
  if(flowers){
   let cc=pick([pink,pink,[0xffb62f,0xfff84d,0xffae21],[0xff4d2d,0xff9972]]);
-  for(let i=0;i<9;i++){let b=i*2.28;rock(a,pick(cc),.273*cos(b)*s,R(1.05,1.36)*s,.271*sin(b)*s,.13*s,.116*s,.142*s)}
+  for(let i=0;i<9;i++){
+   const b=i*2.28,c=pick(cc),y=R(1.05,1.36)*s;
+   if(i%2===0&&s>.82){
+    const o=bloom(a,c,.33*cos(b)*s,y,.33*sin(b)*s,.193*s,b);
+    o.rotation.order='YXZ';o.rotation.y=PI/2-b;o.rotation.x=-.54
+   }else rock(a,c,.273*cos(b)*s,y,.271*sin(b)*s,.13*s,.116*s,.142*s)
+  }
  }
 }
 export function cypress(x,z,s=1){
@@ -59,12 +67,17 @@ function vine(g,x,y,z,w,h){
  for(let j=0;j<3;j++)line(g,bark,[x+.16*j,0,z],[x-.4+.26*j,y-.3,z+.11],.052,.027);
  for(let i=0;i<22;i++){
   let f=i/21,b=f<.38,d=b?0:(f-.38)/.62,px=x+w*d+.11*sin(20*f),py=b?y-h+h*f/.38:y+.244*sin(d*6.2);
-  rock(g,pick(leaves),px,py,z,.462,.477,.448);
+  orb(g,pick(leaves),px,py,z,.462,.477,.41,9);
   for(let l=0;l<7;l++){
    let dx=R(-.37,.37),dy=R(-.47,.42),r=R(.105,.276);
-   rock(g,l<2?pick(leaves):pick(pink),px+dx,py+dy,z+R(.04,.43),r*1.11,r,r).rotation.z=R(0,2);
+   const c=l<2?pick(leaves):pick(pink),d=z+R(.04,.43),angle=R(0,2);
+   if(l<2)leaf(g,c,px+dx,py+dy,d+.18,r*1.79,(l?1:-1)*angle);
+   else if(l===2||l===5){
+    const petal=bloom(g,c,px+dx,py+dy,d+.22,r*1.35,angle);
+    petal.rotation.y=.52*sin(i+l);petal.rotation.x=.4*cos(l+i)
+   }else orb(g,c,px+dx,py+dy,d,r,r*.92,r*.88,8).rotation.z=angle;
   }
-  if(i%4===1)for(let j=0;j<6;j++)rock(g,pick(pink),px+R(-.16,.12),py-.366-j*.131,z+.32,.172-j*.013,.149,.119)
+  if(i%4===1)for(let j=0;j<6;j++)orb(g,pick(pink),px+R(-.16,.12),py-.366-j*.131,z+.32,.172-j*.013,.149,.119,8)
  }
 }
 function windowAt(p,x,y,z,color,blooms,rail){
@@ -76,7 +89,7 @@ function windowAt(p,x,y,z,color,blooms,rail){
  for(let k of [-1,1]){
   const s=group(g,k*.99,0,.143,k*-.18);
   box(s,color,0,0,0,.57,1.77,.097,.028);
-  for(let j=-3;j<=3;j++)box(s,color,0,j*.212,.069,.461,.131,.071).rotation.x=-.22;
+  for(let j=-3;j<=3;j++)box(s,color,0,j*.212,.069,.461,.146,.094,.17).rotation.x=-.22;
   for(let j of [-1,1])box(s,0x305268,k*.205,j*.71,.104,.17,.063,.055);
  }
  if(blooms){
@@ -108,17 +121,17 @@ function door(p,x,z,c){
 }
 function sign(p,x,y,z,label,w,c){
  const map=painted(512,(q,n,h)=>{
-  q.fillStyle=c;q.fillRect(0,0,n,h);q.strokeStyle='#ffe6b8';q.lineWidth=4;q.strokeRect(9,9,n-18,h-18);q.fillStyle='#fff6d7';q.textAlign='center';q.textBaseline='middle';q.font='italic bold 76px Georgia, serif';q.fillText(label,256,h/2+3,462)
+  q.fillStyle=c;q.fillRect(0,0,n,h);q.strokeStyle='#ffe6b8';q.lineWidth=4;q.strokeRect(9,9,n-18,h-18);q.fillStyle='#fff6d7';q.textAlign='center';q.textBaseline='middle';q.font='bold 79px Trebuchet MS, sans-serif';q.shadowColor='#561819';q.shadowBlur=5;q.shadowOffsetY=6;q.fillText(label,256,h/2+3,462)
  },128);
- box(p,wood,x,y,z,w+.096,w/4+.09,.12,.046);
- plane(p,new T.MeshLambertMaterial({map}),x,y,z+.062,w,w/4);
+ slab(p,wood,x,y,z,w+.151,w/4+.136,.165,.079);
+ plane(p,new T.MeshLambertMaterial({map}),x,y,z+.094,w,w/4);
 }
 function awning(p,x,z,w,c,y=3.14){
  p=overheadGroup(p);
  const n=Math.ceil(w/.427)|1;
  for(let j=0;j<n;j++){
   let cc=j%2?white:c,u=x-w*.5+w*(j+.5)/n;
-  box(p,cc,u,y-.334,z+.861,w/n+.008,.083,1.879).rotation.x=.367;
+  slab(p,cc,u,y-.334,z+.861,w/n+.008,.135,1.879,.063).rotation.x=.367;
   box(p,cc,u,y-.799,z+1.747,w/n+.006,.268,.094,.134);
   cyl(p,cc,u,y-.89,z+1.748,w/n*.498,w/n*.498,.09,12).rotation.x=PI/2;
  }
@@ -133,7 +146,7 @@ export function house(x,z,W,D,rot=0,c=pick(paint),sh=pick(shades),store='',heigh
  roofBlock.surface=(u,k)=>roofBlock.top-.281*Math.abs(rot%PI===0?k-z:u-x);
  placeBlock(g,-w*.54,-d*.31,.74,.74,h+1.627,h+.32,'chimney');
  shade(g,0,0,W*1.78,D*1.78);
- box(g,c,0,h*.5,0,W,h,D,.019);
+ box(g,c,0,h*.5,0,W,h,D,.031);
  box(g,milk,0,.21,0,W+.17,.42,D+.173);
  box(g,white,0,h-.176,0,W+.217,.218,D+.213);
  box(g,pick(roof),0,h+.027,0,W+.58,.204,D+.606);
@@ -162,7 +175,7 @@ export function house(x,z,W,D,rot=0,c=pick(paint),sh=pick(shades),store='',heigh
     box(a,navy,.962,1.43,front+.111,2.765,2.43,.217);
     for(let l of [-1,0,1])box(a,panes[2],.962+l*.847,1.51,front+.232,.759,1.929,.044);
     awning(a,.22,front,2*half-.374,store==='Limone'?0xffba27:store==='Caffè Sole'?0xe94838:sh,3.58);
-    sign(a,.42,3.954,front+.164,store,2.57,store==='Caffè Sole'?'#a02e26':'#166979')
+    sign(a,.42,4.054,front+.164,store,2.81,store==='Caffè Sole'?'#a02e26':'#166979')
    }else if(half>3.1)windowAt(a,half*.622,1.96,front,sh,true,false);
    if(flowers)vine(a,-half+.314,3.53,front+.296,half*1.239,3.184);
    if(!flowers||half>3)pot(a,store?-half+.333:-1.4,front+.51,R(.81,1.16),true);
@@ -185,8 +198,14 @@ export function flags(x,z,x2,z2,y,drop,n){
   const f=(i+.5)/n;
   line(a,wire,[i*w/n,yy(i/n),0],[(i+1)*w/n,yy((i+1)/n),0],.018);
   const flag=group(a,f*w,yy(f),0);flag.rotation.z=Math.atan(4*drop*(2*f-1)/w);flag.rotation.x=R(-.43,.41);
-  const tri=geo('tri',()=>{let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-.5,0,0,.5,0,0,0,-1,.05,0,-1,.05,.5,0,0,-.5,0,0],3));g.computeVertexNormals();return g});
-  mesh(flag,tri,colors[i%colors.length],0,0,0,Math.min(.527,w/n*.813),R(.487,.694),1)
+  const tri=geo('tri',()=>{
+   const s=new T.Shape();
+   s.moveTo(-.44,0);s.lineTo(.44,0);s.quadraticCurveTo(.5,0,.45,-.09);
+   s.lineTo(.049,-.914);s.quadraticCurveTo(0,-1.01,-.049,-.913);
+   s.lineTo(-.45,-.09);s.quadraticCurveTo(-.5,0,-.44,0);
+   return new T.ExtrudeGeometry(s,{depth:.024,bevelThickness:.018,bevelSize:.024,bevelSegments:2,curveSegments:3})
+  });
+  mesh(flag,tri,colors[i%colors.length],0,0,0,Math.min(.62,w/n*.84),R(.487,.694),1)
  }
 }
 export function lamp(x,z){

@@ -1,30 +1,33 @@
 import {T,group,box,orb,cyl,plane,painted,wall,shade,PI,cos,sin,move,floorAt,onLand} from './engine.js';
 
+import {slab} from './mould.js';
 export const piazzaBox=carton(-2.10,7.45);
 export function carton(x,z){
  return {x,y:.061,z,r:2.35,action:'hide',label:'Hide in the box'}
 }
 export function delivery(g,p){
- const a=group(g,p.x,0,p.z),card=0xe3a05d,edge=0xb66a3a;
+ const a=group(g,p.x,0,p.z),card=0xcf8146,edge=0xac5d32;
  // The top prevents walking through the sides. A short leap can cross the rim.
  wall(p.x,p.z,2.24,2.16,1.02,0,'carton');
  shade(a,0,0,4.3,4.2);
  box(a,edge,0,.03,0,2.23,.06,2.16);
  const print=new T.MeshLambertMaterial({map:painted(384,(q,w,h)=>{
-  q.fillStyle='#fff0bf';q.fillRect(0,0,w,h);
-  q.fillStyle='#17685d';q.textAlign='center';q.font='bold 47px Georgia';
-  q.fillText('LIMONI',w/2,123);
-  q.beginPath();q.ellipse(194,49,55,30,-.3,0,2*PI);q.fillStyle='#ffb51d';q.fill();
-  q.beginPath();q.ellipse(255,24,29,10,.28,0,2*PI);q.fillStyle='#308451';q.fill();
+  q.fillStyle='#ebc38a';q.fillRect(0,0,w,h);
+  q.textAlign='center';q.textBaseline='middle';q.font='bold 64px Georgia';
+  q.fillStyle='#ba8a58';q.fillText('LIMONI',w/2+4,95);
+  q.fillStyle='#136861';q.fillText('LIMONI',w/2,90);
  },144)});
  for(let s of [-1,1]){
   const side=group(a,0,0,0,s>0?0:PI);
-  box(side,card,0,.525,1.045,2.24,.99,.07);
-  box(side,edge,0,.986,1.045,2.24,.061,.085);
-  box(side,0xf6c178,0,.91,1.265,2.24,.047,.57).rotation.x=.38;
-  plane(side,print,0,.413,1.085,1.34,.493);
-  box(side,0xd6884b,1.079,.525,0,.082,.99,2.03);
-  box(side,card,1.29,.975,0,.435,.036,2.04).rotation.z=-.17;
+  slab(side,card,0,.525,1.045,2.24,.99,.12,.055);
+  slab(side,edge,0,.986,1.045,2.24,.082,.122,.036);
+  slab(side,0xe9a05b,0,.901,1.265,2.24,.096,.57,.046).rotation.x=.38;
+  slab(side,0xe4b377,0,.407,1.122,1.38,.612,.084,.041);
+  plane(side,print,0,.382,1.174,1.29,.472);
+  orb(side,0xffb21c,-.042,.555,1.216,.144,.086,.06,15).rotation.z=.38;
+  orb(side,0x4b8838,.106,.611,1.21,.093,.039,.037).rotation.z=-.36;
+  slab(side,0xd6884b,1.079,.525,0,.115,.99,2.03,.051);
+  slab(side,card,1.29,.975,0,.435,.091,2.04,.042).rotation.z=-.17;
   box(side,0xf0bd73,1.125,.497,0,.014,.95,.37);
   box(side,0x874725,1.14,.695,0,.56,.114,.04,.18).rotation.y=PI/2
  }

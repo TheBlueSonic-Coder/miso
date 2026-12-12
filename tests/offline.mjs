@@ -4,13 +4,14 @@ import assert from 'node:assert/strict';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {readFileSync,statSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-const file=process.argv[2]||fileURLToPath(new URL('../outputs/Porto Miao.html',import.meta.url));
+const file=process.argv[2]||fileURLToPath(new URL('../outputs/clay/Porto Miao.html',import.meta.url));
 const hash=createHash('sha256').update(readFileSync(file)).digest('hex');
 const browser=await chromium.launch({channel:'chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const page=await browser.newPage({offline:true,viewport:{width:800,height:500}});
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,500))});
  page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
  await page.addInitScript(()=>{
   // Observe GL submissions on the world canvas only, grouped by animation frame.
@@ -49,7 +50,24 @@ try{
  await page.getByText('Imported Miso into save 2.').waitFor();
  await page.reload();
  await page.waitForFunction(()=>window.framesDrawn.length>=2);
- assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage['porto-miao-nine-lives-4']).slots.map(s=>s?.look.name??null)),['Miso','Miso',null]);
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage['porto-miao-clay-c5']).slots.map(s=>s?.look.name??null)),['Miso','Miso',null]);
+ // Protect an existing standard book even when both variants share storage.
+ const standard=await page.evaluate(()=>{
+  const copy=JSON.parse(localStorage['porto-miao-clay-c5']);
+  copy.active=0;copy.slots[0].look.name='Zest';
+  const record=JSON.stringify(copy);
+  localStorage.setItem('porto-miao-nine-lives-4',record);
+  return record
+ });
+ // The pagehide autosave runs on reload. Simulate a first launch after
+ // that write, before the new document reads either book.
+ await page.addInitScript(()=>localStorage.removeItem('porto-miao-clay-c5'));
+ await page.reload();await page.waitForFunction(()=>window.framesDrawn.length>=2);
+ assert.equal(await page.locator('#name b').innerText(),'Zest');
+ await page.keyboard.press('Escape');
+ await page.getByText('Graphics · Auto',{exact:true}).click();
+ assert.equal(await page.evaluate(()=>localStorage['porto-miao-nine-lives-4']),standard);
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage['porto-miao-clay-c5']).slots[0].quality),'High');
  assert.deepEqual(errors,[]);
- console.log('Offline creation, WebGL frames, export, import and reload passed.');
+ console.log('Offline creation, WebGL frames, export, import, reload and standard book isolation passed.');
 }finally{await browser.close()}
