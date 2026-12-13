@@ -1,5 +1,6 @@
 import {T,mesh,geo,group,orb,ring,TAU,PI,sin,cos} from './engine.js';
 import {atDistance} from './distance.js';
+import {imprint} from './imprint.js';
 import {pressBlock,cord,thrown} from './sculpt.js';
 import {slab} from './mould.js';
 import {lettering} from './lettering.js';
@@ -7,20 +8,63 @@ import {lettering} from './lettering.js';
 // Bend a thick strip over the front rail. The cloth, rolled lip and
 // scallop are continuous so there is no seam where they turn down.
 function stripe(){
- const g=pressBlock(.431,.198,2.194,.098,3),p=g.attributes.position;
+ const g=pressBlock(.431,.219,2.194,.108,3),p=g.attributes.position;
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),u=p.getZ(i)+1.097;
   const s=Math.min(1,u/1.798);
   const angle=.356+1.214*Math.min(1,Math.max(0,(u-1.685)/.279));
   const fall=Math.max(0,u-1.798);
-  const drop=.634*s+.082*sin(PI*s)+fall-.092*(x/.215)**2*fall/.396;
-  p.setXYZ(i,x*.996,-drop+y*cos(angle),1.708*s+.107*sin(PI*.5*fall/.396)+y*sin(angle))
+  const ridge=(x/.216)**2,weight=fall/.396;
+  const drop=.641*s+.131*sin(PI*s)+1.23*fall-.162*ridge*weight+.014*sin(4*u+3*x);
+  p.setXYZ(i,x*(1.027+.029*weight),-drop+y*cos(angle),
+   1.708*s+.127*sin(PI*.5*weight)+y*sin(angle)+.062*weight*(1-ridge))
  }
  g.computeVertexNormals();return g
 }
 export function canopy(p,c,x,y,z,w,length,j){
- const m=mesh(p,geo('awning-rib',stripe),c,x,y-.021*sin(j*2.57),z,w/.431,1,length);
+ const m=mesh(p,geo('awning-rib',stripe),c,x,y-.035*sin(j*2.57),z,w/.431,1+.018*cos(5*j),length);
  return m
+}
+
+// A rolled plaster reveal extends around all four sides of the recessed
+// panes. The slightly dipped lintel shares vertices with the inner wall.
+function reveal(){
+ const p=[],idx=[],n=12;
+ const loops=[[.712,.974,.009],[.743,.993,.198],[.702,.961,.265],
+  [.597,.876,.273],[.553,.836,.244],[.552,.829,.111]];
+ for(let k=0;k<loops.length;k++){
+  const [w,h,d]=loops[k];
+  for(let j=0;j<n;j++){
+   const corner=Math.floor(j/3),t=corner*PI/2+j%3*PI/4;
+   const x=(corner===0||corner===3?1:-1)*(w-.095)+.095*cos(t);
+   const y=(corner<2?1:-1)*(h-.095)+.095*sin(t);
+   p.push(x+.012*sin(y*3+x),y+.01*sin(5*x+y),d+.015*cos(4*x+1.73*y));
+   if(k){
+    const a=k*n+j,b=k*n+(j+1)%n;
+    idx.push(a-n,b-n,b,b,a,a-n)
+   }
+  }
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();
+ return imprint(g,i=>[.55,i>=4*n?.86:.01])
+}
+export function casement(g,cream){
+ const m=mesh(g,geo('recess',()=>atDistance(reveal(),new T.BoxGeometry(1.402,1.934,.171).translate(0,0,.026),.048)),cream,0,0,0);
+ m.castShadow=false
+}
+export function plasterWall(g,c,w,h,d){
+ const shape=geo('limewash',()=>{
+  const wall=pressBlock(1,1,1,.031,1);
+  const p=wall.attributes.position;
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+   p.setXYZ(i,x+.0034*sin(y*14+z*6),y+.0015*cos(12*z+x),z+.0027*cos(11*x+7*y))
+  }
+  wall.computeVertexNormals();
+  return atDistance(wall,pressBlock(1,1,1,.028,0,true),.21)
+ });
+ mesh(g,shape,c,0,h*.5,0,w,h,d)
 }
 
 export function coffeeBoard(parent,x,y,z,w){

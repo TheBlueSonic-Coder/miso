@@ -2,12 +2,12 @@ import {T,scene,town,mesh,orb,rock,cyl,ring,group,box,plane,line,painted,PI,TAU,
 import {atDistance} from './distance.js';
 import {overheadGroup,finishAs} from './engine.js';
 import {slab,bloom,leaf,flowerpot} from './mould.js';
-import {canopy,coffeeBoard,tile} from './set-pieces.js';
+import {canopy,coffeeBoard,tile,plasterWall,casement} from './set-pieces.js';
 import {cord,thrown} from './sculpt.js';
 import {panes,lantern,halo} from './summer.js';
 const milk=0xfff1cd,white=0xfff9df,blue=0x1d71a1,turq=0x159a9b,navy=0x254968,red=0xe94d43,coral=0xf57a51,wood=0x9e5932,bark=0x74503c,stone=0xeac393;
-const leaves=[0x649f32,0x87b943,0x4f903e,0x387b45,0x9dc542];
-const pink=[0xf02d61,0xff5082,0xd31a55,0xff7396,0xc71258];
+const leaves=[0x578439,0x829b37,0x4d7e35,0x3b6b3d,0x9aad39];
+const pink=[0xec255d,0xff447a,0xce1b57,0xff6588,0xc60f4c];
 const roof=[0xdf6740,0xda5632,0xf07e49,0xd86646,0xf48554];
 const wire=0x463b3c;
 const shades=[blue,0x257cae,turq,0x309582,0x4974a9,0x276391];
@@ -32,7 +32,7 @@ export function pot(p,x,z,s=1,flowers=true,collide=true){
   let k=i*2.4,dx=cos(k)*s,dz=sin(k)*s;
   const col=pick(leaves),y=.81*s+R(0,.16)*s,h=R(.263,.53)*s,angle=R(.28,1.17);
   const m=leaf(a,col,dx*.214,y,dz*.214,h,-angle);
-  m.rotation.order='YXZ';m.rotation.y=-k+.36*sin(i);m.scale.x*=.764;
+  m.rotation.order='YXZ';m.rotation.y=-k+.36*sin(i);m.scale.x*=.841;
  }
  if(flowers){
   a.userData.finish='petal';
@@ -40,7 +40,7 @@ export function pot(p,x,z,s=1,flowers=true,collide=true){
   for(let i=0;i<9;i++){
    const b=i*2.28,c=pick(cc),y=R(1.05,1.36)*s;
    if((i%2===0||i===3||i===7)&&s>.69){
-    const o=bloom(a,c,.33*cos(b)*s,y,.33*sin(b)*s,.208*s,b);
+    const o=bloom(a,c,.33*cos(b)*s,y,.33*sin(b)*s,(.228+.031*sin(5*b))*s,b);
     o.rotation.order='YXZ';o.rotation.y=PI/2-b;o.rotation.x=-.54
    }else orb(a,c,.273*cos(b)*s,y,.271*sin(b)*s,.13*s,.116*s,.142*s,8)
   }
@@ -75,20 +75,26 @@ function vine(parent,x,y,z,w,h){
   m.scale.y=y;m.position.set(x,0,z)
  }
  for(let i=0;i<22;i++){
-  let f=i/21,b=f<.38,d=b?0:(f-.38)/.62,px=x+w*d+.11*sin(20*f),py=b?y-h+h*f/.38:y+.244*sin(d*6.2);
-  orb(g,pick(leaves),px,py,z,.462,.477,.41,9);
+  const f=i/21,vertical=f<.38,u=vertical?0:(f-.38)/.62;
+  const px=x+w*u+.127*sin(19*f),py=vertical?y-h+h*f/.38:y+.243*sin(u*6.2)+.102*cos(4*i);
+  orb(g,pick(leaves),px,py,z,.409,.434,.354,9);
   for(let l=0;l<7;l++){
    let dx=R(-.37,.37),dy=R(-.47,.42),r=R(.105,.276);
    const c=l<2?pick(leaves):pick(pink),d=z+R(.04,.43),angle=R(0,2);
-   if(l<2)leaf(g,c,px+dx,py+dy,d+.221,r*1.84,(l?1:-1)*angle).rotation.y=.78*cos(i+l);
+   if(l<2){
+    const blade=leaf(g,c,px+dx,py+dy,d+.176,r*1.58,(l?1:-1)*angle);
+    blade.rotation.y=.61*cos(i+l);blade.rotation.x=-.31*sin(i*2+l);
+    const under=leaf(g,leaves[(i+2*l)%5],px+dx*.67,py+dy+.08,d+.011,r*1.47,angle+1.4);
+    under.rotation.x=.36
+   }
    else if(l===2||l===5||l===4&&i%2===0){
-    const petal=bloom(g,c,px+dx,py+dy,d+.298,r*1.41,angle);
-    petal.rotation.y=.935*sin(i+l);petal.rotation.x=.479*cos(l+i)
+    const petal=bloom(g,c,px+dx,py+dy,d+.257,(.067+r*1.02)*(i%5===0?1.16:1),angle+.413*i);
+    petal.rotation.y=.689*sin(i+l);petal.rotation.x=.382*cos(l+i)
    }else orb(buds,c,px+dx,py+dy,d,r,r*.92,r*.88,8).rotation.z=angle;
   }
   if(i%4===1)for(let j=0;j<6;j++){
    const c=pick(pink),u=px+R(-.16,.12),v=py-.366-j*.131;
-   if(j%2===0)bloom(buds,c,u,v,z+.498,.196-j*.012,i+j).rotation.y=.68*cos(i);
+   if(j%2===0)bloom(buds,c,u,v,z+.523,.213-j*.014,i+j).rotation.y=.68*cos(i);
    else orb(buds,c,u,v,z+.369,.172-j*.013,.149,.119,8)
   }
  }
@@ -129,12 +135,13 @@ function slat(parent,c,...args){
 }
 function windowAt(p,x,y,z,color,blooms,rail){
  let g=group(p,x,y,z),cream=0xfff7df;
- box(g,cream,0,0,.03,1.39,1.94,.16,.057);box(g,navy,0,0,.133,1.14,1.73,.096);
+ casement(g,cream);box(g,navy,0,0,.133,1.14,1.73,.096);
  box(g,panes[Math.abs(Math.floor(x*3+y*2))%2],0,.23,.184,1.03,1.13,.02);
- box(g,cream,0,.02,.22,.062,1.64,.07);box(g,cream,0,.087,.217,1.07,.063,.066);
+ box(g,cream,0,.02,.207,.075,1.684,.071,.084).rotation.z=.013;
+ box(g,cream,0,.087,.207,1.124,.073,.069,.069).rotation.z=-.024;
  slab(g,cream,0,-.987,.18,1.73,.173,.556,.083);
  for(let k of [-1,1]){
-  const s=group(g,k*.99,0,.143,k*-.18,'wood');
+  const s=group(g,k*1.02,0,.182,k*-.217,'wood');s.rotation.z=.028*sin(k*5+x);
   slab(s,color,0,0,0,.594,1.789,.157,.075);
   for(let j=-3;j<=3;j++)slat(s,color,.008*cos(j*4),j*.213,.091,.511,.174,.132).rotation.set(-.235,0,.033*sin(j*6.9));
   for(let j of [-1,1])slat(s,0x284554,k*.195,j*.667,.166,.236,.108,.089).rotation.z=.069*j;
@@ -193,10 +200,10 @@ export function house(x,z,W,D,rot=0,c=pick(paint),sh=pick(shades),store='',heigh
  roofBlock.surface=(u,k)=>roofBlock.top-.281*Math.abs(rot%PI===0?k-z:u-x);
  placeBlock(g,-w*.54,-d*.31,.74,.74,h+1.627,h+.32,'chimney');
  shade(g,0,0,W*1.78,D*1.78);
- box(g,c,0,h*.5,0,W,h,D,.031);
- box(g,milk,0,.21,0,W+.17,.42,D+.173);
- box(g,white,0,h-.176,0,W+.217,.218,D+.213);
- box(g,pick(roof),0,h+.027,0,W+.58,.204,D+.606);
+ plasterWall(g,c,W,h,D);
+ box(g,milk,0,.21,0,W+.17,.42,D+.173,.038);
+ box(g,white,0,h-.176,0,W+.217,.218,D+.213,.043);
+ box(g,pick(roof),0,h+.027,0,W+.58,.204,D+.606,.044);
  const pitch=.274;
  for(let k of [-1,1]){
   let a=group(g,0,h+.11,k*(d+.19)*.5,0,'roof');a.rotation.x=k*pitch;
@@ -275,14 +282,14 @@ export function bench(x,z,ry=0){
   box(p,navy,k*.92,.273,0,.127,.547,.673);
   box(p,navy,k*.92,.817,-.357,.105,.92,.108)
  }
- for(let j of [-1,0,1])box(p,wood,0,.532,j*.24,2.474,.118,.214,.048);
- for(let j=0;j<2;j++)box(p,wood,0,.903+j*.251,-.324,2.45,.219,.101,.067);
+ for(let j of [-1,0,1])slab(p,wood,0,.532,j*.24,2.474,.118,.214,.057).rotation.z=.008*j;
+ for(let j=0;j<2;j++)slab(p,wood,0,.903+j*.251,-.324,2.45,.219,.101,.048).rotation.x=-.117;
  spot(x,z,1.92,'Take a catnap','nap')
 }
 export function cafe(x,z,c=red,byDoor=false){
  const g=group(town,x,0,z,0,'wood');
  shade(g,0,0,2);wall(x,z,1.44,1.42,.99);wall(x,z,.18,.18,2.8);
- cyl(g,0xf6e5c5,0,.927,0,.8,.8,.12,32);cyl(g,0x427288,0,.432,0,.091,.144,.867);cyl(g,0x427288,0,.057,0,.416,.466,.114);
+ mesh(g,geo('cafe-round',()=>thrown([[0,.862],[.714,.864],[.787,.88],[.807,.928],[.79,.97],[.744,.983],[0,.983]],24,2.72)),0xffe3b6,0,0,0);cyl(g,0x427288,0,.432,0,.091,.144,.867);cyl(g,0x427288,0,.057,0,.416,.466,.114);
  for(let k of [-1,1]){
   if(byDoor&&k===1)continue;
   const a=group(g,0,0,k*1.235,k===1?PI:0);
@@ -294,7 +301,7 @@ export function cafe(x,z,c=red,byDoor=false){
    for(let j of [-1,1])line(a,blue,[i*.296,0,j*.265],[i*.231,.5,j*.224],.047);
    line(a,blue,[i*.241,.472,-.26],[i*.285,1.129,-.422],.039)
   }
-  box(a,blue,0,1.061,-.405,.726,.221,.096,.13)
+  slab(a,blue,0,1.061,-.405,.726,.221,.096,.044).rotation.x=-.188
  }
  cyl(g,wood,0,1.96,0,.056,.069,2.46);
  halo(x,2.32,z,1.7,5.3);

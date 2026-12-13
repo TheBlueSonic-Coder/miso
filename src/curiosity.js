@@ -1,12 +1,29 @@
-import {T,group,box,orb,wall,shade,blockShade,PI,cos,sin,move,floorAt,onLand} from './engine.js';
+import {T,group,box,orb,wall,shade,blockShade,PI,cos,sin,move,floorAt,onLand,geo,mesh} from './engine.js';
 import {slab,leaf} from './mould.js';
 import {lettering} from './lettering.js';
+import {pressBlock} from './sculpt.js';
+import {imprint} from './imprint.js';
 export const piazzaBox=carton(-2.10,7.45);
 export function carton(x,z){
  return {x,y:.061,z,r:2.35,action:'hide',label:'Hide in the box'}
 }
+// Four folded flaps surround the same clear opening as the original box.
+// Curl the tips and push in a crease where a thumb folded the front lip.
+function flap(side){
+ const g=side?pressBlock(.467,.164,2.053,.079,4):pressBlock(2.229,.203,.43,.096,3);
+ const p=g.attributes.position;
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),u=side?z:x,v=side?x:z;
+  const sag=.035*(1-u*u),pinch=Math.exp(-((u+.56)**2)*14);
+  const bend=-sag+.03*u+.13*v*v-.31*v+.024*sin(6*u);
+  if(side)p.setXYZ(i,x+.052*u*u,y+bend-.061*v,z+.033*x);
+  else p.setXYZ(i,x+.017*z,y+bend-.027*pinch,z+.013*sin(5*u)-.022*pinch+.046*y)
+ }
+ g.computeVertexNormals();
+ return imprint(g,(i,x,y,z)=>[.39+.51*Math.abs(y*4),.81*Math.max(0,-y*5)])
+}
 export function delivery(g,p){
- const a=group(g,p.x,0,p.z,0,'wood'),card=0xda8a4d;
+ const a=group(g,p.x,0,p.z,.087,'wood'),card=0xda8a4d;
  // Keep the original solid and floor for jumping, hiding and leaving.
  wall(p.x,p.z,2.24,2.16,1.02,0,'carton');
  blockShade(a,0,0,2.24,2.16);
@@ -17,15 +34,16 @@ export function delivery(g,p){
   slab(side,0xd6884b,1.007,.515,0,.215,1.014,2.046,.102,2);
   // One flap is tucked back against the opening, beside the cat's tail.
   const fold=s>0;
-  slab(side,0xef9953,0,1.002,1.194,2.206,.168,.394,.082,4).rotation.x=.224;
-  slab(side,0xe29552,fold?.978:1.193,1.005,0,.393,.15,1.995,.072,3).rotation.z=fold?.236:-.207;
-  const label=group(side,.031,.462,1.145,0,'prop');
-  label.rotation.z=.027*s;
-  slab(label,0xffd7a1,0,0,0,1.302,.653,.13,.063,6);
-  lettering(label,'LIMONI',0x086762,0,-.118,.063,.917,.182);
+  mesh(side,geo('limoni-lip',()=>flap(false)),0xf69c58,0,1.04,1.182).rotation.x=.116;
+  const wing=mesh(side,geo('limoni-wing',()=>flap(true)),0xe89555,fold?1.045:1.236,1.009,0);
+  wing.rotation.z=fold?.286:-.111;
+  const label=group(side,.024,.474,1.139,0,'prop');
+  label.rotation.z=.049*s;
+  slab(label,0xffd7a1,0,0,0,1.316,.644,.128,.063,6);
+  lettering(label,'LIMONI',0x086762,0,-.118,.06,.894,.176);
   const fruit=group(label,-.028,.121,.084,0,'petal');
-  fruit.rotation.z=.38;
-  orb(fruit,0xffba12,0,0,0,.186,.113,.084,16);
+  fruit.rotation.z=.402;
+  orb(fruit,0xffba12,0,0,0,.196,.114,.083,16);
   for(const tip of [-1,1])orb(fruit,0xffb41c,.17*tip,0,0,.035,.033,.029);
   leaf(fruit,0x539237,.245,.007,.007,.114,-2.19);
   slab(side,0xb46a37,1.117,.625,0,.039,.123,.56,.018,3)
