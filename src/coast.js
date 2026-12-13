@@ -29,7 +29,9 @@ export function paving(){
  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(8,7);
  const p=plane(town,new T.MeshLambertMaterial({map}),0,-.037,12,68,56);p.rotation.x=-PI/2;p.userData.finish='paving';p.renderOrder=800;
  cobbledSquare();
- box(town,0xbd9272,0,-1.05,12,67.98,2,55.98);
+ // Draw the island foundation after the pavement. Only the exposed
+ // edges along the sea wall need the full clay and shadow shader.
+ box(town,0xbd9272,0,-1.05,12,67.98,2,55.98).renderOrder=810;
  for(let [x,z,w,d] of [[0,-15.78,68,.45],[0,39.78,68,.45],[-33.78,12,.45,55.25],[33.78,12,.45,55.25]]){
   const n=Math.round((w+d)/1.1);
   for(let i=0;i<n;i++){

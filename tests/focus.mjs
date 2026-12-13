@@ -65,3 +65,41 @@ export async function checkFocus({p,shot,tick}){
  await pause();await tick();
  console.log('Sharp foreground, soft distance, clear movement, Eco, reload and blocked preference writes passed.')
 }
+
+// A repeatable slow-frame sequence exercises the Auto decisions. No
+// real device has to freeze, and no game internals are exposed to the page.
+export async function checkAuto({p,shot,tick}){
+ const pixels=()=>p.locator('#world').evaluate(c=>c.width*c.height);
+ const focus=p.locator('#focus'),quality=p.locator('#quality');
+ const pause=()=>p.keyboard.press('Escape');
+ const initial=await pixels();
+ assert.equal(initial,1280*764);
+ for(let i=0;i<21;i++)await tick(83);
+ const reduced=await pixels();
+ assert.ok(reduced>795000&&reduced<=800000);
+ await shot('reduced');await pause();
+ assert.equal(await quality.innerText(),'Graphics · Auto');
+ assert.ok(await focus.isEnabled());
+ assert.equal(await focus.getAttribute('aria-pressed'),'true');
+ await pause();
+ for(let i=0;i<21;i++)await tick(83);
+ const light=await pixels();
+ assert.ok(light>596000&&light<=601000);
+ await shot('small-detail');await pause();
+ assert.ok(await focus.isEnabled());await pause();
+ for(let i=0;i<21;i++)await tick(83);
+ assert.equal(await pixels(),light);
+ await shot('light');await pause();
+ assert.equal(await quality.innerText(),'Graphics · Auto');
+ assert.ok(await focus.isDisabled());
+ assert.match(await p.locator('#lensInfo').innerText(),/Auto is using Eco/);
+ await shot('fallback-menu');
+ await quality.dispatchEvent('click');
+ assert.equal(await quality.innerText(),'Graphics · High');
+ assert.ok(await focus.isEnabled());
+ assert.equal(await focus.getAttribute('aria-pressed'),'true');
+ await pause();await tick(83);
+ assert.equal(await pixels(),initial);
+ assert.equal(await p.evaluate(()=>document.querySelector('#world').getContext('webgl2').getError()),0);
+ console.log('Auto keeps focus through two reductions, falls back under sustained load and restores High.',{initial,reduced,light})
+}

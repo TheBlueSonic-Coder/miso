@@ -1,4 +1,4 @@
-import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clamp,lerp,v,spots,blocks,inside,move,floorAt,spot,painted,visibility,geo,shadowResolution} from './engine.js';
+import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clamp,lerp,v,spots,blocks,inside,move,floorAt,spot,painted,visibility,geo,shadowResolution,autoBudget} from './engine.js';
 import {moving,prepareMotion,drawMotion} from './motion.js';
 import {drawClay} from './finish.js';
 import {readFocus} from './focus.js';
@@ -12,7 +12,7 @@ import {showMenu,bindControls,playSound} from './ui.js';
 import {support,heightAt,ring} from './engine.js';
 import {perches,roofChoices,startRoute,updateRoute,tickRoofs} from './roofs.js';
 import {profiles,goal,activity,startTrail,walkTrail,leaveTrail,restore,serialize} from './friends.js';
-import {advanceClock,skipTo,timeText,period,updateSky} from './summer.js';
+import {advanceClock,skipTo,timeText,period,updateSky,drawLights} from './summer.js';
 import {plan,placeForHour,resumeDay,updateRoutine,reconnect,walkTime} from './routines.js';
 import {walkingMap,walkPath} from './streets.js';
 import {createPeople,movePeople,cafeBowl,sill,offer,visit,meal,bowlFull,windowNap,adopt,invitation,hint} from './neighbours.js';
@@ -234,8 +234,8 @@ let arrival=null,eat=0,lastSaved=-1;
 const atWindow=()=>{
  // Choose the open side of the window so the café owner doesn't mask Miso.
  const sofia=S.people[0];
- S.yaw=sofia.active&&sofia.z>sill.z ? -2.34 : -.78;
- S.pitch=.234;S.zoom=4.77;camDist=4.84
+ S.yaw=sofia.active&&sofia.z>sill.z ? -2.08 : -1.07;
+ S.pitch=.132;S.zoom=6.11;camDist=6.34
 };
 function cafeAction(a){
  if(a.action==='person'){
@@ -726,7 +726,10 @@ function physics(dt,t){
 let cameraY=0,camDist=5.54;
 function view(dt){
  const sx=sin(S.yaw),sz=cos(S.yaw);
- cameraY=lerp(cameraY,cat.y,1-Math.exp(-dt*(cat.route?.kind==='leap'?7:cat.climb?18:cat.vy?6.4:13)));
+ // Frame the adopted seat a little lower so the nameplate stays above
+ // the controls. Ease back into the ordinary view when leaving it.
+ const seat=S.insideCafe||S.portrait?0:clamp(1.44-dist(sill),0,1)*clamp(1-Math.abs(cat.y-sill.y)*2.2,0,1);
+ cameraY=lerp(cameraY,cat.y-.836*seat,1-Math.exp(-dt*(cat.route?.kind==='leap'?7:cat.climb?18:cat.vy?6.4:13)));
  cameraY=clamp(cameraY,cat.y-.88,cat.y+1.1);
  const base=(S.portrait?.89:1.27)+cameraY,cx=cat.x,cz=cat.z;
  const pitch=S.pitch,dy=sin(pitch+.08),flat=cos(pitch+.08);
@@ -885,7 +888,7 @@ function animate(dt,t){
    a.o.rotation.y=.497*sin(t*2+a.i);a.o.rotation.z=.184+.133*sin(2.45*t);
    a.glow.position.copy(a.o.position)
   }
-  flock.draw(S,t);updateSky(S.hour,t);visibility(cat);drawMotion()
+  flock.draw(S,t);updateSky(S.hour,t);visibility(cat);drawLights();drawMotion()
  }
  drawCats(stage,S);
  for(let i=flecks.length-1;i>=0;i--){
@@ -928,9 +931,12 @@ function frame(now){
   if(++frames>5&&document.visibilityState==='visible'&&delta>1&&delta<4000&&S.quality==='Auto'&&!lightweight){
    samples.push(delta);
    if(samples.length>=16){
-    const median=samples.sort((a,b)=>a-b)[8];samples=[];
-    if(median>65){lightweight=true;autoPixels=800000;resize()}
-    else if(median>39&&autoPixels>1060000){autoPixels=autoPixels>1550000?1490000:1050000;resize()}
+    samples.sort((a,b)=>a-b);
+    const median=(samples[7]+samples[8])*.5;samples=[];
+    const {width,height}=renderer.domElement;
+    const step=autoBudget(median,width*height);
+    // Exclude allocation and the first few frames at a new size.
+    if(step){lightweight=step.eco;autoPixels=step.pixels;frames=0;resize()}
    }
   }
   S.time+=dt;animate(dt,S.time);

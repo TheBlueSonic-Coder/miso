@@ -9,7 +9,9 @@ const trace=process.argv.includes('--trace');
 const hash=createHash('sha256').update(readFileSync(file)).digest('hex');
 const browser=await chromium.launch({channel:'chrome',args:process.argv.includes('--native')?[]:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
- const page=await browser.newPage({offline:true,viewport:{width:800,height:500}});
+ const viewport=process.argv.includes('--desktop')?{width:1920,height:1080}:
+  process.argv.includes('--wide')?{width:1280,height:764}:{width:800,height:500};
+ const page=await browser.newPage({offline:true,viewport});
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,500))});
@@ -17,12 +19,13 @@ try{
  await page.addInitScript(()=>{
   // Observe GL submissions on the world canvas only, grouped by animation frame.
   const proto=WebGL2RenderingContext.prototype;
-  let calls=0,triangles=0,last=0;
+  let calls=0,triangles=0,last=0,size='';
   window.framesDrawn=[];
   for(const name of ['drawElements','drawElementsInstanced','drawArrays','drawArraysInstanced']){
    const original=proto[name];
    proto[name]=function(...args){
     if(this.canvas.id==='world'){
+     if(!calls)size=this.drawingBufferWidth+'x'+this.drawingBufferHeight;
      calls++;
      if(args[0]===this.TRIANGLES)triangles+=args[name.includes('Elements')?1:2]*(name.endsWith('Instanced')?args.at(-1):1)/3;
     }
@@ -30,14 +33,19 @@ try{
    }
   }
   function measure(now){
-   if(calls&&last)window.framesDrawn.push({dt:now-last,calls,triangles:Math.round(triangles)});
+   if(calls&&last)window.framesDrawn.push({dt:now-last,calls,triangles:Math.round(triangles),size});
    calls=triangles=0;last=now;requestAnimationFrame(measure)
   }
   requestAnimationFrame(measure)
  });
  await page.goto(pathToFileURL(file).href);
  await page.getByText('Play as Miso',{exact:true}).click();
- await page.waitForFunction(()=>window.framesDrawn.length>=28,null,{timeout:90000});
+ // Chrome can draw a variable number of creator frames before the click.
+ // Discard them at the frame boundary so sampling starts in the square.
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>{
+  window.framesDrawn.length=0;resolve()
+ })));
+ await page.waitForFunction(()=>window.framesDrawn.length>=28,null,{timeout:process.argv.includes('--native')?90000:180000});
  const rows=await page.evaluate(()=>window.framesDrawn.slice(8,28));
  const percentile=(key,q,frames=rows)=>+frames.map(v=>v[key]).sort((a,b)=>a-b)[Math.ceil(frames.length*q)-1].toFixed(1);
  assert.ok(rows.every(r=>r.dt>0&&r.calls>0&&r.triangles>0));
@@ -47,11 +55,20 @@ try{
   // of Porto Miao time passes in 15 real seconds with the clock running.
   await page.waitForFunction(()=>window.framesDrawn.slice(28).reduce((t,r)=>t+r.dt,0)>32000,null,{timeout:90000});
   const settled=await page.evaluate(()=>window.framesDrawn.slice(28));
+  const sequence=rows.concat(settled),sizes=[];
+  for(const size of new Set(sequence.map(r=>r.size))){
+   const subset=sequence.filter(r=>r.size===size);
+   sizes.push({size,frames:subset.length,medianMs:percentile('dt',.5,subset),longest:percentile('dt',1,subset)})
+  }
+  console.log({sizes});
   console.log({frames:settled.length,medianMs:percentile('dt',.5,settled),p95Ms:percentile('dt',.95,settled),
    p99Ms:percentile('dt',.99,settled),calls:percentile('calls',.5,settled),triangles:percentile('triangles',.5,settled),
    longest:settled.sort((a,b)=>b.dt-a.dt).slice(0,5)})
  }
  await page.keyboard.press('Escape');
+ const size=await page.locator('#world').evaluate(c=>[c.width,c.height]);
+ const lens=page.locator('#focus');
+ console.log({viewport,buffer:size,softFocusAvailable:await lens.count()?await lens.isEnabled():'n/a'});
  await page.getByText('Your cats & saves',{exact:true}).click();
  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#backup').click()]);
  const save=await download.path();

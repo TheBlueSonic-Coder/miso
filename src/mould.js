@@ -94,7 +94,10 @@ export function cobbledSquare(){
  const colors=[0xdfb294,0xf1c7a8,0xf6cbaa,0xf3c198,0xe9b799,0xe7b494,0xd7aa89,0xf6c9a6,0xeec4a1];
  const square=group(town,0,0,0,0,'paving');
  const stones=Array.from({length:5},(_,i)=>cobble(i));
- box(square,0xc08b71,0,-.048,-.76,11.75,.039,29.86).castShadow=false;
+ // Let the depth buffer reject the hidden areas of the clay backing.
+ // Props go first, then the stones, then the small gaps between them.
+ const bed=box(square,0xc08b71,0,-.048,-.76,11.75,.039,29.86);
+ bed.castShadow=false;bed.renderOrder=790;
  let z=-15.79;
  for(let row=0;z<14;row++){
   const d=.46+.234*roll();
@@ -103,7 +106,7 @@ export function cobbledSquare(){
    const w=.627+.523*roll();
    const o=mesh(square,stones[Math.floor(roll()*5)],colors[Math.floor(roll()*colors.length)],
     x+w*.5,.004*roll(),z+d*.5,w-.012,1,d-.012);
-   o.rotation.y=(roll()-.5)*.044;o.castShadow=false;
+   o.rotation.y=(roll()-.5)*.044;o.castShadow=false;o.renderOrder=780;
    x+=w
   }
   z+=d

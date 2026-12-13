@@ -30,6 +30,24 @@ export function checkClay(game){
  assert.ok(morning.x>0&&sunset.x<0&&sunset.y<game.keyDirection(12).y);
  console.log('Continuous low evening light and bounded ground shadows passed.');
  assert.equal(storageKey,'porto-miao-clay-c5');
+ // A busy large window gets a smaller full-detail image first. A renderer
+ // that stays slow at that size can still bypass the depth target.
+ assert.deepEqual(game.autoBudget(83,1920*1080),{pixels:800000,eco:false});
+ assert.deepEqual(game.autoBudget(83,1192*670),{pixels:601000,eco:false});
+ assert.deepEqual(game.autoBudget(83,1033*581),{pixels:601000,eco:true});
+ assert.deepEqual(game.autoBudget(230,1920*1080),{pixels:601000,eco:true});
+ assert.equal(game.autoBudget(33,1920*1080),null);
+ assert.equal(game.autoBudget(50,800*500),null);
+ for(const ms of [40,55,76]){
+  let pixels=2100000,steps=0;
+  while(true){
+   const next=game.autoBudget(ms,pixels);
+   if(!next)break;
+   assert.ok((next.eco||next.pixels<pixels)&&++steps<=5);
+   if(next.eco)break;
+   pixels=next.pixels
+  }
+ }
  assert.equal(game.focusKey,'porto-miao-clay-focus-1');
  assert.ok(game.readFocus()&&!game.saveFocus(true),'Blocked local storage must be safe');
  const resting={speed:0,vy:0,y:0};
@@ -40,6 +58,13 @@ export function checkClay(game){
  }
  assert.equal(game.focusStrength(1,resting,0,true,false,false),0);
  assert.ok(game.focusStrength(0,resting,1,false,true,true)<game.focusStrength(0,resting,1,false,false,true));
+ // The focus transition should take the same time at different frame rates.
+ const eased=rate=>{
+  let value=0;
+  for(let i=0;i<rate/2;i++)value=game.focusStrength(value,resting,1/rate,false,false,true);
+  return value
+ };
+ assert.ok(Math.abs(eased(20)-eased(60))<1e-6);
  const focusCam=new T.PerspectiveCamera(53,1,.055,330);
  focusCam.position.set(0,1,5);focusCam.lookAt(0,1,0);focusCam.updateMatrixWorld();
  const testCat=z=>{
@@ -50,6 +75,15 @@ export function checkClay(game){
  assert.ok(game.focusPlane(focusCam,lead,testCat(-4))>9,'Keep nearby companions sharp');
  assert.equal(game.focusPlane(focusCam,lead,testCat(-8)),game.focusPlane(focusCam,lead));
  assert.ok(game.focusPlane(focusCam,lead)>6.4,'Keep reachable objects sharp');
+ const pal=testCat(-4);pal.visible=false;
+ assert.equal(game.focusPlane(focusCam,lead,pal),game.focusPlane(focusCam,lead));
+ // Orbit round to the cat's side. A companion across the frame no
+ // longer extends the clear distance, even at the same physical range.
+ pal.visible=true;
+ focusCam.position.set(5,1,0);focusCam.lookAt(0,1,0);focusCam.updateMatrixWorld();
+ assert.equal(game.focusPlane(focusCam,lead,pal),game.focusPlane(focusCam,lead));
+ focusCam.position.set(0,1,.23);focusCam.lookAt(0,1,0);focusCam.updateMatrixWorld();
+ assert.equal(game.focusPlane(focusCam,lead),2.65,'Camera at a wall');
  console.log('Focus easing, movement, nearby companions and independent preferences passed.');
  assert.notEqual(workshopKey,storageKey);
  assert.deepEqual(readLook(null),finishes.Handmade);
@@ -139,6 +173,23 @@ export function checkClay(game){
   m.onAfterShadow();assert.equal(m.count,n)
  });
  renderer.shadowMap.needsUpdate=false;visibility(target);assert.equal(total(),visible);
+ // The strand above the café seat and all eight of its glows must leave
+ // the camera path together, then return on the first frame back outside.
+ game.updateSky(20.17,0);renderer.shadowMap.needsUpdate=false;
+ const lightsFrom=(point,x,y,z)=>{
+  camera.position.set(x,y,z);camera.lookAt(point.x,point.y+1.14,point.z);
+  camera.updateMatrixWorld();visibility(point);game.drawLights();
+  let count=0;
+  scene.traverseVisible(o=>{
+   if(o.isInstancedMesh&&o.material.blending===T.AdditiveBlending)count+=o.count
+  });
+  return count
+ };
+ const full=lightsFrom(target,0,2.6,14);
+ assert.ok(full>8);
+ assert.equal(lightsFrom(game.sill,-.09,2.66,6.59),full-8,'Window lights block the cat');
+ assert.equal(lightsFrom(target,0,2.6,14),full,'Lights did not return');
+ console.log('Window camera clears the café strand and its eight glows together.');
  prepareMotion();
  worldTick(1);tickRoofs(1,new Set());drawMotion();
  const batches=new Set();

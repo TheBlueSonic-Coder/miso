@@ -213,8 +213,15 @@ function windowSeat(){
  },128);
  sign=plane(scene,new T.MeshLambertMaterial({map:label,emissive:0x101c1f}),sill.x-.719,sill.y-.453,sill.z,1.253,.423);
  sign.rotation.y=-PI/2;
- halo(4.57,2.32,3.07,1.7);
- orb(town,lantern,4.57,2.32,3.07,.132)
+ // Hang the little light beside the window. It stays attached to the
+ // plaster even when the awning and string lights are out of sight.
+ const lamp=group(town,5.744,2.28,1.796);
+ box(lamp,navy,.254,.137,0,.116,.385,.178,.07);
+ box(lamp,navy,.108,.238,0,.379,.083,.092,.07);
+ orb(lamp,navy,0,.156,0,.184,.09,.184,10);
+ orb(lamp,lantern,0,0,0,.133,.164,.133);
+ orb(lamp,navy,0,-.145,0,.103,.051,.103,8);
+ halo(5.744,2.28,1.796,1.65)
 }
 export function buildResidents(people,customers=[]){
  windowSeat();balcony();

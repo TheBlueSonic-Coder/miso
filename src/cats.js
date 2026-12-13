@@ -495,6 +495,9 @@ export function prepareCats(){
  for(const arr of list.values()){
   const g=arr[0].geometry;
   const obj=new T.InstancedMesh(g,arr[0].material.isMeshPhongMaterial?glaze():clayMat({side:arr[0].material.side,vertexColors:!!g.attributes.color},arr[0].material.userData.pressed),arr.length);
+  // The cat often fills the foreground. Draw the opaque parts early so
+  // they can mask expensive lighting on the courtyard behind them.
+  obj.renderOrder=-1;
   obj.instanceMatrix.setUsage(T.DynamicDrawUsage);obj.frustumCulled=false;obj.receiveShadow=true;
   arr.forEach((m,i)=>obj.setColorAt(i,m.material.color));scene.add(obj);anim.push([obj,arr])
  }

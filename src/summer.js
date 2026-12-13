@@ -1,4 +1,4 @@
-import {T,scene,town,renderer,camera,sun,hemisphere,group,cyl,orb,plane,line,painted,v,PI,TAU,sin,cos,lerp,clamp} from './engine.js';
+import {T,scene,town,renderer,camera,sun,hemisphere,group,overheadGroup,cyl,orb,plane,line,painted,v,PI,TAU,sin,cos,lerp,clamp} from './engine.js';
 import {look,temperature} from './clay-settings.js';
 import {surface} from './clay.js';
 
@@ -145,7 +145,8 @@ const pool=new T.MeshBasicMaterial({map:haze,color:0xffb75e,transparent:true,dep
 const glows=group(scene),bulbs=[],pools=[];
 let gleam;
 const transform=new T.Matrix4();
-function drawLights(){
+export function drawLights(){
+ if(!glows.visible)return;
  // Each bulb keeps its own position and scale. The additive sprites share
  // a single camera-facing draw, and the floor pools use one static buffer.
  if(!gleam){
@@ -156,24 +157,25 @@ function drawLights(){
   pools.forEach((matrix,i)=>puddles.setMatrixAt(i,matrix));
   glows.add(gleam,puddles)
  }
- for(let i=0;i<bulbs.length;i++){
-  const {position,scale}=bulbs[i];
-  gleam.setMatrixAt(i,transform.compose(position,camera.quaternion,scale))
+ gleam.count=0;
+ for(const {position,scale,sightline} of bulbs){
+  if(!sightline?.hidden)gleam.setMatrixAt(gleam.count++,transform.compose(position,camera.quaternion,scale))
  }
  gleam.instanceMatrix.needsUpdate=true
 }
-export function halo(x,y,z,size,ground=0){
- bulbs.push({position:v(x,y,z),scale:v(size,size,1)});
+export function halo(x,y,z,size,ground=0,sightline){
+ bulbs.push({position:v(x,y,z),scale:v(size,size,1),sightline});
  if(ground)pools.push(new T.Matrix4().makeRotationX(-PI/2).scale(v(ground,ground,1)).setPosition(x,.035,z))
 }
 export function stringLights(x,z,xx,zz,y,n=9,sag=3.147){
+ const wire=overheadGroup(town,.42);
  const at=u=>[lerp(x,xx,u),y-sag*u*(1-u),lerp(z,zz,u)];
  for(let i=0;i<n;i++){
-  line(town,0x483535,at(i/n),at((i+1)/n),.037);
+  line(wire,0x483535,at(i/n),at((i+1)/n),.037);
   const [a,b,c]=at((i+.5)/n);
-  cyl(town,0x353044,a,b-.081,c,.054,.074,.157,9);
-  orb(town,lantern,a,b-.213,c,.122,.143,.121,12);
-  halo(a,b-.22,c,1.211)
+  cyl(wire,0x353044,a,b-.081,c,.054,.074,.157,9);
+  orb(wire,lantern,a,b-.213,c,.122,.143,.121,12);
+  halo(a,b-.22,c,1.211,0,wire.userData.sightline)
  }
 }
 const lights=[];
@@ -231,6 +233,5 @@ export function updateSky(h,t){
  lantern.emissive.setHex(0xffad27).multiplyScalar(lamps*1.02);
  beacon.emissive.setHex(0xffe894).multiplyScalar(night*(.78+.67*Math.pow(.5+.5*sin(1.4*t),12)));
  shine.opacity=lamps*.314;pool.opacity=lamps*.438;glows.visible=lamps>.008;
- if(glows.visible)drawLights();
  for(const {l,strength} of lights)l.intensity=lamps*strength*(.704+.262*night)
 }

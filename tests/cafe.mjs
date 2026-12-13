@@ -79,7 +79,14 @@ try{
   await p.keyboard.press('Escape')
  };
  if(study&&!clay)await graphics('Auto');
- if(workshop){
+ if(process.argv.includes('--homecoming')){
+  const {homecoming}=await import('./homecoming.mjs');
+  await homecoming({p,tick,shot});assert.deepEqual(errors,[])
+ }else if(process.argv.includes('--budget')){
+  assert.ok(clay,'Use --clay --budget for the desktop viewport');
+  const {checkAuto}=await import('./focus.mjs');
+  await checkAuto({p,tick,shot});assert.deepEqual(errors,[])
+ }else if(workshop){
   const {checkWorkshop}=await import('./workshop.mjs');
   await checkWorkshop({p,tick,shot,walk,touch:process.argv.includes('--touch')});
   assert.deepEqual(errors,[]);

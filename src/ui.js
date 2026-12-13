@@ -327,9 +327,10 @@ export function showMenu(S,menu,save,home,reset){
   function labelOptics(saved=true){
    const eco=S.usingEco();
    q.textContent='Graphics · '+S.quality;
-   focus.textContent='Soft focus · '+(S.focusEnabled?'On':'Off');
-   focus.setAttribute('aria-pressed',S.focusEnabled);focus.disabled=eco;
-   info.textContent=eco?'Eco keeps the whole scene sharp.':!saved?'This setting lasts until you close the tab.':
+   focus.textContent=eco?'Soft focus':'Soft focus · '+(S.focusEnabled?'On':'Off');
+   focus.setAttribute('aria-pressed',!eco&&S.focusEnabled);focus.disabled=eco;
+   const sharp=S.quality==='Auto'?'Auto is using Eco. Choose High for soft focus.':'Eco keeps the whole scene sharp.';
+   info.textContent=eco?sharp:!saved?'This setting lasts until you close the tab.':
     S.focusEnabled?'The background softens when your cat stops.':'The whole scene stays sharp.'
   }
   labelOptics();

@@ -19,6 +19,16 @@ export const hemisphere=new T.HemisphereLight(0xfffaff,0xffdece,1.99);
 scene.add(hemisphere,sun,sun.target);
 sun.castShadow=true;Object.assign(sun.shadow.camera,{near:1,far:125,top:56,bottom:-56,left:-56,right:56});
 sun.shadow.camera.updateProjectionMatrix();
+// Auto samples the real buffer. On a large display, try a smaller image
+// with full lighting before losing the contact shadows and soft focus.
+// A very slow renderer can go straight to the lighter path.
+export function autoBudget(median,pixels){
+ if(median>160||median>65&&pixels<640000)return {pixels:601000,eco:true};
+ if(median>56&&pixels>=640000&&pixels<850000)return {pixels:601000,eco:false};
+ if(median<=39||pixels<850000)return null;
+ const budget=median>65||pixels<=1080000?800000:pixels<=1550000?1050000:1490000;
+ return {pixels:budget,eco:false}
+}
 // Small drawing buffers gain very little from a 4096² sun texture. Resize
 // the cached target with its viewport so the two stay in sync after a switch.
 export function shadowResolution(quality,pixels){
@@ -43,8 +53,11 @@ export function finishAs(obj,finish){
  return obj
 }
 const overhead=[];
-export function overheadGroup(p){
- const g=group(p);overhead.push(g);return g
+export function overheadGroup(p,margin=.12){
+ const g=group(p);
+ // The state is shared with any glow belonging to this overhead piece.
+ // Keep only the bounds and visibility once the static model is batched.
+ g.userData.sightline={margin,hidden:false};overhead.push(g);return g
 }
 export const town=group(scene), mats=new Map(),geos=new Map();
 export function mat(c,finish='prop'){
@@ -117,7 +130,9 @@ export function batch(root,destination=scene){
  if(destination===scene)for(let i=0;i<overhead.length;i++){
   const g=overhead[i];
   g.traverse(m=>{if(m.isMesh)m.userData.cover=i+1});
-  overhead[i]={bounds:new T.Box3().setFromObject(g).expandByScalar(.12),hidden:false}
+  const state=g.userData.sightline;
+  state.bounds=new T.Box3().setFromObject(g).expandByScalar(state.margin);
+  overhead[i]=state
  }
  const batches=new Map();
  root.traverse(m=>{
