@@ -1,5 +1,6 @@
 import {T,scene,town,group,orb,box,ring,cyl,rock,line,plane,painted,wall,blockShade,shade,PI,TAU,sin,cos,lerp,clamp,v,camera} from './engine.js';
 import {clayMat} from './clay.js';
+import {piece,face,expression,gesture} from './puppets.js';
 import {slab} from './mould.js';
 import {yarn} from './set-pieces.js';
 import {sill,cafeBowl,bowlFull} from './neighbours.js';
@@ -45,8 +46,10 @@ function mug(g,x,y,z){
 function human(p){
  const id=p.id,c=tones[id],dark=hair[id],shirt=stripes[id],cloth=apron[id];
  const root=group(null),hips=group(root,0,1.1,0),body=group(hips),head=group(body,0,1.224,0);
- if(id===3)root.scale.setScalar(.896);
- if(id===1)root.scale.setScalar(1.056);
+ const height=[1,1.056,.966,.896,1.024,.996,1.03,.95][id];
+ const width=[1.019,1.09,.976,.933,.949,1.044,.986,.938][id];
+ root.scale.set(width,height,width);
+ head.scale.setScalar([1.046,.975,1.057,1.031,1.022,.987,.97,1.035][id]);
  const limbs=[],eyes=[];
  for(const s of [-1,1]){
   let leg=group(hips,.191*s,-.035,0),knee=group(leg,0,-.489,0);
@@ -54,42 +57,36 @@ function human(p){
   orb(knee,navy,0,0,0,.141,.134,.139);
   cyl(knee,navy,0,-.144,0,.141,.123,.321,10);
   cyl(knee,id===1?ochre:ivory,0,-.318,0,.137,.129,.127,10);
-  orb(knee,id===1?ochre:brown,0,-.439,.064,.157,.134,.267);
-  orb(knee,0x533646,0,-.531,.063,.152,.047,.263);
-  const arm=group(body,.425*s,.716,0),elbow=group(arm,0,-.36,0);
-  orb(arm,shirt,0,0,0,.159,.173,.192);
-  cyl(arm,shirt,0,-.138,0,.155,.137,.281);
-  cyl(arm,ivory,0,-.268,0,.146,.146,.079);
-  cyl(arm,c,0,-.34,0,.126,.113,.14);
-  orb(elbow,c,0,0,0,.118);
-  cyl(elbow,c,0,-.16,0,.116,.092,.332);
-  orb(elbow,c,0,-.381,0,.124,.149,.119);
-  orb(elbow,c,-s*.084,-.361,.068,.066,.084,.076);
+  const shoe=piece(knee,'shoe',id===1?ochre:brown);shoe.rotation.y=s*.092;
+  orb(knee,0x533646,0,-.531,.071,.18,.045,.279);
+  const arm=group(body,.408*s,.716,0),elbow=group(arm,0,-.36,0);
+  piece(arm,'sleeve',shirt);
+  orb(arm,ivory,0,-.262,0,.157,.068,.154);
+  cyl(arm,c,0,-.34,0,.128,.121,.146);
+  piece(elbow,'hand',c);
+  orb(elbow,c,-s*.089,-.361,.092,.067,.091,.064).rotation.z=-.23*s;
+  for(let j=0;j<3;j++)orb(elbow,c,.074*(j-1),-.47,.079,.048,.059-.009*(j%2),.053,8);
   limbs.push({arm,elbow,knee,leg,s});
   orb(head,c,.446*s,-.019,0,.096,.122,.091);
   if(id===0||id===2)orb(head,0xffc543,s*.472,-.125,.029,.046,.071,.046)
  }
- orb(body,shirt,0,.47,0,.479,.555,.339);
- cyl(body,id===3?navy:cloth,0,.085,0,.411,.477,.503,18).scale.z=.756;
- cyl(body,id===1?ochre:ivory,0,.271,0,.437,.445,.068,18).scale.z=.79;
+ piece(body,'trunk',shirt);
+ const waist=group(body);
+ piece(waist,'waist',id===3?navy:cloth);
+ piece(body,'sash',id===1?ochre:ivory);
  if(id===0||id===2||id===4){
-  box(body,cloth,0,.546,.326,.511,.531,.068,.091);
+  slab(body,cloth,0,.546,.317,.525,.539,.082,.04);
   for(let s of [-1,1])line(body,cloth,[s*.196,.713,.325],[s*.253,.96,.035],.048);
-  box(body,ivory,0,.038,.373,.395,.166,.053,.138);
+  slab(waist,ivory,0,.046,.358,.396,.175,.068,.032).rotation.z=-.074;
+  for(const s of [-1,1])orb(body,ivory,s*.087,.245,-.366,.129,.069,.067).rotation.z=s*.37;
   if(!id){orb(body,ivory,0,.47,.37,.089,.069,.017);for(let i=-1;i<=1;i++)orb(body,ivory,.079*i,.569-.019*Math.abs(i),.37,.032,.038,.018)}
  }else{
   for(let j=0;j<3;j++)orb(body,ivory,0,.39+j*.167,.348,.037);
   if(id===1)for(let s of [-1,1])line(body,navy,[s*.233,.256,.293],[s*.305,.89,.129],.061);
  }
  cyl(body,c,0,.973,0,.189,.202,.286);
- orb(head,c,0,0,0,.473,.491,.439,22);
- orb(head,dark,0,.104,-.103,.496,.478,.421,18);
- for(let j=-3;j<=3;j++){
-  let a=j*.46;
-  orb(head,dark,.365*sin(a),.349-.104*Math.abs(sin(a)),.293*cos(a),.169,.161+.039*sin(j),.145)
- }
+ face(head,c,dark,id);
  if(!id||id===2){
-  orb(head,dark,.08,.459,-.289,.317,.273,.307);
   orb(head,cloth,0,.398,-.022,.459,.094,.407);
   for(let s of [-1,1])orb(head,cloth,.29+.103*s,.467,.196,.151,.102,.092).rotation.z=s*.584;
  }
@@ -125,19 +122,11 @@ function human(p){
   orb(head,dark,0,-.274,.129,.413,.277,.331);
   orb(head,c,0,-.194,.35,.184,.104,.103)
  }
- for(let s of [-1,1]){
-  const eye=group(head,.175*s,.029,.412,-.01);
-  eyes.push(eye);orb(eye,ink,0,0,0,.047,.074,.038);
-  orb(eye,ivory,.01,.023,.032,.014);
-  orb(head,dark,.182*s,.155,.386,.086,.021,.031).rotation.z=s*-.17;
-  orb(head,0xda7057,.295*s,-.087,.339,.073,.034,.021).rotation.y=s*.627;
-  if(id===3){
-   const lens=ring(head,ink,.182*s,.021,.442,.129,.014,19);
-   lens.rotation.x=0;box(head,ink,0,.042,.452,.15,.029,.026)
-  }
+ const {smile,brows}=expression(head,id,dark,ink,ivory,c,eyes);
+ if(id===3){
+  for(const s of [-1,1])ring(head,ink,.182*s,.021,.459,.129,.014,19).rotation.x=0;
+  box(head,ink,0,.042,.468,.15,.029,.026)
  }
- orb(head,c,0,-.061,.438,.064,.06,.061);
- for(let s of [-1,1])line(head,ink,[0,-.187,.455],[s*.085,-.152,.441],.016,.013);
  p.tray=group(body,0,.438,.71);
  if(p.guest){
   cyl(p.tray,ivory,0,0,0,.143,.117,.226);
@@ -164,7 +153,7 @@ function human(p){
   p.drops=Array.from({length:6},()=>orb(body,0x79ddea,0,0,0,.03,.076,.03,8));
  }
  p.shadow=shade(scene,p.x,p.z,1.97,1.65,p.y+.022);
- Object.assign(p,{root,body,head,limbs,eyes,hips})
+ Object.assign(p,{root,body,head,limbs,eyes,hips,waist,smile,brows})
 }
 function balcony(){
  const deck=group(town,-5.36,4.11,2.62,PI/2);
@@ -239,9 +228,12 @@ export function buildResidents(people,customers=[]){
    baskets.get(m.geometry).push(m)
   })
  }
- const shared=clayMat({},'skin');
+ const materials=new Map();
  for(const [geo,list] of baskets){
-  const m=new T.InstancedMesh(geo,shared,list.length);m.receiveShadow=true;m.frustumCulled=false;
+  const finish=geo.userData.puppetFinish||'skin',vertexColors=!!geo.attributes.color;
+  const key=finish+vertexColors;
+  if(!materials.has(key))materials.set(key,clayMat({vertexColors},finish));
+  const m=new T.InstancedMesh(geo,materials.get(key),list.length);m.receiveShadow=true;m.frustumCulled=false;
   m.instanceMatrix.setUsage(T.DynamicDrawUsage);
   list.forEach((a,i)=>m.setColorAt(i,a.material.color));scene.add(m);parts.push({m,list})
  }
@@ -260,17 +252,18 @@ function coffeeBreak(p,t){
  tray.visible=sit>.94;
  const y=lerp(p.indoors?.673:.445,1.012,sip);
  const z=lerp(.693,.553,sip);
- tray.position.set(.053,y,z);tray.rotation.x=-.47*sip;
+ const lift=.017*sin(time*2.33)*(1-sip);
+ tray.position.set(.053,y+lift,z);tray.rotation.x=-.47*sip;
  for(const {leg,knee,arm,elbow,s} of limbs){
   leg.rotation.x=lerp(s*.53*step,-1.49,sit);
   knee.rotation.x=lerp(Math.max(0,-s*step)*.54,1.55+.022*sin(time*2+s),sit);
   arm.rotation.order='YXZ';arm.rotation.set(lerp(-s*.53*step,-.49,sit),0,.115*s);
   elbow.rotation.x=lerp(-.24,-.9,sit);
   if(s===1&&sit>.01){
-   const reach=Math.hypot(z,.162),down=.716-y;
+   const reach=Math.hypot(z,.184),down=.716-y-lift;
    const bend=Math.acos(clamp(Math.hypot(reach,down)/.741,0,1));
    arm.rotation.x=lerp(arm.rotation.x,bend-Math.atan2(reach,down),sit);
-   arm.rotation.y=-Math.atan2(.162,z)*sit;arm.rotation.z*=1-sit;
+   arm.rotation.y=-Math.atan2(.184,z)*sit;arm.rotation.z*=1-sit;
    elbow.rotation.x=lerp(elbow.rotation.x,-2*bend,sit)
   }
   if(s===-1&&p.greet>0){
@@ -290,7 +283,8 @@ function workPose(p,t){
  if(id===0){
   p.cake.visible=p.duty?.at===16;p.coffee.visible=!p.cake.visible;
   const serving=work*beat;
-  tray.position.z+=.097*serving;tray.position.y-=.113*serving;
+  tray.position.z+=.085*serving;tray.position.y-=.108*serving;
+   tray.rotation.x=-.042-.09*serving;
   body.rotation.x+=.15*serving;head.rotation.y+=.31*work*sin(t);
   if(tray.visible)for(const l of limbs){l.arm.rotation.x-=.11*serving;l.elbow.rotation.x+=.34*serving}
  }else if(id===1){
@@ -372,6 +366,7 @@ export function animateResidents(S,t,stage=scene){
    const {arm,elbow}=limbs[0];
    arm.rotation.x=-.34;arm.rotation.z=-2.42+.321*sin(t*11);elbow.rotation.x=-.371
   }
+  gesture(p,t);
   root.updateMatrixWorld()
  }
  for(const {m,list} of parts){
