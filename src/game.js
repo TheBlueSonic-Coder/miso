@@ -794,7 +794,8 @@ function bubble(el,c,h){
  // Translate relative to the bubble's own size. Reading offsetWidth after
  // positioning each tag forces sequential layouts, even at a standstill.
  const x=Math.round((pos.x+1)*viewW),y=Math.round((1-pos.y)*viewH);
- el.style.transform='translate3d(clamp(6px, '+x+'px - 50%, 100vw - 100% - 6px), calc('+y+'px - 100%), 0)'
+ el.style.transform='translate3d(clamp(6px + var(--safe-l,0px), '+x+'px - 50%, 100vw - 100% - 6px - var(--safe-r,0px)), '+
+  'clamp(6px + var(--safe-t,0px), '+y+'px - 100%, 100vh - 100% - 6px - var(--safe-b,0px)), 0)'
 }
 let lastLabel='';
 const aim=group(scene);

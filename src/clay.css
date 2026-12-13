@@ -64,6 +64,24 @@
 button:focus-visible{outline:3px solid #143a52;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){button,#clock{transition:none}}
 
+/* Keep the canvas and projected bubbles aligned with the whole display.
+   Only the interactive controls need to clear cutouts and the home bar. */
+@media(pointer:coarse){
+ :root{
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
+  --safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px)
+ }
+ #hud,#maker{inset:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l)}
+ #hud{width:auto;height:auto;bottom:max(0px,var(--safe-b) - 20px)}
+ #hud.mixing{bottom:var(--safe-b)}
+ #maker #editCard{max-height:100%}
+ #layer{padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l)}
+ #layer #panel{
+  max-height:calc(100dvh - var(--safe-t) - var(--safe-b) - 24px);
+  max-width:calc(100vw - var(--safe-l) - var(--safe-r) - 12px)
+ }
+}
+
 /* Live colour and light controls. Keep a clear centre for the cat. */
 #panel #openWorkshop,#workshop #keepLook{
  background-color:#136d70;background-image:var(--glaze);background-size:240px,100% 100%;color:#fff2d9;
@@ -156,7 +174,7 @@ button:focus-visible{outline:3px solid #143a52;outline-offset:2px}
  #workshop.folded{top:101px}
 }
 @media(orientation:landscape) and (max-height:530px){
- #workshop:not(.folded){top:6px;right:7px;width:min(42vw,292px);max-height:calc(100dvh - 118px);padding:8px 12px}
+ #workshop:not(.folded){top:6px;right:7px;width:min(42vw,292px);max-height:calc(100% - 118px);padding:8px 12px}
  #hud.mixing :is(#place,nav,#toast,#buddy,#acts){display:none}
  #workshop header{margin:0 0 6px}
  #workshop label{font-size:13px;grid-template-columns:74px 1fr 39px;gap:3px;padding:0}
@@ -171,7 +189,7 @@ button:focus-visible{outline:3px solid #143a52;outline-offset:2px}
  #workshop input::-webkit-slider-thumb{width:23px;height:23px}
 }
 @media(orientation:landscape) and (max-height:392px){
- #workshop:not(.folded){top:4px;right:6px;padding:6px 10px 9px;max-height:calc(100dvh - 101px);border-radius:17px}
+ #workshop:not(.folded){top:4px;right:6px;padding:6px 10px 9px;max-height:calc(100% - 101px);border-radius:17px}
  #workshop header{margin:0 0 3px}
  #workshop .clayTabs{margin:5px 0 0;padding:2px}
  #workshop .clayTabs button,#workshop .clayPresets button{height:26px}

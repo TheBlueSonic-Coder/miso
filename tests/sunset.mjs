@@ -90,10 +90,80 @@ export async function sunset({p,tick,shot}){
     }),'Touch controls clipped at '+width);
     await tap(p.locator('#mew'));await tick()
    }
+   if(current)await insetControls(p,tap,tick,shot)
   }
  }
  assert.equal(await p.evaluate(()=>document.querySelector('#world').getContext('webgl2').getError()),0);
  if(current)assert.equal(await p.evaluate(()=>window.tagReads),0);
  assert.deepEqual(await archive(),story);
  console.log('Sunset portrait, camera input, WebGL and held save passed.',touch?'Touch':'Mouse',quality)
+}
+
+// Cover the whole screen with the WebGL scene. On a phone the browser
+// can reserve strips at the edges for the camera and the system gesture.
+async function insetControls(p,tap,tick,shot){
+ const session=await p.context().newCDPSession(p);
+ const check=async (ids,insets)=>{
+  const problems=await p.evaluate(({ids,insets:s})=>{
+   const rect=id=>document.querySelector(id).getBoundingClientRect();
+   const bad=[];
+   for(const id of ids){
+    const r=rect(id);
+    const minHeight=id==='#place'?12:20; // The place name is text, never a touch target.
+    if(r.width<20||r.height<minHeight||r.left<s.left-1||r.right>innerWidth-s.right+1||
+       r.top<s.top-1||r.bottom>innerHeight-s.bottom+1)bad.push([id,r.toJSON()])
+   }
+   if(ids.includes('#status')){
+    for(const pair of [['#status','nav'],['#status','#place'],['#counters','#place'],['#place','nav'],['#acts','#leap']]){
+     const [a,b]=pair.map(rect);
+     if(a.right>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom)bad.push(['overlap',...pair])
+    }
+   }
+   if(ids.includes('#workshop')){
+    const tray=rect('#workshop'),jump=rect('#leap');
+    if(tray.bottom>jump.top&&tray.right>jump.left)bad.push(['workshop covers jump',tray.toJSON()])
+   }
+   if(ids.includes('#place'))for(const tag of document.querySelectorAll('#bubbles > div:not([hidden])')){
+    const r=tag.getBoundingClientRect();
+    if(r.left<s.left+5||r.right>innerWidth-s.right-5||r.top<s.top+5||
+       r.bottom>innerHeight-s.bottom-5)bad.push(['marker',r.toJSON()])
+   }
+   const world=rect('#world');
+   if(world.width!==innerWidth||world.height!==innerHeight)bad.push(['canvas',world.toJSON()]);
+   return bad
+  },{ids,insets});
+  assert.deepEqual(problems,[],'Phone safe area '+JSON.stringify(problems))
+ };
+ const hit=q=>tap(p.locator(q));
+ try{
+  for(const [width,height,top,right,bottom,left] of [
+   [430,932,59,0,34,0],[932,430,0,59,21,59],[390,844,47,0,34,0],[844,390,0,47,21,47]
+  ]){
+   await p.setViewportSize({width,height});
+   const insets={top,right,bottom,left};
+   await session.send('Emulation.setSafeAreaInsetsOverride',{insets});
+   await tick();await tick();
+   await check(['#status','#counters','#place','nav','#pad','#mew','#leap','#acts'],insets);
+   // Opening the Actions menu pauses WebGL. Inspect that dialog in the
+   // DOM and sample the next rendered frame after the menu has closed.
+   await hit('#acts');assert.ok(await p.locator('#layer').isVisible());
+   await check(['#panel'],insets);
+   const face=p.getByRole('button',{name:'Face camera',exact:true});
+   await tap(face);await tick();
+   assert.ok(await p.locator('#layer').isHidden());
+   await check(['#status','#counters','#place','nav','#pad','#mew','#leap','#acts'],insets);
+   await shot('safe-'+width);
+   await hit('#acts');await tap(p.getByRole('button',{name:'Follow view',exact:true}));await tick();
+   await hit('#status');await tick();
+   await check(['#editCard','#begin','#undo'],insets);
+   await hit('#undo');await tick();assert.ok(await p.locator('#maker').isHidden());
+   await p.keyboard.press('l');await tick();
+   await check(['#workshop','#leap','#pad'],insets);
+   await p.keyboard.press('Escape');await tick()
+  }
+  console.log('Phone cutouts and gesture area passed in portrait and landscape.')
+ }finally{
+  await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+  await session.detach()
+ }
 }
