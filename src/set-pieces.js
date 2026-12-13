@@ -1,4 +1,5 @@
 import {T,mesh,geo,group,orb,ring,TAU,PI,sin,cos} from './engine.js';
+import {atDistance} from './distance.js';
 import {pressBlock,cord,thrown} from './sculpt.js';
 import {slab} from './mould.js';
 import {lettering} from './lettering.js';
@@ -33,8 +34,8 @@ export function coffeeBoard(parent,x,y,z,w){
 
 // A row of overlapping clay barrel tiles. The open end of each has
 // thickness and a visible half-round underside at the eaves.
-function roofTile(){
- const p=[],idx=[],rings=[[.104,-.5],[.132,-.499],[.132,-.137],[.149,-.114],[.131,.235],[.146,.251],[.14,.492],[.101,.497],[.1,.433]];
+function roofTile(simple=false){
+ const p=[],idx=[],rings=simple?[[.132,-.5],[.14,.497],[.101,.497]]:[[.104,-.5],[.132,-.499],[.132,-.137],[.149,-.114],[.131,.235],[.146,.251],[.14,.492],[.101,.497],[.1,.433]];
  const n=4;
  for(let j=0;j<rings.length;j++){
   const [r,z]=rings[j];
@@ -52,7 +53,7 @@ function roofTile(){
  return g
 }
 export function tile(parent,c,x,y,z,length,side,index){
- const m=mesh(parent,geo('terracotta-ridge',roofTile),c,x,y+.012*sin(index*2.3),z,1,1,length*(1+.007*cos(index*8)));
+ const m=mesh(parent,geo('terracotta-ridge',()=>atDistance(roofTile(),roofTile(true),.122)),c,x,y+.012*sin(index*2.3),z,1,1,length*(1+.007*cos(index*8)));
  if(side<0)m.rotation.y=PI;
  return m
 }

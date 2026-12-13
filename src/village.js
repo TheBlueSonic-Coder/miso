@@ -1,4 +1,5 @@
 import {T,scene,town,mesh,orb,rock,cyl,ring,group,box,plane,line,painted,PI,TAU,cos,sin,R,rng,pick,wall,shade,spot,buildings,v,geo} from './engine.js';
+import {atDistance} from './distance.js';
 import {overheadGroup,finishAs} from './engine.js';
 import {slab,bloom,leaf,flowerpot} from './mould.js';
 import {canopy,coffeeBoard,tile} from './set-pieces.js';
@@ -121,6 +122,11 @@ function strip(pennant){
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(path,3));g.setIndex(index);g.computeVertexNormals();return g
 }
+// The thick shutter under each strip already casts its full silhouette.
+function slat(parent,c,...args){
+ const stripMesh=mesh(parent,geo('slat',()=>atDistance(strip(false),new T.BoxGeometry(.967,.947,.83),.025)),c,...args);
+ stripMesh.castShadow=false;return stripMesh
+}
 function windowAt(p,x,y,z,color,blooms,rail){
  let g=group(p,x,y,z),cream=0xfff7df;
  box(g,cream,0,0,.03,1.39,1.94,.16,.057);box(g,navy,0,0,.133,1.14,1.73,.096);
@@ -130,8 +136,8 @@ function windowAt(p,x,y,z,color,blooms,rail){
  for(let k of [-1,1]){
   const s=group(g,k*.99,0,.143,k*-.18,'wood');
   slab(s,color,0,0,0,.594,1.789,.157,.075);
-  for(let j=-3;j<=3;j++)mesh(s,geo('slat',()=>strip(false)),color,.008*cos(j*4),j*.213,.091,.511,.174,.132).rotation.set(-.235,0,.033*sin(j*6.9));
-  for(let j of [-1,1])mesh(s,geo('slat',()=>strip(false)),0x284554,k*.195,j*.667,.166,.236,.108,.089).rotation.z=.069*j;
+  for(let j=-3;j<=3;j++)slat(s,color,.008*cos(j*4),j*.213,.091,.511,.174,.132).rotation.set(-.235,0,.033*sin(j*6.9));
+  for(let j of [-1,1])slat(s,0x284554,k*.195,j*.667,.166,.236,.108,.089).rotation.z=.069*j;
  }
  if(blooms){
   box(g,wood,0,-.761,.316,1.35,.344,.401,.045);box(g,0xdb8552,0,-.614,.324,1.457,.079,.45);

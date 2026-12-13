@@ -1,0 +1,134 @@
+// Wall-clock play in an isolated, offline browser. No game hooks, fake time
+// or readPixels in the loop. Leave the reference machine free of other GPU tests.
+import {chromium} from 'playwright-core';
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {pathToFileURL,fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+const args=process.argv.slice(2);
+const file=args.find(f=>!f.startsWith('--'))||fileURLToPath(new URL('../outputs/clay/Porto Miao.html',import.meta.url));
+const minutes=Number(args.find(s=>s.startsWith('--minutes='))?.split('=')[1]||30);
+assert.ok(Number.isInteger(minutes)&&minutes>=1&&minutes<=120);
+const output=process.env.PORTO_SHOTS;
+if(output)mkdirSync(output,{recursive:true});
+const viewport={width:1280,height:764};
+const report={hash:createHash('sha256').update(readFileSync(file)).digest('hex'),viewport,minutes,
+ stopMotion:args.includes('--stop-motion'),started:new Date().toISOString(),samples:[]};
+const browser=await chromium.launch({channel:'chrome',args:['--mute-audio']});
+const errors=[];
+function stats(rows){
+ const times=rows.map(r=>r[0]).sort((a,b)=>a-b);
+ const quantile=q=>+times[Math.ceil(q*times.length)-1].toFixed(1);
+ const ms=times.reduce((a,b)=>a+b,0);
+ const buffers={};
+ for(const [,key] of rows)buffers[key]=(buffers[key]||0)+1;
+ return {frames:times.length,ms:Math.round(ms),fps:+(times.length*1000/ms).toFixed(2),median:quantile(.5),
+  p95:quantile(.95),p99:quantile(.99),longest:quantile(1),over100:times.filter(d=>d>100.1).length,buffers}
+}
+function record(){
+ if(output)writeFileSync(output+'/endurance.json',JSON.stringify(report,null,2))
+}
+try{
+ report.chrome=browser.version();
+ const p=await browser.newPage({offline:true,viewport});
+ p.on('pageerror',e=>errors.push(e.message));
+ p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
+ p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,350))});
+ await p.goto(pathToFileURL(file).href);
+ report.gpu=await p.evaluate(()=>{
+  const gl=document.querySelector('#world').getContext('webgl2');
+  const dbg=gl.getExtension('WEBGL_debug_renderer_info');
+  return gl.getParameter(dbg?dbg.UNMASKED_RENDERER_WEBGL:gl.RENDERER)
+ });
+ assert.doesNotMatch(report.gpu,/swiftshader|llvmpipe/i);
+ console.log(report);
+ await p.locator('#beginLabel').click();
+ await p.keyboard.press('Escape');
+ if(report.stopMotion)await p.locator('#stopMotion[aria-pressed="false"]').click();
+ await p.locator('#reset').click();
+ const first=await p.evaluate(()=>JSON.parse(localStorage.getItem('porto-miao-clay-c5')).slots[0]);
+ const cat={...first,quality:'Auto',sound:false,still:false,home:1,bond:4,day:7,visitDay:3,feathers:[1,2]};
+ const buffer=Buffer.from(JSON.stringify({game:'Porto Miao',edition:4,cat}));
+ await p.locator('#incoming').setInputFiles({name:'Miso.json',mimeType:'application/json',buffer});
+ await p.getByText('Imported Miso into save 2.').waitFor();
+ await p.locator('#slots .slot:nth-child(2)').click();
+ await p.evaluate(minutes=>{
+  const canvas=document.querySelector('#world'),key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code}));
+  const press=code=>{key(code,true);key(code,false)};
+  const click=id=>document.querySelector(id).click();
+  const recall=id=>{press('Escape');click(id)};
+  const route=[];
+  const at=(ms,fn)=>route.push([ms,fn]);
+  const hold=(ms,code,duration)=>{at(ms,()=>key(code,true));at(ms+duration,()=>key(code,false))};
+  const hours=[8,12,20,22.25,20];
+  let index=0,lap=0,start=0,last=0,warm=50,rows=[],places=new Set(),segment='';
+  function visit(name){segment=name}
+  at(0,()=>{
+   recall('#home');press('KeyT');click('[data-hour="'+hours[lap%5]+'"]');visit('square')
+  });
+  at(1100,()=>press('KeyQ'));
+  hold(1900,'KeyW',5560);
+  at(4600,()=>press('Space'));
+  at(7600,()=>visit('harbour'));
+  hold(7800,'ArrowRight',2850);
+  hold(11000,'KeyS',2800);
+  at(14400,()=>{recall('#home');visit('terrace')});
+  hold(15100,'KeyW',2140);hold(17600,'KeyD',1240);
+  hold(19400,'ArrowLeft',1830);
+  at(22200,()=>{recall('#visitCafe');visit('cafe')});
+  hold(24500,'ArrowRight',2710);hold(27900,'KeyA',1100);
+  at(29500,()=>press('KeyQ'));hold(30600,'KeyD',1510);
+  at(33800,()=>{recall('#roofHome');visit('roof')});
+  hold(35300,'ArrowLeft',2930);at(38900,()=>press('Space'));
+  hold(40500,'KeyW',1500);
+  at(44000,()=>{recall('#home');visit('walk')});
+  hold(45000,'KeyD',850);hold(46500,'KeyW',3260);
+  hold(50300,'ArrowRight',1960);
+  at(54000,()=>{recall('#home');visit('rest')});
+  at(54600,()=>{
+   press('KeyB');
+   [...document.querySelectorAll('#panel button')].find(b=>b.textContent.trim()==='Sit').click()
+  });
+  route.sort((a,b)=>a[0]-b[0]);
+  window.completeLaps=[];
+  const frame=now=>{
+   if(warm-->0){requestAnimationFrame(frame);return}
+   if(!start)start=now;
+   if(last){
+    rows.push([+(now-last).toFixed(2),canvas.width+'x'+canvas.height,segment]);
+    places.add(document.querySelector('#place span').textContent)
+   }
+   last=now;
+   if(document.hidden)throw Error('Page was hidden');
+   if(now-start>=60000*(lap+1)){
+    window.completeLaps.push({rows,places:[...places],hour:hours[lap%5]});
+    if(++lap===minutes)return;
+    rows=[];places.clear();index=0
+   }
+   while(index<route.length&&now-start-lap*60000>=route[index][0])route[index++][1]();
+   requestAnimationFrame(frame)
+  };
+  requestAnimationFrame(frame)
+ },minutes);
+ const all=[];
+ for(let i=0;i<minutes;i++){
+  await p.waitForFunction(n=>window.completeLaps.length>n,i,{timeout:120000,polling:500});
+  const {rows,places,hour}=await p.evaluate(n=>window.completeLaps[n],i);
+  assert.deepEqual(errors,[]);
+  assert.ok(places.includes('Caffè Sole')&&places.includes('Piazza del Sole'),places.join(', '));
+  const lap={minute:i+1,hour,places,...stats(rows)};
+  report.samples.push(lap);console.log(lap);all.push(...rows);record()
+ }
+ await p.keyboard.press('Escape');
+ report.softFocus=await p.locator('#focus').isEnabled();
+ if(report.stopMotion)assert.equal(await p.locator('#stopMotion').getAttribute('aria-pressed'),'true');
+ assert.equal(await p.locator('#quality').innerText(),'Graphics · Auto');
+ assert.deepEqual(errors,[]);
+ report.all=stats(all);
+ const subset=report.samples.slice(0,5).reduce((sum,m)=>sum+m.frames,0);
+ const tail=report.samples.slice(-5).reduce((sum,m)=>sum+m.frames,0);
+ report.first=stats(all.slice(0,subset));report.last=stats(all.slice(-tail));
+ report.sections=Object.fromEntries([...new Set(all.map(r=>r[2]))].map(s=>[s,stats(all.filter(r=>r[2]===s))]));
+ report.finished=new Date().toISOString();record();
+ console.log({all:report.all,first:report.first,last:report.last,softFocus:report.softFocus})
+}finally{await browser.close()}

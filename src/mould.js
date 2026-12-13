@@ -1,4 +1,5 @@
 import {T,group,orb,mesh,geo,box,finishAs,cos,sin,TAU,town,PI} from './engine.js';
+import {atDistance} from './distance.js';
 import {pressBlock,thrown} from './sculpt.js';
 
 // Model a physical rolled edge in world units, even on long thin pieces.
@@ -9,13 +10,23 @@ export function slab(parent,c,x,y,z,w,h,d,r,hand=0){
 
 // Five pinched petals, including their backs, share a single instanced
 // geometry. The rolled rim and central groove catch light even side-on.
-function petals(){
- const points=[],idx=[],n=8;
+function petals(simple=false){
+ const points=[],idx=[],n=simple?6:8;
  for(let lobe=0;lobe<5;lobe++){
   const a=lobe*TAU/5+.045*sin(lobe*7),cs=cos(a),sn=sin(a),first=points.length/3;
   function point(u,w,z){
    const x=(.532+.506*u)*(1+.061*sin(4*a)),y=.399*w*(1+.09*u)+.044*u*u;
    points.push(x*cs-y*sn,x*sn+y*cs,z+.082*x*sin(7*a)+.104*w*w+.068*u*u)
+  }
+  if(simple){
+   point(0,0,.31);
+   for(let i=0;i<n;i++){
+    const t=TAU*i/n;
+    point(cos(t),sin(t),.041);
+    const u=first+1+i,q=first+1+(i+1)%n;
+    idx.push(first,u,q,first+n+1,q,u)
+   }
+   point(0,0,-.119);continue
   }
   point(0,0,.233);
   for(let rim=0;rim<2;rim++)for(let i=0;i<n;i++){
@@ -32,13 +43,14 @@ function petals(){
 }
 export function bloom(p,c,x,y,z,r,twist=0){
  const a=group(p,x,y,z,0,'petal');
- mesh(a,geo('pressedPetals',petals),c,0,0,0,r,r,r).rotation.z=twist;
+ mesh(a,geo('pressedPetals',()=>atDistance(petals(),petals(true),.022)),c,0,0,0,r,r,r).rotation.z=twist;
  orb(a,0xffb42f,0,0,.307*r,.253*r,.24*r,.179*r,10);
  return a
 }
 export function leaf(p,c,x,y,z,r,a){
  const shape=geo('leafPress',()=>{
-  const g=new T.SphereGeometry(1,8,6),pos=g.attributes.position;
+  function mould(g){
+  const pos=g.attributes.position;
   for(let i=0;i<pos.count;i++){
    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
    const ridge=Math.exp(-x*x*85);
@@ -46,6 +58,8 @@ export function leaf(p,c,x,y,z,r,a){
     z*(1-.18*y*y)-.53*y*y-.45*ridge+.097*sin(12*y-4*Math.abs(x))*(1-y*y))
   }
   g.computeVertexNormals();return g
+  }
+  return atDistance(mould(new T.SphereGeometry(1,8,6)),mould(new T.SphereGeometry(1,5,4)),.038)
  });
  return finishAs(mesh(p,shape,c,x,y,z,r*.53,r,r*.37),'leaf').rotateZ(a)
 }

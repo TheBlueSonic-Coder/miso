@@ -164,6 +164,22 @@ export function checkClay(game){
    for(let i=0;i<m.count;i++)assert.ok(original[k].has(item(m,i)),'Finish moved between objects')
   })
  }
+ // Both levels must use the same underlying pieces without duplicate
+ // colour submissions. Only the lower mesh writes their sun silhouette.
+ const twins=fixed.filter(m=>m.userData.distantTwin);
+ assert.ok(twins.length>=4,'No distant street detail');
+ const byId=new Map(fixed.map(m=>[m.id,m]));
+ let hi=0,lo=0;
+ for(const m of twins){
+  const other=byId.get(m.userData.distantTwin);
+  assert.ok(other&&!m.castShadow&&other.receiveShadow===m.receiveShadow);
+  assert.deepEqual(original[fixed.indexOf(m)],original[fixed.indexOf(other)]);
+  const shared=new Set(Array.from({length:m.count},(_,i)=>item(m,i)));
+  for(let i=0;i<other.count;i++)assert.ok(!shared.has(item(other,i)),'Instance drawn at two resolutions');
+  hi+=m.count;lo+=other.count
+ }
+ assert.ok(hi>0&&lo>0);
+ console.log(twins.length+' paired detail batches, '+hi+' close and '+lo+' distant instances.');
  const visible=total();
  renderer.shadowMap.needsUpdate=true;visibility(target);assert.equal(total(),visible);
  casters.forEach((m,i)=>{

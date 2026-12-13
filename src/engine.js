@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {distantShape,softSphere,instancePool,startPool,submitInstance,endPool} from './distance.js';
 import {clay,clayMat,recipes} from './clay.js';
 import {mergeVertices} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -75,7 +76,7 @@ export function box(p,c,x,y,z,w,h,d,r=0){
 }
 export function orb(p,c,x,y,z,w,h=w,d=w,n=12){
  if(n===12&&Math.max(w,h,d)<.078)n=8;
- return mesh(p,geo('o'+n,()=>new T.SphereGeometry(1,n,Math.max(6,n*.65|0))),c,x,y,z,w,h,d)
+ return mesh(p,geo('o'+n,()=>softSphere(n)),c,x,y,z,w,h,d)
 }
 export function rock(p,c,x,y,z,w,h=w,d=w,n=0){
  return mesh(p,geo('r'+n,()=>new T.DodecahedronGeometry(1,n)),c,x,y,z,w,h,d)
@@ -146,23 +147,31 @@ export function batch(root,destination=scene){
  for(const {list,plain} of batches.values()){
   const first=list[0];
   if(!plain&&first.material.isMeshLambertMaterial&&!first.material.transparent)clay(first.material,first.userData.finish||first.parent.userData.finish);
-  const a=new T.InstancedMesh(plain?townGeometry(first.geometry,list):first.geometry,plain?lit:first.material,list.length);
-  a.castShadow=first.castShadow;a.receiveShadow=first.receiveShadow;a.renderOrder=first.renderOrder;
-  list.forEach((m,i)=>{a.setMatrixAt(i,m.matrixWorld);if(plain)a.setColorAt(i,m.material.color)});
-  destination.add(a);
-  // Small rooms use Three's batch bounds, never the town's instance culler.
+  const make=geometry=>{
+   const m=new T.InstancedMesh(plain?townGeometry(geometry,list):geometry,plain?lit:first.material,list.length);
+   m.receiveShadow=first.receiveShadow;m.renderOrder=first.renderOrder;
+   list.forEach((part,i)=>{m.setMatrixAt(i,part.matrixWorld);if(plain)m.setColorAt(i,part.material.color)});
+   destination.add(m);return m
+  };
+  const shape=destination===scene&&plain&&list.length>=18&&distantShape(first.geometry);
+  // Only the simpler duplicate writes the cached sun map. Keep the detailed
+  // mesh for nearby colour, even if its low-detail twin is outside view.
+  const a=make(shape?shape.far:first.geometry);
+  a.castShadow=first.castShadow;
   if(destination===scene&&(list.length>1||first.userData.cover)){
-   if(!a.geometry.boundingSphere)a.geometry.computeBoundingSphere();
+   const source=first.geometry;
+   if(!source.boundingSphere)source.computeBoundingSphere();
    const bounds=new Float32Array(4*list.length);
    list.forEach((m,i)=>{
-    let s=a.geometry.boundingSphere.clone().applyMatrix4(m.matrixWorld);
+    const s=source.boundingSphere.clone().applyMatrix4(m.matrixWorld);
     bounds.set([s.center.x,s.center.y,s.center.z,s.radius],i*4);
    });
    const data=a.instanceMatrix.array.slice(),cols=a.instanceColor?.array.slice();
    const ids=list.map(m=>m.userData.cover||0);
-   const finish=a.geometry.attributes.clayRecipe;
-   batchesToCull.push({a,bounds,data,cols,ids,finish,original:finish?.array.slice()});
-   a.frustumCulled=false;
+   const original=a.geometry.attributes.clayRecipe?.array.slice();
+   const close=shape?instancePool(make(source)):null;
+   if(close)close.mesh.userData.distantTwin=a.id;
+   batchesToCull.push({base:instancePool(a),close,threshold:shape?shape.ratio**2:0,bounds,data,cols,ids,original});
    if(a.castShadow){
     let visible=0;
     a.onBeforeShadow=()=>{visible=a.count;a.count=data.length/16};
@@ -187,11 +196,12 @@ export function visibility(target){
  for(const obj of overhead){
   obj.hidden=obj.bounds.containsPoint(eye)||!!arm.intersectBox(obj.bounds,contact)&&eye.distanceToSquared(contact)<eye.distanceToSquared(end)
  }
- for(const {a,bounds,data,cols,ids,finish,original} of batchesToCull){
-  const matArr=a.instanceMatrix.array,colArr=a.instanceColor?.array;
-  const full=refresh&&a.castShadow;
-  if(full)matArr.set(data);
-  let kept=0;
+ const zoom=(camera.projectionMatrix.elements[5]*.5)**2;
+ for(const source of batchesToCull){
+  const {base,close,bounds,data,ids,threshold}=source;
+  const full=refresh&&base.mesh.castShadow;
+  startPool(base,full?data:null);
+  if(close)startPool(close);
   outer:for(let i=0;i<bounds.length;i+=4){
    if(ids[i/4]&&overhead[ids[i/4]-1].hidden)continue;
    const x=bounds[i],y=bounds[i+1],z=bounds[i+2],r=bounds[i+3];
@@ -209,17 +219,11 @@ export function visibility(target){
      if(Math.abs(eye.x+dx*f-h.x)+r*f+.18<h.w*.5&&Math.abs(eye.z+dz*f-h.z)+r*f+.18<h.d*.5)continue outer
     }
    }
-   // Displace a hidden caster into the slot being vacated. Shadow depth
-   // only needs transforms, so colour and finish stay compact throughout.
-   if(full&&16*kept!==i*4)matArr.copyWithin(i*4,16*kept,16*kept+16);
-   for(let l=0;l<16;l++)matArr[16*kept+l]=data[i*4+l];
-   if(cols)for(let l=0;l<3;l++)colArr[kept*3+l]=cols[i*.75+l];
-   if(finish)for(let l=0;l<4;l++)finish.array[kept*4+l]=original[i+l];
-   kept++;
+   if(close&&r*r*zoom>dist2*threshold)submitInstance(close,i/4,source,false);
+   else submitInstance(base,i/4,source,full)
   }
-  a.visible=kept>0||full;a.count=kept;
-  a.instanceMatrix.needsUpdate=true;if(cols)a.instanceColor.needsUpdate=true;
-  if(finish)finish.needsUpdate=true;
+  endPool(base,full);
+  if(close)endPool(close);
  }
 }
 export const blocks=[],spots=[],buildings=[];
