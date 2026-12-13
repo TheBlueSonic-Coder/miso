@@ -1,5 +1,6 @@
 import {T,scene,camera,group,orb,cyl,mesh,ring,shade,soft,inside,geo,PI,TAU,cos,sin,v,clamp,lerp,floorAt,support} from './engine.js';
 import {clayMat} from './clay.js';
+import {poseTime,blinkPose,listenPose} from './animation.js';
 import {castShadows} from './cast.js';
 import {cord} from './sculpt.js';
 import {muzzle,iris,tabbyMarks,earShape} from './faces.js';
@@ -264,7 +265,7 @@ export class Cat{
  }
  setScarf(color){this.materials.trim.color.setHex(color)}
  style(a){
-  this.look={...a};
+  this.look={...a};this.poseStamp=null;
   const pal=palette(a),c=this.materials;
   const colours={...pal,left:a.pattern===3?pal.mark:pal.fur,right:pal.fur,
    muzzle:a.pattern===4?0xffe5c6:pal.bib,patch:pal.base,line:ink,whisker:0xffefd1,footDot:0x754132};
@@ -286,7 +287,10 @@ export class Cat{
   this.knot.visible=a.wear===0;this.bow.visible=a.wear===1;
   this.collar.visible=a.wear!==4;this.flower.visible=a.wear===3
  }
- animate(dt,t){
+ animate(dt,clock,stepped=false){
+  const t=poseTime(clock,stepped,this.id);
+  const hold=stepped&&this.poseStamp===t;
+  this.poseStamp=stepped?t:null;
   const speed=this.speed,pace=sat(speed/2.93),fast=smooth(4.6,7.25,speed),creep=this.stalk||0;
   const active=this.trick||this.autoTrick||'',phase=this.trickTime||0;
   const airborne=Math.abs(this.vy)>.25&&!this.climb,climb=this.climb||0;
@@ -322,7 +326,7 @@ export class Cat{
   const hop=this.hop>0?sin(PI*this.hop/.58)*.287:0;
   this.hop=Math.max(0,this.hop-dt);this.call=Math.max(0,(this.call||0)-dt);
   const lift=airborne?0:(.066+.056*fast)*Math.abs(sin(beat))*(1-.79*creep)*pace;
-  const y0=.716-.09*sniff-peek*(.166+.126*cos(t*2.7))+lift+.013*sin(3.05*t+this.id)-squash*.19+climb*.38-nap*.284-.135*stretch-.209*sit-.191*roll+claw*.141-.066*knead;
+  const y0=.716-.09*sniff-peek*(.166+.126*cos(t*2.7))+lift+.013*sin(3.05*clock+this.id)-squash*.19+climb*.38-nap*.284-.135*stretch-.209*sit-.191*roll+claw*.141-.066*knead;
   this.root.position.set(this.x,this.y+hop,this.z);this.root.rotation.y=this.yaw;
   const p=this.torso;
   // Soft tissue settles around planted limbs. Keep the skeleton, camera
@@ -410,17 +414,24 @@ export class Cat{
   }
   this.lookYaw=turn(this.lookYaw,ly*(1-.71*pace),1-Math.exp(-dt*5.3));
   this.lookPitch=lerp(this.lookPitch,lx,1-Math.exp(-dt*5.1));
+  // The root, turn solver, leg IK, leaps, balance and action timers above
+  // run every frame. These local transforms can stay on the last pose.
+  if(hold)return;
   const look=(1-nap)*(1-cleaning)*(1-roll)*(1-eat)*(1-claw);
+  const listening=stepped&&still&&(active===''||active==='sit')&&!peek;
+  const listen=listening?listenPose(t,this.id):0;
+  const lead=listening?listenPose(t+1/12,this.id):0;
+  const settle=listening?listenPose(t-2/12,this.id):0;
   head.position.set(.019*pace*sin(beat),.435-.435*roll-.177*nap-.339*eat+.071*stretch-.05*cleaning-.085*sit,-.549-.189*eat-.095*stretch+.142*nap+.05*sit);
   head.position.z-=.165*sniff+.042*breathe-.235*peek;
   head.position.y+=.11*peek+.022*breathe-.096*sniff;
-  head.rotation.y=look*(this.lookYaw+(1-pace)*(.109*sin(t*1.61+this.id)+.049*sin(2*t)))-cleaning*.44+nap*.89+.316*roll;
+  head.rotation.y=look*(this.lookYaw+(1-pace)*(.109*sin(t*1.61+this.id)+.049*sin(2*t)+.129*listen))-cleaning*.44+nap*.89+.316*roll;
   head.rotation.x=-.17*sniff+.055*breathe+look*this.lookPitch+.037*sin(beat*2)*pace+.047*sin(2.2*t)+this.happy*.067-.72*climb-.337*sit+.113*stretch-.89*claw-.132*nap-eat*(.747+.14*sin(t*11))-cleaning*(.533+.166*sin(t*8));
-  head.rotation.z=.195*this.tilt-.56*this.bank+(this.happy>0?.173*sin(4*t):.042*sin(1.98*t))+.246*cleaning-.204*nap+wave*.184+.091*roll;
+  head.rotation.z=.195*this.tilt+.103*listen-.56*this.bank+(this.happy>0?.173*sin(4*t):.042*sin(1.98*t))+.246*cleaning-.204*nap+wave*.184+.091*roll;
   this.jaw.scale.y=sat(this.call*6)+.82*cleaning*Math.max(0,sin(t*8))+.52*eat*Math.abs(sin(t*11));
   this.jaw.scale.x=this.jaw.scale.y>.01?1:0;
   for(let i=0;i<2;i++){
-   const blink=Math.max(this.blink,smooth(.16,0,Math.abs((t+this.id*.67)%4.33-.23)),sat(this.happy*1.35-.82),nap,cleaning*.93,roll*.77);
+   const blink=Math.max(this.blink,stepped?blinkPose(t,this.id):smooth(.16,0,Math.abs((t+this.id*.67)%4.33-.23)),sat(this.happy*1.35-.82),nap,cleaning*.93,roll*.77);
    const {eye,pupil,lid}=this.eyes[i];
    lid.visible=blink>.69;eye.visible=!lid.visible;
    eye.scale.y=1-.927*blink;
@@ -429,11 +440,11 @@ export class Cat{
    const ear=this.ears[i];
    ear.rotation.z=(i?-1:1)*(.074+.267*Math.pow(Math.max(0,sin(t*3.41+i*.82+this.id)),24)+.233*fast+.246*nap);
    ear.rotation.x=-.17*sniff-.116*this.tilt+fast*.45+nap*.22-.17*creep;
-   ear.rotation.y=this.lookYaw*.49+(i?-1:1)*.197*sin(t*2.62+i)
+   ear.rotation.y=this.lookYaw*.49+(i?-1:1)*.197*sin(t*2.62+i)+(i?.28:.097)*lead
   }
   this.tail.bend((u,pos)=>{
    const fold=Math.max(nap,sit,claw,peek),flat=Math.max(airborne?1:0,creep,fast*.79,climb,roll);
-   const sway=sin(t*2.8+u*3)+.193*sin(t*6.23+u);
+   const sway=sin(t*2.8+u*3)+.193*sin(t*6.23+u)-settle*1.107*u*u;
    const x=lerp(.519*u*sin(u*2.32)+.177*u*sway+.105*pace*sin(beat+u*2)*u,.63*sin(u*2.26),fold);
    const y=lerp(lerp(.109+.868*sin(u*1.59)-.105*u*u+.083*sway*u+.136*this.happy*u,.071+.121*sin(u*4+t*2.16),flat),
     -.009-.28*sin(u*2.71)+.347*sit*u+.558*claw*u,fold);

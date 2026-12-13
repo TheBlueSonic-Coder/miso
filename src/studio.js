@@ -91,7 +91,7 @@ export function createStudio(){
  platform(stage);
  const stageCat=new Cat(0,0,0,1,defaults,stage);
  const preview={cat:stageCat,yaw:PI-.55,time:0,pose:'',timer:0,spin:0};
- preview.render=dt=>{
+ preview.render=(dt,stepped)=>{
   temperature(sun.color.setHex(0xffeed3));sun.intensity=look.sun*.0204;
   temperature(ambient.color.setHex(0xfffdfa),.8);
   temperature(ambient.groundColor.setHex(0xffd4bf),.6);
@@ -111,7 +111,7 @@ export function createStudio(){
   if(pose&&preview.timer>3.24){preview.pose='';preview.timer=0}
   if(!pose&&!preview.drag)stageCat.trick=t%21>17?'sit':t%21>12&&t%21<14?'wash':'';
   stageCat.attention={x:.287*sin(t*1.22),y:1.751,z:6};
-  stageCat.animate(dt,t);
+  stageCat.animate(dt,t,stepped);
   sea.material.uniforms.t.value=t;boats.forEach((b,i)=>b.rotation.z=.044*sin(t+i*4));
   renderer.render(stage,camera)
  };

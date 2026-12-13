@@ -1,5 +1,6 @@
 import {T,scene,town,group,orb,box,ring,cyl,rock,line,plane,painted,wall,blockShade,shade,PI,TAU,sin,cos,lerp,clamp,v,camera} from './engine.js';
 import {clayMat} from './clay.js';
+import {poseTime} from './animation.js';
 import {piece,face,expression,gesture} from './puppets.js';
 import {slab} from './mould.js';
 import {yarn} from './set-pieces.js';
@@ -316,14 +317,14 @@ function workPose(p,t){
  }
 }
 const view=new T.Frustum(),projection=new T.Matrix4(),bounds=new T.Sphere(v(),2.21);
-export function animateResidents(S,t,stage=scene){
+export function animateResidents(S,clock,stage=scene){
  view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  lunch.visible=bowlFull(S);
  sign.visible=S.bond===4;medallion.visible=!sign.visible;
  trays.visible=!S.people[1].carry||!S.people[1].active;
  for(let i=0;i<laundry.length;i++){
   const a=laundry[i];a.visible=S.hour>=8.04+i*.19&&S.hour<17.94-i*.19;
-  a.rotation.order='YXZ';a.rotation.x=-.194+.147*sin(t*2.381+i)+.072*cos(t*3.61+i*.45)
+  a.rotation.order='YXZ';a.rotation.x=-.194+.147*sin(clock*2.381+i)+.072*cos(clock*3.61+i*.45)
  }
  for(const p of S.customers?[...S.people,...S.customers]:S.people){
   const {root,head,body,hips,eyes,limbs,tray,id}=p;
@@ -341,6 +342,13 @@ export function animateResidents(S,t,stage=scene){
   if(!p.draw)continue;
   if(p.shadow.parent!==stage)stage.add(p.shadow);
   p.shadow.position.set(p.x,p.y+.022,p.z);
+  const t=poseTime(clock,S.stopMotion,6+id);
+  // Walking and sitting transitions follow the real path. When still, hold
+  // the wrist, cup and face together so the cup never slides out of a hand.
+  const resting=p.speed<.01&&(!p.guest||p.sit>.99||p.sit<.01);
+  const hold=S.stopMotion&&resting&&p.poseStamp===t;
+  p.poseStamp=S.stopMotion&&resting?t:null;
+  if(hold){root.updateMatrixWorld();continue}
   const step=sin(p.step)*p.speed,breath=.017*sin(2.47*t+id),pet=clamp(p.pet*3,0,1);
   const carrying=id===1?p.carry:id!==3&&!p.visiting;
   tray.visible=carrying;

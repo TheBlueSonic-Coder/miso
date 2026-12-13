@@ -72,6 +72,7 @@ export function bindControls(S,menu,interact,meow,jump,release,cancel){
   if(S.paused)return;
   const action={KeyV:'face',KeyC:'prowl',KeyF:'dash',KeyR:'rear'}[e.code];
   if(action){S.action(action);return}
+  if(e.code==='KeyN'){S.motion();return}
   if(e.code==='KeyX'&&S.companion){S.farewell();return}
   S.keys.add(e.code);
   if(e.code==='Space')jump();if(e.code==='KeyQ')meow();if(e.code==='KeyE')interact();
@@ -321,8 +322,18 @@ export function showMenu(S,menu,save,home,reset){
   p.querySelector('.guide').before(workshop);
   const optics=document.createElement('div');
   optics.id='optics';
-  optics.innerHTML='<div class="row"><button class="action" id="quality"></button><button class="action" id="focus" aria-describedby="lensInfo"></button></div><small id="lensInfo" role="status"></small>';
+  optics.innerHTML='<div class="row"><button class="action" id="quality"></button><button class="action" id="focus" aria-describedby="lensInfo"></button></div><small id="lensInfo" role="status"></small>'
+   +'<button type="button" class="action" id="stopMotion" aria-label="Stop motion" aria-describedby="poseInfo" aria-keyshortcuts="N"><span></span><kbd>N</kbd></button>'
+   +'<small id="poseInfo" role="status"></small>';
   workshop.after(optics);
+  const motion=$('#stopMotion');
+  function showMotion(saved=true){
+   motion.setAttribute('aria-pressed',String(S.stopMotion));
+   motion.firstElementChild.textContent='Stop motion · '+(S.stopMotion?'On':'Off');
+   $('#poseInfo').textContent=(S.stopMotion?'12 poses a second. The camera stays smooth.':'Try hand-posed animation for cats, people and wildlife.')+(saved?'':' This change lasts for this tab only.')
+  }
+  showMotion();
+  motion.onclick=()=>showMotion(S.motion());
   const q=$('#quality'),focus=$('#focus'),info=$('#lensInfo');
   function labelOptics(saved=true){
    const eco=S.usingEco();

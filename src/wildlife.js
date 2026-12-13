@@ -1,5 +1,7 @@
 import {T,scene,camera,group,orb,soft,painted,PI,sin,cos,lerp,clamp} from './engine.js';
 
+import {poseTime} from './animation.js';
+
 // Each pigeon has its own landing places, clear of the café entrance,
 // benches, fountain and lamps. Short ground walks alternate with pecks.
 const patches=[
@@ -124,16 +126,23 @@ export function wildlife(){
    if(!b.draw)continue;
    const {root,body,neck,angle,step,moving,fly,phase,peck}=b;
    root.position.set(b.x,b.y,b.z);root.rotation.y=angle;
-   body.position.y=.28+(moving?.023*Math.abs(sin(step)):.01*sin(4*phase))-.078*peck;
+   const pose=poseTime(phase,S.stopMotion,b.id+2);
+   const hold=S.stopMotion&&b.poseStamp===pose;
+   b.poseStamp=S.stopMotion?pose:null;
+   body.position.y=.28+(moving?.023*Math.abs(sin(step)):.01*sin(4*pose))-.078*peck;
    body.rotation.x=peck*.65-.19*fly;
-   neck.rotation.x=peck*1.47+(moving?.14*sin(step):.059*sin(phase*3));
-   neck.rotation.y=.39*sin(phase*2.21)*(1-fly);
+   if(!hold){
+    neck.rotation.x=peck*1.47+(moving?.14*sin(step):.059*sin(pose*3));
+    neck.rotation.y=.39*sin(pose*2.21)*(1-fly)
+   }
    for(let i=0;i<2;i++){
     const s=i?1:-1,wing=b.wings[i];
-    wing.rotation.order='ZXY';wing.rotation.y=-s*1.38*fly;
-    wing.rotation.z=s*fly*(.33+sin(phase*25)*.97);
-    wing.rotation.x=fly*1.52;
-    wing.scale.z=1+.44*fly;
+    if(!hold){
+     wing.rotation.order='ZXY';wing.rotation.y=-s*1.38*fly;
+     wing.rotation.z=s*fly*(.33+sin(pose*25)*.97);
+     wing.rotation.x=fly*1.52;
+     wing.scale.z=1+.44*fly
+    }
     b.feet[i].rotation.x=fly*1.1+(moving?s*.53*sin(step):0)
    }
    root.updateMatrixWorld();

@@ -10,7 +10,7 @@ if(shots)mkdirSync(shots,{recursive:true});
 try{
  const study=process.argv.includes('--study'),sculpt=process.argv.includes('--sculpt');
  const clay=process.argv.includes('--clay'),workshop=process.argv.includes('--workshop');
- const p=await browser.newPage({offline:true,hasTouch:workshop?process.argv.includes('--touch'):!clay,
+ const p=await browser.newPage({offline:true,hasTouch:(workshop||process.argv.includes('--poses'))?process.argv.includes('--touch'):!clay,
   viewport:clay||workshop?{width:1280,height:764}:{width:960,height:600}});
  const errors=[];
  p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)});
@@ -72,6 +72,7 @@ try{
   await p.reload();await tick(170)
  }
  await p.locator('#beginLabel').dispatchEvent('click');
+ if(process.argv.includes('--stop-motion'))await p.keyboard.press('n');
  await tick();
  const graphics=async from=>{
   await p.keyboard.press('Escape');
@@ -79,7 +80,13 @@ try{
   await p.keyboard.press('Escape')
  };
  if(study&&!clay)await graphics('Auto');
- if(process.argv.includes('--homecoming')){
+ if(process.argv.includes('--reel')){
+  const {take}=await import('./reel.mjs');
+  await take({p,tick,shot,shots});assert.deepEqual(errors,[])
+ }else if(process.argv.includes('--poses')){
+  const {poses}=await import('./poses.mjs');
+  await poses({p,tick,shot});assert.deepEqual(errors,[])
+ }else if(process.argv.includes('--homecoming')){
   const {homecoming}=await import('./homecoming.mjs');
   await homecoming({p,tick,shot});assert.deepEqual(errors,[])
  }else if(process.argv.includes('--budget')){

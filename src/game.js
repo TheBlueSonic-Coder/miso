@@ -2,6 +2,7 @@ import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clam
 import {moving,prepareMotion,drawMotion} from './motion.js';
 import {drawClay} from './finish.js';
 import {readFocus} from './focus.js';
+import {readMotion,poseTime,toggleMotion} from './animation.js';
 import {skin,clayDetail} from './clay.js';
 import {installWorkshop} from './workshop.js';
 import {buildTown,worldTick,catData,fishData} from './world.js';
@@ -24,7 +25,7 @@ import {openBook,storageKey} from './saves.js';
 import {creator,preview} from './maker.js';
 import {portrait,defaults,dyes} from './looks.js';
 const book=openBook(k=>localStorage.getItem(k)),saved=book.slots[book.active];
-const state={...restore(saved||{}),book,established:!!saved&&!book.legacy,save:true,focusEnabled:readFocus(),energy:5,prowl:false,dash:0,cool:0,portrait:false,paused:'',yaw:0,pitch:.247,zoom:5.24,stepX:0,stepY:0,keys:new Set(),time:0,companion:null};
+const state={...restore(saved||{}),book,established:!!saved&&!book.legacy,save:true,focusEnabled:readFocus(),stopMotion:readMotion(),energy:5,prowl:false,dash:0,cool:0,portrait:false,paused:'',yaw:0,pitch:.247,zoom:5.24,stepX:0,stepY:0,keys:new Set(),time:0,companion:null};
 const S=state,held=k=>state.keys.has(k);
 let stage=scene;
 S.insideCafe=false;
@@ -90,7 +91,8 @@ function flutter(dt,t){
   a.fly=Math.max(0,a.fly-dt);const f=t*1.29+a.i*4;
   a.x=a.hx+sin(f)*.719;a.z=a.hz+cos(f*1.8)*.68;a.y=.942+.271*sin(f*2.85)+a.fly*1.64;
   a.body.position.set(a.x,a.y,a.z);a.body.rotation.y=f;
-  a.wings.forEach((w,i)=>w.rotation.z=(i?1:-1)*(.356+.917*sin(t*18+a.i)))
+  const pose=poseTime(t,S.stopMotion,13+a.i);
+  a.wings.forEach((w,i)=>w.rotation.z=(i?1:-1)*(.356+.917*sin(pose*18+a.i)))
  }
 }
 const glowTex=painted(128,(g,n)=>{
@@ -489,6 +491,12 @@ function menu(which){
   restoreCat(book.active,fresh);toast('A new summer begins!','paw')
  });
 }
+S.motion=()=>{
+ const saved=toggleMotion(S);
+ const action=S.stopMotion?'Stop motion · 12 poses per second':'Smooth animation';
+ if(!S.paused)toast(action+(saved?'':' · This tab only'),'paw',2);
+ return saved
+};
 S.workshop=installWorkshop(S,menu,toast);
 bindControls(S,menu,interact,meow,beginJump,finishJump,stopCharge);
 const duration={sniff:2.1,bat:.65,sit:Infinity,wave:2.72,roll:3.16,wash:3.78,knead:4.5,scratch:3.42,blink:1.33,stretch:2.88};
@@ -878,7 +886,7 @@ function animate(dt,t){
    a.attention=dist(a)<4.8?cat:null
   }
   a.groom=f>0&&f<2.34?sin(f*PI/2.34):0;
-  a.animate(dt,t)
+  a.animate(dt,t,S.stopMotion)
  }
  view(dt);animateResidents(S,t,stage);
  if(S.insideCafe)cafeRoom().update(S.hour,camera,cat);
@@ -924,7 +932,7 @@ document.addEventListener('visibilitychange',()=>simTime=performance.now());
 function frame(now){
  const delta=now-last,dt=clamp(delta*.001,0,.135);last=now;
  advance();
- if(S.paused==='creator')preview(dt);
+ if(S.paused==='creator')preview(dt,S.stopMotion);
  else if(!S.paused){
   // Resizing clears the drawing buffer. Apply the pixel budget before the
   // camera update and draw, including the first frame after rotating a phone.
