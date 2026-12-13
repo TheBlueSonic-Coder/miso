@@ -2,6 +2,7 @@ import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clam
 import {moving,prepareMotion,drawMotion} from './motion.js';
 import {drawClay} from './finish.js';
 import {readFocus,portraitFrame} from './focus.js';
+import {fallingPetal} from './petal.js';
 import {readMotion,poseTime,toggleMotion} from './animation.js';
 import {skin,clayDetail} from './clay.js';
 import {installWorkshop} from './workshop.js';
@@ -123,6 +124,10 @@ const balls=[[-2.9,5.02],[12,15.615],[-23.24,12.54],[20.3,27.49]].map(([x,z])=>{
  for(let a of [-1,1])orb(obj,0xfff5dc,0,.392*a,0,.128,.033,.128);
  return {obj,x,z,spawn:{x,z,y:0,vx:0,vz:0,vy:0},y:0,vx:0,vz:0,vy:0,b:shade(scene,x,z,1.22,1.22),label:'Bat the ball',action:'play',r:1.96}
 });
+// This flower uses the same single draw as the other falling petals.
+const breeze=fallingPetal();
+const drift=orb(group(moving,0,0,0,0,'petal'),0xff417d,0,0,0,.123,.029,.083,6);
+drift.visible=false;
 prepareMotion();
 const flecks=[],fxMats={};
 function burst(x,y,z,kind='gold'){
@@ -435,6 +440,7 @@ function meow(){
  }
 }
 function recall(p){
+ breeze.reset();
  switchStage(false);cat.hiding=false;cat.returnSpot=null;cat.restPoint=null;
  stopCharge();arrival=null;eat=0;S.portrait=S.prowl=false;S.dash=S.cool=0;cat.trick='';cat.idle=cat.stalk=0;cat.bed=null;cat.petted=null;
  Object.assign(cat,{x:p?.x??0,y:p?.y??0,z:p?.z??9,yaw:0,vy:0,speed:0,climb:0,route:null,hop:0});
@@ -885,8 +891,17 @@ function animate(dt,t){
    const nearby=S.insideCafe?roomSpots:[...butterflies,...balls,...scents,piazzaBox];
    if(!S.insideCafe&&birdHours(S.hour))nearby.push(...flock.birds);
    const focus=interest(cat,[...nearby,near?.person||near,S.companion]);
-   a.attention=S.portrait||a.hiding?camera.position:focus||camera.position;
-   a.curious=!!focus&&!S.portrait&&!a.hiding;
+   a.petal=breeze.tick(a,dt,t,S.stopMotion,S.insideCafe);
+   const w=breeze.wind;
+   drift.visible=w.visible;
+   if(w.visible){
+    drift.position.copy(w.point);
+    drift.scale.set(.118*w.size,.034*w.size,.089*w.size);
+    const roll=1-w.fall;
+    drift.rotation.set(.047+roll*(.58+.992*sin(w.age*9)),.58+w.fall*5.981,.07+roll*7.19)
+   }
+   a.attention=a.petal?.point||(S.portrait||a.hiding?camera.position:focus||camera.position);
+   a.curious=!a.petal&&!!focus&&!S.portrait&&!a.hiding;
    if(a.curious&&focus.action==='sniff'&&dist(focus)<focus.r&&idleTime>3&&idleTime<4.68)a.autoTrick='sniff';
   }else{
    if(a.routinePose)a.autoTrick=a.routinePose;

@@ -60,7 +60,47 @@ function checkWash({Cat,T,defaults,v}){
  console.log('Both wash strokes reached the tongue and cheek for all three builds in Smooth and Stop motion.')
 }
 
+function checkPetal({Cat,T,defaults,fallingPetal}){
+ for(const stopped of [false,true])for(const rate of [15,30,60]){
+  const cat=new Cat(0,0,9,1,defaults,new T.Scene());
+  const drift=fallingPetal();
+  const positions=new Set();
+  cat.trick='sit';cat.yaw=Math.PI;
+  let heard=false,blinked=false,landed=false,watched=false;
+  for(let i=0;i<=rate*10;i++){
+   const t=i/rate,dt=1/rate;
+   cat.petal=drift.tick(cat,dt,t,stopped);cat.attention=cat.petal?.point;
+   cat.animate(dt,t,stopped);
+   if(!cat.petal)continue;
+   const {point,ear,blink,fall}=cat.petal;
+   positions.add(point.y);
+   assert.ok(point.y>=.032&&point.y<=3.5);
+   assert.ok(cat.trick==='sit'&&cat.x===0&&cat.z===9,'Petal moved the player');
+   if(Math.abs(ear)>.67)heard=true;
+   if(Math.abs(cat.lookYaw)>.37&&cat.lookPitch>.15)watched=true;
+   if(fall===1){
+    assert.ok(Math.hypot(point.x,point.z-9)<1.56);
+    assert.ok(cat.lookPitch<-.14);
+    landed=true
+   }
+   if(blink>.79){assert.ok(landed&&cat.eyes.every(e=>e.lid.visible));blinked=true}
+  }
+  assert.ok(heard&&landed&&blinked&&watched&&!drift.wind.visible,'Missing a petal pose at '+rate);
+  assert.ok(stopped?positions.size<=36:positions.size>38);
+  for(const action of [{speed:3.8},{trick:'wash'},{hiding:true},{y:7},{sleeping:true}]){
+   const air=fallingPetal();
+   const a={x:0,y:0,z:9,yaw:Math.PI,speed:0,vy:0,trick:'sit'};
+   assert.ok(air.tick(a,4,4,stopped));
+   assert.equal(air.tick({...a,...action},.1,4.1,stopped),null);
+   assert.equal(air.tick(a,.1,4.2,stopped,true),null);
+   assert.ok(!air.wind.visible)
+  }
+ }
+ console.log('Petals, listening, landing, slow blink and interruptions passed in both timings.')
+}
+
 export function checkAnimation(game){
+ checkPetal(game);
  checkWash(game);
  const {Cat,T,defaults,readMotion,toggleMotion,poseTime,animationKey,blinkPose}=game;
  assert.equal(readMotion(),false);

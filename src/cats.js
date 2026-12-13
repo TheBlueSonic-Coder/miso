@@ -4,7 +4,7 @@ import {poseTime,blinkPose,listenPose} from './animation.js';
 import {castShadows} from './cast.js';
 import {screened} from './distance.js';
 import {cord} from './sculpt.js';
-import {muzzle,iris,tabbyMarks,earShape} from './faces.js';
+import {muzzle,iris,tabbyMarks,earShape,recess} from './faces.js';
 export const coats=[
  [0xff9337,0xc85324,0xfff1d1,0xffb278,0xe93838],
  [0x475678,0x273653,0xfff8e6,0x738195,0x32baaa],
@@ -15,7 +15,7 @@ export const coats=[
 ];
 import {defaults,palette,eyes} from './looks.js';
 const ink=0x271e32,vanilla=0xfff5db,pink=0xffa39c;
-const glaze=(vertexColors=false)=>new T.MeshPhongMaterial({shininess:93,specular:0x211b16,vertexColors});
+const glaze=(vertexColors=false)=>new T.MeshPhongMaterial({shininess:78,specular:0x322722,vertexColors});
 const others=[null,{fur:5,mark:6,eye:1,other:1},{pattern:4,fur:7,eye:3,other:3,fluff:1,tail:1},{pattern:0,fur:4,mark:5,eye:0,other:0,ear:1},{pattern:1,fur:6,eye:1,other:1,ear:2,tail:1},{pattern:3,fur:0,mark:8,eye:2,other:4}];
 const all=[],anim=[];
 const sat=n=>clamp(n,0,1),smooth=(a,b,u)=>{let t=sat((u-a)/(b-a));return t*t*(3-2*t)};
@@ -95,7 +95,8 @@ function paint(g,head,a){
   const lift=1+imprint+(head?.039:.034)*relief;
   const cheek=head?1+.086*Math.exp(-((y+.235)**2)*7)-.022*y:1;
   g.attributes.position.setXYZ(i,x*lift*cheek,y*lift,z*lift*(head?1+.029*smooth(-.12,-.58,y):1));
-  tmp.multiplyScalar(.88+.12*(y*.5+.5)-.18*relief*(1-relief));
+  const shadow=head?.232*smooth(-.57,-.94,y):.23*smooth(-.18,-.52,z)*smooth(.166,.616,y);
+  tmp.multiplyScalar(.88+.12*(y*.5+.5)-.18*relief*(1-relief)-shadow);
   col.setXYZ(i,tmp.r,tmp.g,tmp.b)
  }
  col.needsUpdate=g.attributes.position.needsUpdate=true;
@@ -222,7 +223,10 @@ export class Cat{
    const u=orb(this.fuzz,j===0?c.bib:c.fur,s*(.276+.023*j),.042-j*.044,-.49+.26*j,.141,.246,.265,10);
    u.rotation.z=s*.413;u.rotation.x=.34
   }
-  this.chest=orb(p,c.bib,0,-.017,-.412,.337,.394,.352,20);
+  const throat=clayMat({vertexColors:true},'skin');throat.color=c.bib.color;
+  this.chest=mesh(p,geo('bib',()=>recess(new T.SphereGeometry(1,20,13),
+   (x,y,z)=>smooth(.02,.68,y)+smooth(.54,.94,-y)*.58)),throat,0,-.017,-.412,.337,.394,.352);
+  c.feet.vertexColors=true;
   this.tail=tailMesh(p);
   this.legs=[];
   for(const a of [-1,1])for(const b of [-1,1]){
@@ -240,13 +244,16 @@ export class Cat{
      pos.setXYZ(j,.184*x*(1-.084*lift),.13*y+.077*lift*lift,
       -.029+.199*z*(1-.162*lift)+.047*lift*lift)
     }
-    g.computeVertexNormals();return g
+    g.computeVertexNormals();
+    return recess(g,(x,y,z)=>smooth(.018,-.126,y)*.82+smooth(-.131,-.214,z)*.34)
    });
    mesh(paw,sock,c.feet,0,0,0);
    orb(paw,0xda8389,0,-.117,-.019,.076,.016,.066,10);
    for(let i=-1;i<=1;i++){
-    const toe=orb(paw,c.feet,i*.103,-.018,-.138+.018*Math.abs(i),.087,.105,.107-i*a*.004,12);
-    toe.rotation.y=-i*.151;
+    const bead=geo('toe',()=>recess(new T.SphereGeometry(1,12,7),
+     (x,y,z)=>smooth(.54,.945,Math.abs(x))*.86+smooth(-.05,-.831,y)*.63));
+    const toe=mesh(paw,bead,c.feet,i*.109,-.018,-.149+.024*Math.abs(i),.081,.104,.109-i*a*.004);
+    toe.rotation.y=-i*.163;
     orb(paw,0xf5a9a0,i*.091,-.109,-.152+.016*Math.abs(i),.032,.015,.032,8)
    }
    this.legs.push({upper,lower,heel,paw,a,b})
@@ -275,8 +282,8 @@ export class Cat{
    orb(eye,ink,0,0,0,.121,.142,.052,18);
    iris(eye,s===1?c.eye:c.other);
    orb(pupil,0x231924,0,.008,-.048,.082,.098,.031,18);
-   orb(pupil,0xffe1a8,.022,.051,-.075,.026,.031,.012,10);
-   orb(pupil,0xffedcb,-.015,-.035,-.078,.01,.013,.009,8);
+   orb(pupil,0xffedca,.024,.054,-.075,.025,.03,.012,10);
+   orb(pupil,0xffe5b8,-.022,-.038,-.078,.011,.012,.008,10);
    eye.traverse(part=>{
     if(!part.isMesh)return;
     const tint=part.material.color;
@@ -287,7 +294,8 @@ export class Cat{
    if(s===1)this.washWhiskers=whiskers;
    for(let j=0;j<3;j++){
     const y=-j*.029;
-    cord(whiskers,'whisker'+s+j,c.whisker,[[0,y,0],[s*.235,y+.039-.028*j,.011],[s*(.46-.027*j),y+.07-.068*j,.068]],u=>.012-.005*u,6,7)
+    cord(whiskers,'whisker'+s+j,c.whisker,[[0,y,0],[s*.145,y+.032-.02*j,.003],
+     [s*.293,y+.048-.039*j,.017],[s*(.47-.024*j),y+.055-.071*j,.059]],u=>.0121-.0086*u*u,9,6)
    }
    cord(h,'smile'+s,c.line,[[0,-.17,-.57],[s*.036,-.195,-.564],[s*.079,-.202,-.563],[s*.116,-.18,-.551]],.0105,7)
   }
@@ -460,6 +468,10 @@ export class Cat{
     z-=stretch*.64+knead*.149;
     y+=knead*(.099+.098*sin(t*8*a));
     z+=.035*knead*cos(t*8*a)-.027*sit+.157*nap;x-=a*.016*sit;
+    // Shift weight onto the front toes when sitting quietly. Washing
+    // and waving keep their own planted stance and wrist targets.
+    const settled=this.sit*(1-cleaning)*(1-wave);
+    z-=settled*(.046+.012*a);x+=a*.028*settled;
    }else{
     z-=.307*sit+.224*nap+.215*claw;
     x+=.119*a*sit
@@ -550,7 +562,7 @@ export class Cat{
   this.jaw.scale.y=sat(this.call*6)+tongue+.52*eat*Math.abs(sin(t*11));
   this.jaw.scale.x=this.jaw.scale.y>.01?1:0;
   for(let i=0;i<2;i++){
-   const blink=Math.max(this.blink,stepped?blinkPose(t,this.id):smooth(.16,0,Math.abs((t+this.id*.67)%4.33-.23)),sat(this.happy*1.35-.82),nap,cleaning*.93,roll*.77);
+   const blink=Math.max(this.blink,this.petal?.blink||0,stepped?blinkPose(t,this.id):smooth(.16,0,Math.abs((t+this.id*.67)%4.33-.23)),sat(this.happy*1.35-.82),nap,cleaning*.93,roll*.77);
    const {eye,pupil,lid}=this.eyes[i];
    lid.visible=blink>.69;eye.visible=!lid.visible;
    eye.scale.y=1-.927*blink;
@@ -559,6 +571,12 @@ export class Cat{
    pupil.position.y=this.lookPitch*.023;
    const ear=this.ears[i];
    ear.rotation.z=(i?-1:1)*(.074+.267*Math.pow(Math.max(0,sin(t*3.41+i*.82+this.id)),24)+.233*fast+.246*nap);
+   if(this.petal){
+    const flick=this.petal.ear;
+    ear.rotation.z-=flick*(i?.183:.213);
+    pupil.position.x-=this.lookYaw*.012;
+    pupil.position.y+=this.lookPitch*.031
+   }
    ear.rotation.x=-.17*sniff-.116*this.tilt+fast*.45+nap*.22-.17*creep;
    ear.rotation.y=this.lookYaw*.49+(i?-1:1)*.197*sin(t*2.62+i)+(i?.28:.097)*lead
   }
