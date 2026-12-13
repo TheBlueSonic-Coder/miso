@@ -14,7 +14,7 @@ const page=read('outputs/clay/index.html').toString();
 assert.equal(sha('outputs/clay/index.html'),sha('outputs/clay/Porto Miao.html'));
 assert.doesNotMatch(page,/CLAY_SKIN|GAME_BUNDLE|NUNITO_DATA|FREDOKA_DATA|<script[^>]+src=/);
 assert.match(page,/data:font\/woff2;base64/);
-assert.match(page,/Clay Edition · C5\.1 · The Clay Workshop/);
+assert.match(page,/Clay Edition · C6 · The Miniature Set/);
 assert.match(page,/porto-miao-clay-workshop-1/);
 assert.match(page,/openWorkshop/);
 assert.doesNotMatch(page,/<(?:link|img|audio|iframe|video)\b[^>]*(?:href|src)=["']https?:/i);

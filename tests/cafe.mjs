@@ -8,7 +8,7 @@ const browser=await chromium.launch({channel:'chrome',args:process.argv.includes
 const shots=process.env.PORTO_SHOTS;
 if(shots)mkdirSync(shots,{recursive:true});
 try{
- const study=process.argv.includes('--study');
+ const study=process.argv.includes('--study'),sculpt=process.argv.includes('--sculpt');
  const clay=process.argv.includes('--clay'),workshop=process.argv.includes('--workshop');
  const p=await browser.newPage({offline:true,hasTouch:workshop?process.argv.includes('--touch'):!clay,
   viewport:clay||workshop?{width:1280,height:764}:{width:960,height:600}});
@@ -63,6 +63,13 @@ try{
  };
  await p.goto(new URL(process.env.PORTO_GAME||'../outputs/clay/Porto Miao.html',import.meta.url).href);
  if(clay&&shots){await p.evaluate(()=>window.step(170));await p.screenshot({path:shots+'/creator.png'})}
+ if(sculpt){
+  for(const i of [1,2,4,5,7]){
+   await p.locator('[data-preset="'+i+'"]').dispatchEvent('click');
+   await tick(210);await shot('look-'+i)
+  }
+  await p.reload();await tick(170)
+ }
  await p.locator('#beginLabel').dispatchEvent('click');
  await tick();
  const graphics=async from=>{
@@ -87,6 +94,12 @@ try{
   // Allow the ordinary time-change notification to expire while posing.
   for(let i=0;i<18&&await p.locator('#toast').isVisible();i++)await tick(135);
   await shot('miso');
+  if(sculpt){
+   for(const [name,dx] of [['three-quarter',123],['profile',130],['rear',253]]){
+    await p.mouse.move(460,365);await p.mouse.down();await p.mouse.move(460+dx,365);await p.mouse.up();
+    await tick(300);await tick(300);await shot(name)
+   }
+  }
   if(study){
    // The camera, simulation times and quality are identical for both editions.
    await p.mouse.move(527,394);await p.mouse.down();await p.mouse.move(560,384);await p.mouse.up();

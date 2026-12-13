@@ -179,6 +179,7 @@ const sample=t=>{
 for(let i=0;i<presets.length;i++){
  const a=lookOf({...presets[i][1],build:i%3,tail:(i+1)%3,ear:i%3,fluff:i%2});
  pet.style(a);assert.deepEqual(pet.look,a);
+ assert.equal(pet.marks.visible,a.pattern===0,'Tabby stamps must follow coat selection');
  if([5,6].includes(a.pattern)){
   const channel=pet.back.attributes.color;
   const colours=new Set();
@@ -188,8 +189,22 @@ for(let i=0;i<presets.length;i++){
  for(const trick of ['sit','wave','knead','stretch','wash','roll','scratch','blink','sleep','run','jump','climb','prowl']){
   Object.assign(pet,{trick,speed:trick==='run'?10.68:trick==='prowl'?1.48:0,stalk:+(trick==='prowl'),sleeping:trick==='sleep',climb:+(trick==='climb'),vy:trick==='jump'?3.8:0});
   for(let j=0;j<21;j++){pet.trickTime=j*.05;sample(i*5+j*.05)}
+  if(trick==='sit'){
+   const head=pet.head.getWorldPosition(mod.exports.v());
+   const pos=pet.tail.mesh.geometry.attributes.position;
+   const tip=mod.exports.v().fromBufferAttribute(pos,pos.count-1).applyMatrix4(pet.tail.mesh.matrixWorld);
+   if(a.tail===2)assert.ok(tip.y<head.y,'A bobtail must stay short');
+   else assert.ok(tip.x>.76*pet.bodySize&&tip.y>head.y+.32*pet.bodySize,'Missing raised tail');
+   for(const {paw} of pet.legs){
+    const height=paw.getWorldPosition(mod.exports.v()).y/pet.bodySize;
+    assert.ok(Math.abs(height-.112)<.005,'Sitting paw drifted off the ground')
+   }
+  }
+  if(trick==='blink'||trick==='sleep')assert.ok(pet.eyes.every(e=>e.lid.visible&&!e.eye.visible));
+  if(trick==='run')assert.ok(pet.eyes.every(e=>!e.lid.visible&&e.eye.visible))
  }
 }
+console.log('Tabby pieces, planted paws, long and bobbed tails, and resting eyelids passed.');
 // Returning to a preset must never accumulate raised stripes or new grain.
 pet.style(defaults);
 const beforePress=[pet.back,pet.face].map(g=>g.attributes.position.array.slice());

@@ -83,7 +83,7 @@ export function creator(S,i,cancel,done){
  $('#hud').hidden=$('#layer').hidden=true;
  const el=$('#maker');el.hidden=false;S.paused='creator';exited=false;
  el.innerHTML=`<div id="turntable" aria-label="Rotate cat preview">
- <div id="wordmark"><div><svg><use href="#paw"/></svg> Porto Miao</div><b>THE CLAY WORKSHOP · C5.1</b></div>
+ <div id="wordmark"><div><svg><use href="#paw"/></svg> Porto Miao</div><b>THE MINIATURE SET · C6</b></div>
  <div class="spinTools"><button type="button" id="turnL" aria-label="Rotate left">‹</button><span>${rotate}Drag to turn</span><button type="button" id="turnR" aria-label="Rotate right">›</button></div>
  <div class="try"><button type="button" id="tryPose"><svg><use href="#paw"/></svg>Try a pose</button></div>
  </div>
