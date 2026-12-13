@@ -470,6 +470,27 @@ console.log('Each legacy key, fallback order, malformed slots, three active slot
 {
  const {duties,dutyAt,moveCustomers,nearbyCustomer,service,centre,cafeRoom,scene,
   birdHours,wildlife,resetFlock,stepFlock,scatter}=mod.exports;
+ // Marco's three cream bands belong to his shirt, including when he
+ // leans in to drink. Check both the colours and actual front/back extent.
+ const marco=patrons.find(p=>p.name==='Marco');
+ const jersey=marco.body.children.find(m=>m.isMesh&&m.geometry.userData.puppetFinish==='fabric'&&
+  m.geometry.attributes.position.array.some((x,i)=>i%3===1&&x>.7));
+ const {position:cloth,color:pigment}=jersey.geometry.attributes;
+ const bands=new Set();
+ for(let i=0;i<cloth.count;i++){
+  const y=cloth.getY(i);
+  if(pigment.getY(i)>.6*pigment.getX(i))bands.add(Math.round((y-.42)/.12))
+ }
+ assert.deepEqual(bands,new Set([0,1,2]),'Missing cream shirt stripes');
+ for(const m of marco.body.children)if(m.isMesh){
+  m.updateMatrix();
+  const p=m.geometry.attributes.position,point=mod.exports.v();
+  for(let j=0;j<p.count;j++){
+   point.fromBufferAttribute(p,j).applyMatrix4(m.matrix);
+   if(point.y>.34&&point.y<.72)assert.ok(Math.abs(point.z)<.38,'Marco’s shirt extends through his arms')
+  }
+ }
+ console.log('Marco’s three cream stripes fit the torso.');
  const cat={x:0,y:0,z:39,speed:0},S={...restore({}),cat,people:walkers,customers:patrons,insideCafe:false};
  const seen=new Set(),seated=new Set(),dt=1/20;
  let transitions=0;

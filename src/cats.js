@@ -157,6 +157,33 @@ function muscle(m,a,b,r){
  m.quaternion.setFromUnitVectors(up,scratch.subVectors(b,a).normalize())
 }
 const up=v(0,1,0),scratch=v(),joint=v(),foot=v(),hip=v(),invert=new T.Quaternion(),gaze=v();
+// The face is much wider than the shoulders. Set the targets in head
+// space, so the foreleg follows the muzzle through both licks and the
+// cheek stroke, even for a kitten. Share these scratch transforms between
+// cats, just like the walking solver. No new objects on each frame.
+const washHead=new T.Object3D(),wrist=new T.Object3D(),elbow=v();
+function washing(cat){
+ const phase=Math.max(0,cat.washAge-.35)%1.7,scale=cat.head.scale.x;
+ const lick=phase<.56?sin(phase*PI/.28)**2:0;
+ const wipe=smooth(.57,1.035,phase)*smooth(1.66,1.11,phase);
+ const arc=4*wipe*(1-wipe);
+ // The whiskers on this side fold back just ahead of the paw.
+ cat.washWhiskers.rotation.y=-.53*cat.wash*smooth(.04,.46,wipe);
+ washHead.position.set(-.047-.044*wipe,.421-.018*lick-.027*wipe,-.555+.037*wipe);
+ washHead.rotation.set(-.469-.129*lick-.042*wipe,-.23+.323*wipe,.032-.321*wipe);
+ // Keep the elbow outside the jowl and arc the toes in front of the
+ // whiskers before turning the back of the paw against the cheek.
+ elbow.set(.354+.369*wipe,-.62+.181*wipe,-.198-.172*arc-.086*wipe);
+ wrist.position.set(.137+.418*wipe,-.474+.049*lick+.476*wipe,-.653+.13*wipe-.104*arc);
+ // The paw keeps its size when a kitten's head is scaled up.
+ wrist.position.multiplyScalar(scale);
+ wrist.position.z+=.18*(scale-1.1)*wipe;
+ wrist.position.applyQuaternion(washHead.quaternion).add(washHead.position);
+ elbow.multiplyScalar(scale).applyQuaternion(washHead.quaternion).add(washHead.position);
+ wrist.rotation.set(.37+1.106*wipe,.781-1.572*wipe,-.042-.101*arc,'YXZ');
+ wrist.quaternion.premultiply(washHead.quaternion);
+ return lick
+}
 export class Cat{
  constructor(id,x,z,size=1,look=null,stage=null){
   this.id=id;this.x=x;this.z=z;
@@ -242,15 +269,17 @@ export class Cat{
     part.material=glaze(!!part.geometry.attributes.color);part.material.color=tint;
    });
    orb(h,0xf78771,s*.368,-.122,-.408,.036,.019,.012).rotation.y=-s*.748;
+   const whiskers=group(h,s*.257,-.177,-.479);
+   if(s===1)this.washWhiskers=whiskers;
    for(let j=0;j<3;j++){
-    const y=-.177-j*.029;
-    cord(h,'whisker'+s+j,c.whisker,[[s*.257,y,-.479],[s*.492,y+.039-.028*j,-.468],[s*(.717-.027*j),y+.07-.068*j,-.411]],u=>.012-.005*u,6,7);
+    const y=-j*.029;
+    cord(whiskers,'whisker'+s+j,c.whisker,[[0,y,0],[s*.235,y+.039-.028*j,.011],[s*(.46-.027*j),y+.07-.068*j,.068]],u=>.012-.005*u,6,7)
    }
    cord(h,'smile'+s,c.line,[[0,-.17,-.57],[s*.036,-.195,-.564],[s*.079,-.202,-.563],[s*.116,-.18,-.551]],.0105,7)
   }
   this.jaw=group(h,0,-.21,-.558);
   orb(this.jaw,0x542639,0,0,0,.061,.049,.023);
-  orb(this.jaw,0xfc8991,0,-.017,-.018,.041,.028,.02);
+  this.tongue=orb(this.jaw,0xfc8991,0,-.017,-.018,.041,.028,.02);
   const nose=geo('button-nose',()=>{
    const g=new T.SphereGeometry(1,20,14),p=g.attributes.position;
    for(let i=0;i<p.count;i++)p.setX(i,p.getX(i)*(.95+.36*p.getY(i)));
@@ -347,14 +376,23 @@ export class Cat{
   const breathe=sin(scentPhase)*sniff,curious=this.curious&&still&&!active&&!this.hiding;
   const tilt=curious?Math.pow(Math.max(0,sin(t*1.8)),3):0;
   this.tilt=lerp(this.tilt||0,tilt,blend);
-  for(const key of ['sit','roll','stretch','knead','scratch','wash','wave','blink']){
+  // Start each wash at the lift, including idle grooming and the creator.
+  // On interruption let the last target settle back into the walking pose.
+  if(still&&active==='wash'){
+   this.washStart??=clock-dt;
+   this.washAge=Math.max(0,t-this.washStart);
+   this.wash=smooth(0,.32,this.washAge)
+  }else{
+   this.washStart=null;
+   this.wash=Math.max(0,(this.wash||0)-dt*4.3)
+  }
+  for(const key of ['sit','roll','stretch','knead','scratch','wave','blink']){
    let target=+(still&&active===key);
    if(key==='roll')target*=smooth(0,.67,phase)*smooth(3.12,2.27,phase);
    this[key]=lerp(this[key]||0,target,blend)
   }
   const {roll,stretch,knead,scratch:claw,wave}=this;
-  const sit=Math.max(this.sit,wave*.98,this.wash*.49);
-  const cleaning=Math.max(this.wash,this.groom||0);
+  const cleaning=this.wash,sit=Math.max(this.sit,wave*.98,cleaning*.8);
   this.rest=lerp(this.rest,this.sleeping?1:0,blend);
   const nap=this.rest,eat=this.eating||0;
   this.landing=Math.max(0,(this.landing||0)-dt);
@@ -373,6 +411,8 @@ export class Cat{
    if(this.blob)this.blob.visible=this.contact.visible=false;
    this.poseStamp=null;return
   }
+  const lick=cleaning?washing(this):0;
+  if(!cleaning&&this.washWhiskers.rotation.y)this.washWhiskers.rotation.y=0;
   const p=this.torso;
   // Soft tissue settles around planted limbs. Keep the skeleton, camera
   // and collision volume independent of this short change of shape.
@@ -424,7 +464,12 @@ export class Cat{
    if(fore){
     if(claw)foot.lerp(scratch.set(a*.232,-.395+.051*sin(t*15+a),-.843+.152*sin(t*14+a*1.58)),claw);
     if(a===1){
-     foot.lerp(scratch.set(.214,.238+.089*sin(t*8),-.978),cleaning);
+     if(cleaning){
+      foot.lerp(wrist.position,cleaning);
+      // Go around the collar on the way up and down.
+      const out=cleaning*(1-cleaning);
+      foot.x+=.41*out;foot.z-=.49*out
+     }
      foot.lerp(scratch.set(.772+.127*sin(t*7),.162+.051*cos(t*7),-.932),wave);
      if(this.pat>0)foot.lerp(scratch.set(.22,-.232,-1.073),sin(PI*this.pat/.55))
     }
@@ -433,6 +478,7 @@ export class Cat{
    const dy=foot.y-hip.y,dz=foot.z-hip.z,length=Math.max(.01,Math.hypot(dy,dz));
    const bend=clamp(Math.sqrt(Math.max(0,.36*.36-.25*length*length)),.031,.216);
    joint.lerpVectors(hip,foot,.518);joint.z+=b*dy*bend/length;joint.y-=b*dz*bend/length;
+   if(fore&&a===1&&cleaning)joint.lerp(elbow,cleaning);
    muscle(upper,hip,joint,fore?.15:.176+.047*sit);
    const weight=this.pawsDown?sat(1-(y-.112)*8)*(1-roll)*(1-claw)*(fore&&a===1?1-Math.max(wave,cleaning):1):0;
    const squeeze=weight*(.062+.037*load);
@@ -440,12 +486,15 @@ export class Cat{
    muscle(lower,joint,foot,.122);heel.position.copy(joint);paw.position.copy(foot);
    paw.quaternion.copy(invert);
    if(airborne)paw.rotation.x+=b*.64;
-   if(fore&&a===1)paw.rotation.x+=1.12*cleaning+1.81*wave;
+   if(fore&&a===1){
+    if(wave)paw.rotation.x+=1.81*wave;
+    if(cleaning)paw.quaternion.slerp(wrist.quaternion,cleaning*(1-wave))
+   }
    if(fore)paw.rotation.x+=claw*1.12;
    paw.rotation.z+=roll*2.81
   }
-  this.neck.position.y=.179-.15*sit;
-  this.neck.position.z=-.342-.034*sit;
+  this.neck.position.y=.179-.15*sit-(.123+.284*(this.head.scale.x-1.079))*cleaning;
+  this.neck.position.z=-.342-.034*sit+.032*cleaning;
   this.neck.rotation.x=-.65*claw-.14*sit-.42*climb;
   const head=this.head;
   let ly=0,lx=0;
@@ -463,18 +512,28 @@ export class Cat{
   // The root, turn solver, leg IK, leaps, balance and action timers above
   // run every frame. These local transforms can stay on the last pose.
   if(hold)return;
-  const look=(1-nap)*(1-cleaning)*(1-roll)*(1-eat)*(1-claw);
+  const look=(1-nap)*(1-roll)*(1-eat)*(1-claw);
   const listening=stepped&&still&&(active===''||active==='sit')&&!peek;
   const listen=listening?listenPose(t,this.id):0;
   const lead=listening?listenPose(t+1/12,this.id):0;
   const settle=listening?listenPose(t-2/12,this.id):0;
-  head.position.set(.019*pace*sin(beat),.435-.435*roll-.177*nap-.339*eat+.071*stretch-.05*cleaning-.085*sit,-.549-.189*eat-.095*stretch+.142*nap+.05*sit);
+  head.position.set(.019*pace*sin(beat),.435-.435*roll-.177*nap-.339*eat+.071*stretch-.085*sit,-.549-.189*eat-.095*stretch+.142*nap+.05*sit);
   head.position.z-=.165*sniff+.042*breathe-.235*peek;
   head.position.y+=.11*peek+.022*breathe-.096*sniff;
-  head.rotation.y=look*(this.lookYaw+(1-pace)*(.109*sin(t*1.61+this.id)+.049*sin(2*t)+.129*listen))-cleaning*.44+nap*.89+.316*roll;
-  head.rotation.x=-.17*sniff+.055*breathe+look*this.lookPitch+.037*sin(beat*2)*pace+.047*sin(2.2*t)+this.happy*.067-.72*climb-.337*sit+.113*stretch-.89*claw-.132*nap-eat*(.747+.14*sin(t*11))-cleaning*(.533+.166*sin(t*8));
-  head.rotation.z=.195*this.tilt+.103*listen-.56*this.bank+(this.happy>0?.173*sin(4*t):.042*sin(1.98*t))+.246*cleaning-.204*nap+wave*.184+.091*roll;
-  this.jaw.scale.y=sat(this.call*6)+.82*cleaning*Math.max(0,sin(t*8))+.52*eat*Math.abs(sin(t*11));
+  head.rotation.y=look*(this.lookYaw+(1-pace)*(.109*sin(t*1.61+this.id)+.049*sin(2*t)+.129*listen))+nap*.89+.316*roll;
+  head.rotation.x=-.17*sniff+.055*breathe+look*this.lookPitch+.037*sin(beat*2)*pace+.047*sin(2.2*t)+this.happy*.067-.72*climb-.337*sit+.113*stretch-.89*claw-.132*nap-eat*(.747+.14*sin(t*11));
+  head.rotation.z=.195*this.tilt+.103*listen-.56*this.bank+(this.happy>0?.173*sin(4*t):.042*sin(1.98*t))-.204*nap+wave*.184+.091*roll;
+  if(cleaning){
+   head.position.lerp(washHead.position,cleaning);
+   head.quaternion.slerp(washHead.quaternion,cleaning)
+  }
+  const tongue=cleaning*lick;
+  if(tongue||this.tongue.rotation.x){
+   this.tongue.position.set(0,-.017-.052*tongue,-.018-.035*tongue);
+   this.tongue.scale.set(.041,.028+.055*tongue,.02+.01*tongue);
+   this.tongue.rotation.x=.55*tongue
+  }
+  this.jaw.scale.y=sat(this.call*6)+tongue+.52*eat*Math.abs(sin(t*11));
   this.jaw.scale.x=this.jaw.scale.y>.01?1:0;
   for(let i=0;i<2;i++){
    const blink=Math.max(this.blink,stepped?blinkPose(t,this.id):smooth(.16,0,Math.abs((t+this.id*.67)%4.33-.23)),sat(this.happy*1.35-.82),nap,cleaning*.93,roll*.77);

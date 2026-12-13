@@ -7,13 +7,14 @@ import {cord} from './sculpt.js';
 function rolled(profile,sides,folds,finish){
  const v=[],idx=[],tone=[];
  for(let k=0;k<profile.length;k++){
-  const [y,w,d,z=0]=profile[k];
+  const [y,w,d,z=0,pigment]=profile[k];
   for(let j=0;j<sides;j++){
    const a=j*TAU/sides;
    const pleat=sin(6*a+.31*sin(a*3)+y*1.8);
    const f=1+folds*(.76*pleat+.31*cos(a*3-y)+.19*cos(5*a+y));
    const light=1-.28*Math.max(0,-pleat)*folds*12-.09*(1-k/profile.length);
-   tone.push(light,light,light);
+   if(pigment)tone.push(light*pigment.r,light*pigment.g,light*pigment.b);
+   else tone.push(light,light,light);
    v.push(w*sin(a)*f,y+folds*.19*cos(5*a+.64*y),z+d*cos(a)*f);
    const a0=k*sides+j,a1=k*sides+(j+1)%sides;
    if(k)idx.push(a0-sides,a1-sides,a1,a1,a0,a0-sides)
@@ -44,6 +45,26 @@ export function piece(parent,name,tint){
  return mesh(parent,geo('puppet-'+name,()=>{
   const [sides,folds,finish,profile]=profiles[name];return rolled(profile,sides,folds,finish)
  }),tint,0,0,0)
+}
+// Paint the three bands into the same surface as the shirt. Extra rows
+// either side of each edge give a narrow, soft boundary through every fold.
+export function stripedShirt(body,base,band){
+ const shape=geo('jersey-'+base+'-'+band,()=>{
+  const [sides,folds,finish,trunk]=profiles.trunk;
+  const cloth=new T.Color(base),ink=new T.Color(band);
+  const centres=[.42,.54,.66],rows=trunk.slice();
+  for(const centre of centres){
+   for(const offset of [-.031,-.025,.025,.031]){
+    const y=centre+offset,i=trunk.findIndex(row=>row[0]>y);
+    const [a,w,d]=trunk[i-1],[b,W,D]=trunk[i],f=(y-a)/(b-a);
+    rows.push([y,w+(W-w)*f,d+(D-d)*f])
+   }
+  }
+  rows.sort((a,b)=>a[0]-b[0]);
+  const profile=rows.map(([y,w,d])=>[y,w,d,0,centres.some(c=>Math.abs(y-c)<.028)?ink:cloth]);
+  return rolled(profile,sides,folds,finish)
+ });
+ return mesh(body,shape,0xffffff,0,0,0)
 }
 function pressedBall(name,finish,form){
  return geo('puppet-'+name,()=>{

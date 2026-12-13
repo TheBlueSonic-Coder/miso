@@ -1,6 +1,67 @@
 import assert from 'node:assert/strict';
 
+// Check the rendered paw, including the toes. A test of the wrist alone
+// misses the case where the pads come out through the forehead.
+function checkWash({Cat,T,defaults,v}){
+ const inv=new T.Matrix4(),toHead=new T.Matrix4(),point=v(),tip=v();
+ for(const build of [0,1,2])for(const stopped of [false,true]){
+  const cat=new Cat(0,0,0,1,{...defaults,build},new T.Scene());
+  const {paw,lower}=cat.legs.find(l=>l.a===1&&l.b===-1);
+  const rate=stopped?48:60,dt=1/rate;
+  const touches=[false,false],strokes=[false,false];
+  for(let i=1;i<=rate*4.2;i++){
+   const t=i*dt,round=t<2?0:1;
+   cat.trick=t<3.78?'wash':'';
+   cat.trickTime=t;
+   cat.animate(dt,t,stopped);cat.root.updateMatrixWorld();
+   inv.copy(cat.head.matrixWorld).invert();
+   tip.set(0,-1,0).applyMatrix4(cat.tongue.matrixWorld).applyMatrix4(inv);
+   let gap=Infinity,lip=Infinity;
+   for(const m of [...paw.children,lower]){
+    toHead.multiplyMatrices(inv,m.matrixWorld);
+    const p=m.geometry.attributes.position;
+    for(let j=0;j<p.count;j++){
+     point.fromBufferAttribute(p,j).applyMatrix4(toHead);
+     // Approximate the cheek surface in head space. Allow a little
+     // compression as the back of the paw touches the soft clay.
+     const x=point.x/.654,y=point.y/.526,z=point.z/.52;
+     gap=Math.min(gap,x*x+y*y+z*z);
+     if(m!==lower&&cat.jaw.scale.y>.85)lip=Math.min(lip,point.distanceToSquared(tip))
+    }
+   }
+   assert.ok(gap>.94**2,'Wash crossed the face at '+t);
+   // The forearm is a scaled unit sphere. Keep even the whisker tips
+   // outside it when the elbow swings across the side of the face.
+   const arm=toHead.copy(lower.matrixWorld).invert();
+   for(const whisker of cat.washWhiskers.children){
+    const p=whisker.geometry.attributes.position;
+    for(let j=0;j<p.count;j++){
+     point.fromBufferAttribute(p,j).applyMatrix4(whisker.matrixWorld).applyMatrix4(arm);
+     assert.ok(point.lengthSq()>1,'Whisker through the forearm at '+t)
+    }
+   }
+   if(lip<.045**2)touches[round]=true;
+   const centre=point.setFromMatrixPosition(paw.matrixWorld).applyMatrix4(inv);
+   if(centre.x>.48&&centre.y>-.09&&gap<1.04**2)strokes[round]=true;
+   for(const leg of cat.legs)if(leg.paw!==paw||t>4.08){
+    assert.ok(Math.abs(leg.paw.matrixWorld.elements[13]/cat.bodySize-.112)<.002,'Unplanted wash paw')
+   }
+  }
+  assert.ok(touches.every(Boolean)&&strokes.every(Boolean),'Both washes must reach the tongue and cheek');
+  assert.equal(cat.tongue.rotation.x,0);
+  assert.ok(cat.washWhiskers.rotation.y===0);
+  cat.autoTrick='wash';
+  for(let i=1;i<=14;i++)cat.animate(.1,5+i*.1,stopped);
+  assert.equal(cat.wash,1);
+  cat.speed=3.9;cat.autoTrick='';
+  for(let i=1;i<=6;i++)cat.animate(.05,6.4+i*.05,stopped);
+  assert.equal(cat.wash,0,'Walking should release the raised paw')
+ }
+ console.log('Both wash strokes reached the tongue and cheek for all three builds in Smooth and Stop motion.')
+}
+
 export function checkAnimation(game){
+ checkWash(game);
  const {Cat,T,defaults,readMotion,toggleMotion,poseTime,animationKey,blinkPose}=game;
  assert.equal(readMotion(),false);
  assert.equal(toggleMotion({stopMotion:false}),false,'Missing storage should be harmless');

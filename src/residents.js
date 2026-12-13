@@ -1,7 +1,7 @@
 import {T,scene,town,group,orb,box,ring,cyl,rock,line,plane,painted,wall,blockShade,shade,PI,TAU,sin,cos,lerp,clamp,v,camera} from './engine.js';
 import {clayMat} from './clay.js';
 import {poseTime} from './animation.js';
-import {piece,face,expression,gesture} from './puppets.js';
+import {piece,stripedShirt,face,expression,gesture} from './puppets.js';
 import {slab} from './mould.js';
 import {yarn} from './set-pieces.js';
 import {sill,cafeBowl,bowlFull} from './neighbours.js';
@@ -71,7 +71,8 @@ function human(p){
   orb(head,c,.446*s,-.019,0,.096,.122,.091);
   if(id===0||id===2)orb(head,0xffc543,s*.472,-.125,.029,.046,.071,.046)
  }
- piece(body,'trunk',shirt);
+ if(id===6)stripedShirt(body,shirt,ivory);
+ else piece(body,'trunk',shirt);
  const waist=group(body);
  piece(waist,'waist',id===3?navy:cloth);
  piece(body,'sash',id===1?ochre:ivory);
@@ -81,7 +82,7 @@ function human(p){
   slab(waist,ivory,0,.046,.358,.396,.175,.068,.032).rotation.z=-.074;
   for(const s of [-1,1])orb(body,ivory,s*.087,.245,-.366,.129,.069,.067).rotation.z=s*.37;
   if(!id){orb(body,ivory,0,.47,.37,.089,.069,.017);for(let i=-1;i<=1;i++)orb(body,ivory,.079*i,.569-.019*Math.abs(i),.37,.032,.038,.018)}
- }else{
+ }else if(id!==6){
   for(let j=0;j<3;j++)orb(body,ivory,0,.39+j*.167,.348,.037);
   if(id===1)for(let s of [-1,1])line(body,navy,[s*.233,.256,.293],[s*.305,.89,.129],.061);
  }
@@ -98,7 +99,6 @@ function human(p){
    orb(head,ochre,-.37,.32,.382,.075);
    for(const s of [-1,1])orb(head,ochre,.473*s,-.13,.048,.051,.085,.05)
   }else if(id===6){
-   for(let i=0;i<3;i++)cyl(body,ivory,0,.42+i*.12,0,.458,.458,.056,18).scale.z=.754;
    for(const s of [-1,1]){
     orb(head,navy,.18*s,.045,.444,.166,.113,.036);
     orb(head,0x77c4cc,.18*s-.035,.084,.474,.048,.018,.009)

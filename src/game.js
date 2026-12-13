@@ -885,7 +885,7 @@ function animate(dt,t){
    if(a.routinePose)a.autoTrick=a.routinePose;
    a.attention=dist(a)<4.8?cat:null
   }
-  a.groom=f>0&&f<2.34?sin(f*PI/2.34):0;
+  if(!a.hiding&&!a.autoTrick&&f>0&&f<2.34)a.autoTrick='wash';
   a.animate(dt,t,S.stopMotion,a!==cat);
   // The lead cat is first. Use this frame’s camera to cull the others.
   if(a===cat)view(dt)

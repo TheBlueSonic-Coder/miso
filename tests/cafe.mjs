@@ -80,7 +80,10 @@ try{
   await p.keyboard.press('Escape')
  };
  if(study&&!clay)await graphics('Auto');
- if(process.argv.includes('--reel')){
+ if(process.argv.includes('--groom')){
+  const {groom}=await import('./groom.mjs');
+  await groom({p,tick,shot,walk});assert.deepEqual(errors,[])
+ }else if(process.argv.includes('--reel')){
   const {take}=await import('./reel.mjs');
   await take({p,tick,shot,shots});assert.deepEqual(errors,[])
  }else if(process.argv.includes('--poses')){

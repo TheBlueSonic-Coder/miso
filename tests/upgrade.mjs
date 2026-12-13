@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 
 const old=process.argv.slice(2).find(a=>!a.startsWith('--'))||new URL('../outputs/clay-c6/Porto Miao.html',import.meta.url);
 const next=new URL('../outputs/clay/Porto Miao.html',import.meta.url);
-assert.ok(existsSync(old)&&existsSync(next),'Keep a C5, C5.1 or C6 backup and build C7 before the in-place upgrade test.');
+assert.ok(existsSync(old)&&existsSync(next),'Keep the earlier clay game and rebuild C7 before the in-place upgrade test.');
 const dir=mkdtempSync(join(tmpdir(),'porto-upgrade-')),file=join(dir,'Porto Miao.html');
 let browser;
 try{
@@ -26,11 +26,12 @@ try{
  const shot=()=>p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>resolve())));
  await p.goto(pathToFileURL(file).href);
  const previous=await p.title();
- assert.match(previous,/(C5(?:\.1 · The Clay Workshop)?|C6 · The Miniature Set)$/);
- const lens=previous.includes('C6'),workshop=previous.includes('C5.1')||lens;
+ assert.match(previous,/(C5(?:\.1 · The Clay Workshop)?|C6 · The Miniature Set|C7 · The Puppet Workshop)$/);
+ const motion=previous.includes('C7'),lens=motion||previous.includes('C6'),workshop=previous.includes('C5.1')||lens;
  await hit('#beginLabel');await shot();
  await press('Escape');
  if(lens)await hit('#focus');
+ if(motion)await hit('#stopMotion');
  await hit('#reset');
  const slot=(await shelf()).slots[0];
  const cat={...slot,look:{...slot.look,name:'Fico'},day:24,hour:19,still:true,quality:'Eco',
@@ -50,8 +51,9 @@ try{
  assert.match(await p.title(),/C7 · The Puppet Workshop/);
  if(lens)assert.equal(await p.evaluate(()=>localStorage.getItem('porto-miao-clay-focus-1')),'off');
  await press('Escape');
- assert.equal(await p.locator('#stopMotion').getAttribute('aria-pressed'),'false');
- await hit('#stopMotion');await press('Escape');
+ assert.equal(await p.locator('#stopMotion').getAttribute('aria-pressed'),String(motion));
+ if(!motion)await hit('#stopMotion');
+ await press('Escape');
  assert.equal(await p.locator('#name b').innerText(),'Fico');
  assert.deepEqual(await shelf(),oldBook);
  await press('l');
@@ -93,12 +95,14 @@ try{
   assert.equal(await p.title(),previous);
   assert.equal(await p.locator('#name b').innerText(),'Miso');
   assert.deepEqual(await shelf(),expected);
-  await press('Escape');assert.equal(await p.locator('#stopMotion').count(),0);
+  await press('Escape');
+  if(motion)assert.equal(await p.locator('#stopMotion').getAttribute('aria-pressed'),'true');
+  else assert.equal(await p.locator('#stopMotion').count(),0);
   copyFileSync(next,file);await p.reload();await shot();
   assert.deepEqual(await shelf(),expected);
   await press('Escape');
   assert.equal(await p.locator('#stopMotion').getAttribute('aria-pressed'),'true');
-  console.log('C7 to C6 rollback and return to C7 preserved both slots and the animation preference.')
+  console.log('Rollback to',previous,'and return to C7 preserved both slots and the animation preference.')
  }
  assert.deepEqual(errors,[]);
  console.log('Same-file upgrade from',previous,'to C7, two slots, '+(workshop?'preserved settings':'malformed settings')+', Eco, shared looks and failed writes passed.')
