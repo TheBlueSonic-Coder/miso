@@ -2,6 +2,7 @@
 // Only the local review embeds these frames. C7 itself stays procedural.
 import {writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {sunsetStory} from './homecoming.mjs';
 export async function take({p,tick,shot,shots}){
  assert.ok(shots,'Set PORTO_SHOTS to the review directory');
  const stopped=process.argv.includes('--stop-motion');
@@ -10,13 +11,12 @@ export async function take({p,tick,shot,shots}){
  const action=async title=>{
   await press('b');await p.getByText(title,{exact:true}).first().dispatchEvent('click')
  };
+ // Keep the bright fish pickup out of the tail silhouette in both takes.
+ await sunsetStory(p,tick);
  await press('Escape');
  assert.equal(await p.locator('#stopMotion').getAttribute('aria-pressed'),String(stopped));
- await p.locator('#quality').dispatchEvent('click');
- await press('Escape');await press('t');
- await p.locator('#hold').dispatchEvent('click');
- await p.locator('[data-hour="20"]').dispatchEvent('click');
- await tick(120);await action('Sit');
+ assert.equal(await p.locator('#quality').innerText(),'Graphics · High');
+ await press('Escape');await action('Sit');
  for(let i=0;i<12;i++)await tick(125);
  const frames=[];
  for(let i=0;i<144;i+=6){

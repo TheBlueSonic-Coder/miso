@@ -1,10 +1,35 @@
 # Porto Miao · Development handover
 
-**Clay Edition C6 · The Miniature Set** · Local experiment on `experiment/clay-piazza` based on the 4.4 playtest at `98b6c23`. Local main and the published release remain at 4.3.
+**Clay Edition C7 · The Puppet Workshop** · Local experiment on `experiment/clay-piazza` based on the 4.4 playtest at `98b6c23`. Local main and the published release remain at 4.3.
 
-## Art experiment
+## The Puppet Workshop
 
-Open **outputs/clay/Porto Miao.html** at the existing clay game location. Try **T → Sunset**, **B → Sit**, a small drag up and left, then a little zoom out. Use **High** to see the full detail. At rest, **Pause → Soft focus** toggles background blur. On Eco the view stays sharp. **L** opens the Clay Workshop. **Done** or **L** keeps your edit. **Esc** or **×** cancels. **Reset** previews Handmade. Existing custom finishes survive this upgrade.
+Open [the local game](outputs/clay/Porto%20Miao.html) in the same browser and file location as C6. Use **Auto** for the N95. For the reference view choose **T → Sunset**, **B → Sit**, then drag slightly up and left. Choose **High** to inspect fine detail.
+
+**N** or **Pause → Stop motion** toggles held expressions for cats, people and wildlife. Smooth is the default. The pose clock can skip a missed exposure without slowing game time. Walking, jumping, controls and the camera use continuous updates. The same switch works in Eco and applies to the next creator preview. The separate key `porto-miao-clay-animation-1` stores `smooth` or `stop`. The edition 4 book, Workshop and focus keys stay unchanged.
+
+[Compare C6 and C7](work/qa-clay-c7/Compare.html). **In motion** contains two six-second performances from the WebGL canvas. These use a fixed clock for comparison. Tap the **1×** button to cycle through half speed and quarter speed, or drag the slider for individual frames. See [the walking test](docs/DEVELOPMENT.md#thirty-minute-n95-results) for real-time performance.
+
+| Stage | Local checkpoint | Main change |
+| --- | --- | --- |
+| C7.0 | `e863800` | Matched walking circuit, distant meshes and simpler sun casters |
+| C7.1 | `7a47225` | Inlaid eyes, pressed muzzle, ears, grounded paws and raised tail |
+| C7.2 | `34fb865` | Fingerprints, rubbed edges and tinted creases |
+| C7.3 | `5806249` | Rolled box flaps, paving, flowers, windows and terrace |
+| C7.4 | `e8f8ee9` | Five neighbours and three café guests, gestures, clothing and hands |
+| C7.5 | `bc92b40` | Sunset pigment, amber glass, reflected light and softer focus |
+| C7.6 | `d33819e` | Optional 12-pose timing, controls, preview and save isolation |
+| C7.7 | `5c9bb2c` | Auto reuses compiled shaders, with final scarf, flower and touch adjustments |
+
+Both C7 game files are 1,085,675 bytes with SHA-256 `adf6d6ce3d2c1fc8481754a3fd5b5172790718f8306f466acc9b3c25487b16bd`. A clean build reproduced them exactly. All 29 browser checks passed, including upgrade tests from C5, C5.1 and C6. Two populated slots survived a return to C6 and back to C7. The next step is a local playtest. Physical touchscreen performance still needs a device test.
+
+See [C7 measurements](docs/DEVELOPMENT.md#c7-measurements-and-verification) for the matched 30-minute walks on the N95. C6 averaged 16.58 fps, C7 Smooth 17.17 fps and C7 Stop motion 17.43 fps in a 1280 × 764 window. All three finished in Eco. The longest C6 interval was 1,766.7 ms. Both C7 runs stayed below 184 ms per frame. Expect lower frame rates on the roofs and at the harbour.
+
+For rollback close the game first. Keep a copy of the C7 files. Restore both HTML files from **outputs/clay-c6/** to **outputs/clay/** to keep the same URL. C6 source is available at `452b464`. Its two HTML files have SHA-256 `0078b7d27287e70399512a7e7232647ce6be87d775efecb0c6ec6505a73178e2`. Keep the supplied art and the review files outside the game and source repository.
+
+## Earlier art experiment · C6 · The Miniature Set
+
+The local C6 backup is [outputs/clay-c6/Porto Miao.html](outputs/clay-c6/Porto%20Miao.html). Try **T → Sunset**, **B → Sit**, a small drag up and left, then a little zoom out. Use **High** to see the full detail. At rest, **Pause → Soft focus** toggles background blur. On Eco the view stays sharp. **L** opens the Clay Workshop. **Done** or **L** keeps your edit. **Esc** or **×** cancels. **Reset** previews Handmade. Existing custom finishes survive this upgrade.
 
 The local [review file](work/qa-clay-c6/Compare.html) contains six matched C5.1 and C6 scenes, a focus comparison and a Soft versus Pressed comparison. **Six stages** isolates the successive art passes. **Gallery** includes the supplied concept as a separate reference alongside actual views from C6. The review file and game run independently. The reference is absent from the game and repository.
 
@@ -36,9 +61,9 @@ The whole town is playable. The most detailed remodelling is in the piazza and a
 
 **Reference machine** · Use the fanless Intel N95 mini PC with Intel UHD Graphics for Porto Miao performance comparisons. See [the comparison method](docs/DEVELOPMENT.md#reference-machine) for matching graphics settings and checking sustained play.
 
-The verified 1,068,839-byte HTML was rebuilt from the committed source. With hardware acceleration on Intel UHD, the median Auto interval was 33.3 ms at 800 × 500 and 50.0 ms at both 1280 × 764 and 1920 × 1080. Auto used smaller internal buffers at the two larger sizes. The first switch to Eco can still hitch. SwiftShader took 1.78 seconds per frame in the short check and is too slow for play. See [C6 measurements](docs/DEVELOPMENT.md#c6-measurements-and-verification) for the conditions.
+The verified 1,068,839-byte C6 HTML was rebuilt from the committed source. With hardware acceleration on Intel UHD, the median Auto interval was 33.3 ms at 800 × 500 and 50.0 ms at both 1280 × 764 and 1920 × 1080. Auto used smaller internal buffers at the two larger sizes. C6 can pause on its first automatic switch to Eco. C7 now reuses the scene programs for this transition. SwiftShader took 1.78 seconds per frame in the short check and is too slow for play. See [C6 measurements](docs/DEVELOPMENT.md#c6-measurements-and-verification) for the conditions.
 
-Review the final art direction, mobile frame times, input and graphics settings on real hardware before considering a merge or publication. Keep any work on stepped animation or a wider rebuild separate until agreed.
+Review the final art direction, mobile frame times, input and graphics settings on real hardware before considering a merge or publication. The stepped animation experiment was subsequently approved for C7.
 
 Porto Miao is a playable, single-player, third-person 3D cat simulator. The player creates a cat and explores a sunny Mediterranean island town. Keep the colourful cartoon style, the low camera, expressive cat movement and the freedom to wander without a timer or penalties. The player should be able to open one HTML file and play offline.
 
@@ -50,7 +75,7 @@ Use src/ for all changes. Build from that directory to regenerate outputs/clay/.
 
 ## Move player progress separately
 
-The ZIP contains the game and source. **Player saves stay in the browser.** A different file path, browser profile or preview address can show an empty game.
+**Player saves stay in the browser.** A different file path, browser profile or preview address can show an empty game.
 
 1. Open the original v4.0 game where your progress is visible. Press **Esc → Your cats & saves**. Select a cat, then choose **Save file**. Repeat for every occupied slot. Each JSON file holds one cat and its story.
 2. Open the new copy. If the creator appears, enter town first. Open **Esc → Your cats & saves → Import file**. The game fills an empty slot. When all three are occupied it offers to replace the active cat. Keep the original backups.
@@ -94,16 +119,18 @@ Caffè Sole opens from the blue paw door. The other buildings remain closed. The
 | Movement, interaction, camera | `game.js` owns state `S`. Follow `frame()` → `advance()` → `physics()` → `player()`. See `interact()`, `S.action`, `view()` and `hud()`. |
 | Menus, input, sound | `ui.js` and `index.html`. Most menus pause world simulation. The creator renders its own scene. |
 | Clay Workshop | `clay-settings.js` defines Soft, Handmade and Pressed. `workshop.js` manages preview, compare, keep and cancel. `clay.css` covers the overlay and responsive controls. |
-| Surface and light | `clay.js` builds and applies the height derivatives, tint and cavity data. `mould.js` builds props. `motion.js` batches moving scenery, `cast.js` projects street shadows and `finish.js` adds ambient occlusion. |
+| Surface and light | `clay.js` builds and applies the height derivatives, tint and cavity data. `imprint.js` bakes in rubbed edges and crease colours. `mould.js` builds props. `motion.js` batches moving scenery, `cast.js` projects street shadows and `finish.js` adds ambient occlusion. |
 | Set details | `sculpt.js` makes pressed blocks, rolled shapes and turned profiles. `lettering.js` makes the raised letters. `set-pieces.js` supplies the canopy, café sign, roof tiles and yarn. `harbour.js` builds boats, cloud banks and gull wings. |
 | Focus | `focus.js` calculates the clear range and saves the switch. `finish.js` uses the colour and depth buffers from the current frame. `ui.js` adds the Pause controls. |
-| Cat art and animation | `cats.js` supplies the shared model. `looks.js` validates appearances and draws portraits. `maker.js` and `studio.js` run the editor and 3D preview. |
-| Town and collisions | `engine.js` handles rendering, batching, visibility, floors and collision. `world.js` places objects. `village.js`, `coast.js` and `roofs.js` build the surroundings and routes. Add both collision and interaction data where needed. |
-| Town life | `summer.js` handles the clock and lighting. `neighbours.js` manages resident schedules and adoption. `residents.js` animates people. `friends.js` manages cat relationships and following. |
+| Stop motion | `animation.js` handles the preference and calculates pose times. `game.js`, `cats.js`, `residents.js`, `wildlife.js` and `studio.js` keep the world moving between poses. |
+| Cat art and animation | `cats.js` supplies the shared model. `faces.js` builds the pressed features. `looks.js` validates appearances and draws portraits. `maker.js` and `studio.js` run the editor and 3D preview. |
+| Town and collisions | `engine.js` handles rendering, batching, visibility, floors and collision. `distance.js` manages simpler silhouettes and shared instance buffers. `world.js` places objects. `village.js`, `coast.js` and `roofs.js` build the surroundings and routes. Add both collision and interaction data where needed. |
+| Town life | `summer.js` handles the clock and lighting. `neighbours.js` manages resident schedules and adoption. `puppets.js` builds clothing, faces and gestures. `residents.js` animates people. `friends.js` manages cat relationships and following. |
 | Persistence | `saves.js` handles slots and backups. `friends.js` owns `restore()` and `serialize()`. `neighbours.js` owns `loadTown()` and `saveTown()`. Check `restoreCat()` in `game.js` when switching profiles. |
 
 ### Save compatibility
 
+- `porto-miao-clay-animation-1` defaults to smooth. Keep pose timing out of physics, movement, timers and saved stories.
 - `porto-miao-clay-focus-1` stores the soft focus choice independently. Missing or unavailable storage defaults to on. Eco bypasses focus without discarding the choice. No story migration is required.
 - The Clay Workshop writes six visual preferences to `porto-miao-clay-workshop-1` only on acceptance. Invalid values fall back to defaults or the nearest allowed step. If storage fails, the edit still works during the session. Keep these preferences out of `serialize()` and single-cat JSON exports.
 - The experiment continues to save stories under `porto-miao-clay-c5`. If there is no clay book and the same origin exposes `porto-miao-nine-lives-4`, it can seed from that standard book. File URLs may have separate storage. Each book holds an edition, active slot index and three slots. The importer accepts single-cat JSON backups marked `game: "Porto Miao"` and `edition: 4`.
@@ -113,7 +140,7 @@ Caffè Sole opens from the blue paw door. The other buildings remain closed. The
 
 ## Verification and remaining checks
 
-For C6, rerun the simulation, the two same-file upgrades and the offline browser routes in [development checks](docs/DEVELOPMENT.md). Test the sunset with focus on and off, walk away, return, climb a roof, then repeat with a companion. Check the controls and frame pacing on a physical phone or tablet before a release decision.
+For C7, rerun the simulation, the three same-file upgrades, the C6 rollback, the N95 walking circuit and the offline browser routes in [development checks](docs/DEVELOPMENT.md). Test the sunset with focus on and off, walk away, return, climb a roof, then repeat with a companion. Check the controls and frame pacing on a physical phone or tablet before a release decision.
 
 ### Original Nine Lives archive
 

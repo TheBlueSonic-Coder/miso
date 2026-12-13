@@ -1,12 +1,12 @@
 # Developing Porto Miao
 
-## Clay Edition C6 · The Miniature Set · 13 December 2026
+## Clay Edition C7 · The Puppet Workshop · 13 December 2026
 
-The art experiment is local to `experiment/clay-piazza`. Its base is the 4.4 playtest on `feature/life-in-the-piazza` at `98b6c23`. Local main holds v4.3.0. There is no deployment step on the clay branch. See [the handover](../HANDOVER.md) for the six source checkpoints.
+The art experiment is local to `experiment/clay-piazza` on the 4.4 playtest from `feature/life-in-the-piazza` at `98b6c23`. Local main holds v4.3.0. See [the handover](../HANDOVER.md) for the source checkpoints. Builds, QA frames and the optional reference image stay out of Git.
 
-The build and preview use outputs/clay/. C6 reuses the same clay HTML location and edition 4 book as C5 and C5.1. Keep this path and the same browser profile. Each cat can also be exported as JSON. No save migration is necessary.
+The build and preview use `outputs/clay/`. C7 reuses the C6 file location and edition 4 book, including the separate Workshop and soft focus preferences. Each cat can also be exported as JSON. The optional `porto-miao-clay-animation-1` key stores a device preference for `smooth` or `stop`. C6 ignores it. No story migration is needed.
 
-For a local rollback, close the game and copy both files from `outputs/clay-c51/` into `outputs/clay/`. Their SHA-256 is recorded below. The C5.1 sources are at `4ca31ee`. The C5 backup is in `outputs/clay-c5/` with source at `64b738b`. Generated HTML and QA files are local. Keep the regular 4.4 files directly under outputs/ and release archives separate from the experiment.
+Close the game before a local rollback. Keep the same file URL and browser profile. Copy both files from `outputs/clay-c6/` into `outputs/clay/`. The C6 checkout is `452b464`. Older copies remain in `outputs/clay-c51/` at `4ca31ee` and `outputs/clay-c5/` at `64b738b`. Keep the regular 4.4 files under `outputs/` and the archived releases separate.
 
 Rebuild before testing. The commands below assume the locked dependencies are installed in src and tests. Use the project root.
 
@@ -20,6 +20,10 @@ node tests/cafe.mjs --clay --native
 node tests/cafe.mjs --clay --native --sculpt
 node tests/cafe.mjs --clay --native --focus
 node tests/cafe.mjs --clay --native --budget
+node tests/cafe.mjs --clay --native --poses
+node tests/cafe.mjs --clay --native --poses --touch
+node tests/cafe.mjs --native --stop-motion
+node tests/cafe.mjs --piazza --native --stop-motion
 node tests/cafe.mjs --clay --native --homecoming
 node tests/cafe.mjs --piazza --native
 node tests/cafe.mjs --routines --native
@@ -33,7 +37,7 @@ node tests/graphics.mjs --native --wide
 node tests/offline.mjs
 ~~~
 
-The browser checks use isolated, offline Chrome profiles. `--native` lets Chrome choose its graphics backend. Without it, game tests request SwiftShader. The benchmark reports the actual renderer in `tests/graphics.mjs`. With both earlier clay games available, run `node tests/upgrade.mjs --native` for C5.1 and `node tests/upgrade.mjs --native "outputs/clay-c5/Porto Miao.html"` for C5. Each check creates a disposable copy at a stable file URL, starts two slots with different progress, replaces that temporary HTML with C6, then compares both stories. It checks existing and corrupted preferences, an Eco slot and a blocked storage write.
+The browser checks use isolated, offline Chrome profiles. `--native` lets Chrome choose its graphics backend. Without it, game tests request SwiftShader. The benchmark reports the actual renderer in `tests/graphics.mjs`. With the three earlier clay games available, run `node tests/upgrade.mjs --native` for C6, `node tests/upgrade.mjs --native "outputs/clay-c51/Porto Miao.html"` for C5.1 and `node tests/upgrade.mjs --native "outputs/clay-c5/Porto Miao.html"` for C5. Each check creates a disposable copy at a stable file URL, starts two slots with different progress, replaces that temporary HTML with C7, then compares both stories. It checks existing and corrupted preferences, an Eco slot and a blocked storage write.
 
 The workshop test changes each dial from minimum to maximum at a fixed clock time and measures the WebGL image separately from the HUD. It also walks through the café door with the panel open on Eco and checks relief, sunlight and warmth inside. It covers keyboard stepping, both tabs, presets, undo, comparison, save, reload, walking and cancellation. The touch run exercises the pause button, focus toggle, slider, minimisation, jump and six viewport sizes from 320 × 568 to 768 × 1024, including short landscape screens.
 
@@ -49,7 +53,41 @@ The simulation walks all 30 scheduled legs against the built town, checks overni
 
 The simulation suite checks all five companions at four movement speeds and at rest, the nuzzle threshold, turn clearance, both boxes, attention priority and spoon bounces at three time steps. The nominal following distance is measured along the trail. Sideways movement on open ground increases the straight-line distance, and corners and obstacles can reduce it. Check the window seat and rooftop rugs separately because their closer shared nap positions are intentional.
 
-## Recreate the C6 comparison
+## Recreate the C7 comparison
+
+The [offline viewer](../work/qa-clay-c7/Compare.html) stores the PNGs, two WebP frame sequences and Fredoka. The game itself contains none of the captures. Use the C6 rollback, the new C7 output and historical `miso.png` files under `work/qa-clay-c7/stage0/` through `stage5/`. If any stage is missing, build the corresponding handover checkpoint in a separate folder and run `node tests/cafe.mjs --clay --native` there with `PORTO_SHOTS` pointing to that stage directory.
+
+Run these from the project root in a clean PowerShell session. The paths in `PORTO_GAME` are relative to `tests/cafe.mjs`.
+
+~~~powershell
+$base = 'work/qa-clay-c7'
+foreach ($version in @('original','current')) {
+    $env:PORTO_GAME = if ($version -eq 'original') { '../outputs/clay-c6/Porto Miao.html' } else { '../outputs/clay/Porto Miao.html' }
+    $env:PORTO_SHOTS = "$base/$version"
+    node tests/cafe.mjs --clay --native --homecoming
+    if ($LASTEXITCODE) { throw 'Sunset' }
+    node tests/cafe.mjs --clay --native --study
+    if ($LASTEXITCODE) { throw 'Close-up' }
+    node tests/cafe.mjs --native --piazza
+    if ($LASTEXITCODE) { throw 'Piazza' }
+    node tests/cafe.mjs --native --curious
+    if ($LASTEXITCODE) { throw 'Street' }
+}
+foreach ($mode in @('--focus','--lighting','--postcard','--harbour','--reel')) {
+    node tests/cafe.mjs --clay --native $mode
+    if ($LASTEXITCODE) { throw "Failed $mode" }
+}
+node tests/cafe.mjs --clay --native --reel --stop-motion
+if ($LASTEXITCODE) { throw 'Stop motion' }
+Remove-Item Env:PORTO_GAME, Env:PORTO_SHOTS
+node tests/compare.mjs "$base/original" "$base/current" "$base/Compare.html"
+~~~
+
+An optional fourth argument supplies the original concept PNG. The generator verifies each pair, image decoding, mouse dragging, keyboard and touchscreen controls, replay speeds and resizing down to 320 pixels. **In motion** offers two six-second performances. The actual canvas is sampled every 1/24 second on a fixed clock. Play in sync at 1×, 0.5× or 0.25×, or step through 144 paired frames. This demonstrates pose timing. The real-time benchmark below measures playing speed.
+
+## Historical C6 comparison
+
+The following recipe uses the C6 generator from `452b464`.
 
 The local [viewer](../work/qa-clay-c6/Compare.html) embeds the PNG frames and Fredoka. **Compare** has six C5.1 and C6 views from the same inputs, plus focus off/on and two Workshop presets. **Six stages** pairs successive passes at an identical camera. **Gallery** uses a late-game save for the square and the window seat, then shows the same town throughout the day. The optional original concept is supplied only to the viewer. The file stays in the ignored work directory.
 
@@ -85,6 +123,14 @@ To add the reference, supply a PNG path as a fourth positional argument. The gen
 
 ## Rendering and performance
 
+### Animation, models and light
+
+`animation.js` rounds the pose time to 12 exposures a second and offsets each puppet. `cats.js` holds the head, ears, eyes and tail, and keeps the planted feet, landings, root, continuous game clock and camera independent of exposure timing. Time spent behind the camera counts towards companions’ routines. They get a fresh pose before reappearing. `residents.js`, `puppets.js`, `wildlife.js`, the butterfly animation and creator use the same switch. `check-animation.mjs` compares walking and jump transforms and checks exposure timing at seven update rates.
+
+`faces.js` sculpts the muzzle, inlaid irises, ears and raised tabby marks. `set-pieces.js`, `mould.js` and `curiosity.js` form the windows, awning, rolled stone edges, five-petalled blooms, buds and folding box. `imprint.js` stores edge wear and crease tint in two normalised bytes per vertex. Local lantern light is skipped beyond its reach. The shader checks also cover the Three point-light loop. `distance.js` supplies shared distant geometry and stable instance buffers. The lower-detail meshes cast the cached sun shadows while the nearest visible copies keep the full silhouette.
+
+### Surface and camera
+
 The build embeds clay.css and the renderer generates a seamless 512 × 512 RGBA texture once. Both the model shader and the interface use this field. New geometry has its own seed, independent of the town's random sequence. Keep wall and interaction positions in the existing world modules.
 
 The red and green channels contain height gradients. Blue carries pigment variation and alpha stores local depressions. The shader perturbs surface normals, adds directional sheen and approximates warm transmission through thin clay. The fine ridges change reflected light. They do not displace the silhouette or cast separate geometric shadows. Coat markings and cupped petals have their own geometry.
@@ -93,23 +139,98 @@ Each material profile specifies texture scale, relief, polish and transmission. 
 
 The cached sun map updates each half-hour of game time and on scene or shadow resolution changes. High requests 4096 × 4096. Auto uses 3072 × 3072 above a million drawing-buffer pixels, otherwise 2048 × 2048. Eco uses 2048 × 2048. The device texture limit applies in every case. During a refresh, `visibility()` packs visible instances first and keeps off-camera transforms at the end. Shadow callbacks temporarily include all casters for depth only. Keep the same visible count for the colour pass before and after a refresh. At street level, soft projections follow animated joints on cats and residents. The extra contact underneath each paw follows the foot height, stage and supporting surface.
 
-High and the initial Auto path use a colour and depth target. The final pass reconstructs positions for short contact shadows and optional background blur. Eco releases the target, draws directly and samples a single projection of the clay field.
+High and Auto use a colour and depth target. High requests multisampling and nine sun samples. Auto blends high-contrast edges in the existing finishing pass and uses five sun samples. The pass reconstructs positions for short contact shadows and optional background blur. Choosing Eco explicitly draws directly and samples a single projection of the clay field. When Auto needs Eco, it keeps its target and switches off the depth effects by uniform so the town materials can reuse their compiled programs.
 
-Auto uses 16-frame samples. Above 39 ms the drawing budget can fall from 2.27 million pixels through 1.49 million, 1.05 million and 800,000. Above 65 ms on a large display it tries 800,000 directly. Above 56 ms at 640,000–849,999 pixels it tries 601,000 with full lighting. If the median still exceeds 65 ms below 640,000 pixels it uses Eco. Auto excludes the first five frames after a reduction while the new buffers settle. A median above 160 ms goes straight to Eco. High overrides this decision. The Pause menu explains when Auto has selected Eco. Auto never changes the stored focus preference.
+Auto uses 16-frame samples. Above 39 ms the drawing budget can fall from 2.27 million pixels through 1.49 million, 1.05 million and 800,000. Above 65 ms on a large display it tries 800,000 directly. Above 56 ms at 640,000–849,999 pixels it tries 601,000 with full lighting. If the median still exceeds 65 ms below 640,000 pixels it uses Eco. Auto excludes the first five frames after a reduction while the new buffers settle. A median above 160 ms goes straight to Eco. High overrides this decision. The Pause menu explains when Auto has selected Eco. Auto never changes the stored focus preference. At the reduced resolution the full effects can return after 96 frames averaging 45 ms or faster, with at most four above 67 ms and none above 150 ms. The forced-budget test counts WebGL program creation during the change, exercises the recovery delay and checks the High override.
 
 Keep the opaque cat batches ahead of the town. Draw stones before grout, grout before the wider pavement, and the island foundation last among those surfaces. This lets the GPU skip lighting on concealed surfaces. Water and sky come after them. The shadow map still covers the whole town.
 
 Place hanging lights in an `overheadGroup`. Its shared sightline state lets the bulbs and glow sprites disappear and return on the same frame. Run `drawLights()` after `visibility()` so it sees the current camera. The camera eases down near the window seat to keep the nameplate clear of the interaction prompt.
 
-The C6 field includes thumb impressions and short smoothing strokes. In `sculpt.js` continuous profiles create physical silhouettes, and `lettering.js` combines the strokes for each sign into one raised mesh. `harbour.js` and `coast.js` share the waterfront shapes with the rest of the world. Keep their random sequences independent of story state and preserve the existing number of layout samples.
+The field includes thumb impressions and short smoothing strokes. In `sculpt.js` continuous profiles create physical silhouettes, and `lettering.js` combines the strokes for each sign into one raised mesh. `harbour.js` and `coast.js` share the waterfront shapes with the rest of the world. Keep their random sequences independent of story state and preserve the existing number of layout samples.
 
-The optional focus effect uses the existing depth target. `focus.js` sets the clear distance from the head and torso in camera space and extends it for a nearby visible companion. The six background samples in `finish.js` reject nearer surfaces. Focus eases in gradually when standing still and clears for movement, jumps, prowling, climbing and high roofs. The indoor effect is gentler. Eco bypasses the entire pass. The switch in Pause uses `porto-miao-clay-focus-1` and defaults to on. Story exports and Workshop presets remain independent.
+The optional focus effect uses the existing depth target. `focus.js` sets the clear distance from the head and torso in camera space and extends it for a nearby visible companion. The four background samples in `finish.js` reject nearer surfaces. Focus eases in gradually when standing still and clears for movement, jumps, prowling, climbing and high roofs. The indoor effect is gentler. Both Eco paths bypass the blur. The switch in Pause uses `porto-miao-clay-focus-1` and defaults to on. Story exports and Workshop presets remain independent.
 
 ## Reference machine
 
-As of 13 December 2026 the project’s reference machine is the fanless Intel N95 mini PC with Intel UHD Graphics. Use hardware-accelerated Chrome and Auto for the main play comparison. The C6 measurements below give a starting point for this machine. They describe short stationary samples and do not establish a minimum supported frame rate.
+As of 13 December 2026 the project’s reference machine is the fanless Intel N95 mini PC with Intel UHD Graphics. Use hardware-accelerated Chrome and Auto for the main play comparison. Use the matched walking circuit for sustained play and the fixed views to diagnose changes in rendering cost.
 
 Compare builds at the same window size, camera position, time of day and save state. Report the internal drawing resolution and active effects alongside median and 95th-percentile frame times. Auto can trade resolution for speed. For sustained performance, repeat the same walking route and compare the opening and closing minutes. Keep fixed-camera rendering costs, software rendering and physical touchscreen results separate.
+
+## C7 measurements and verification
+
+Both standalone files are 1,085,675 bytes, an increase of 16,836 bytes over C6. Their SHA-256 is `adf6d6ce3d2c1fc8481754a3fd5b5172790718f8306f466acc9b3c25487b16bd`. The C7 source checkpoint is `5c9bb2c`. The art, characters, animation and shaders are generated within the game. The separate [visual review](../work/qa-clay-c7/Compare.html) uses 72,435,857 bytes to hold the original concept, lossless PNG captures, a font and two motion sequences. The reference stays private.
+
+The first version sometimes paused for more than two seconds during an automatic change of quality on the rooftop. A diagnostic run on the reference PC found a 2,350 ms interval when the browser created 21 WebGL programs. Auto now reuses its existing target and program set. In the fixed-view fallback test the number of new WebGL programs was zero. Full detail returned at the reduced buffer size after sustained recovery, and High restored the original dimensions. The diagnostic runs, including `timing1` and `timing3`, are separate from the final performance results.
+
+The game tests cover the original café trip with both animation choices, companion departures, routine changes, pickups, indoor and outdoor interactions and the shared cat editor. Desktop and emulated touch checks cover the Workshop, soft focus, graphics changes and stop motion. The stop-motion test includes 320 × 568, 390 × 844 and 844 × 390 touch layouts, keyboard switching, reload, blocked writes and changing modes on Eco.
+
+Two populated save slots survived in-place upgrades from C5, C5.1 and C6. The C6 test also replaced C7 with C6 and returned to C7 in a disposable profile. Both slots remained equal with the game clock held. This avoids a real time change in the automatic page-exit save. C6 ignored the extra animation setting and C7 picked it up on return. No live player saves were used.
+
+All 29 checks of gameplay, browser controls, comparison scenes and rendering completed on the final game hash. The review viewer was tested separately. Both standalone files also matched a clean build of the `src` tree from `5c9bb2c` byte for byte using the installed dependencies. The source archive is in `work/qa-clay-c7/source-5c9bb2c.zip`. The extracted directory of the same name contains the test log and reproduced builds. All 15 archived release files passed verification.
+
+### Sustained walking circuit
+
+`tests/endurance.mjs` opens an isolated offline Chrome profile and checks for hardware graphics. It uses normal animation frames with no simulated clock or pixel reads in the timing loop. It imports an edition 4 test cat into the second slot. Each minute includes walking across the square, turning near the harbour, visiting the terrace, entering Caffè Sole, jumping on the roofs, walking back and sitting down. Every five minutes repeats the same set of starting times. Exact movement positions can vary slightly with frame delivery.
+
+Run each build separately on the N95. Leave other 3D tests closed. The standard run takes 30 minutes. Use `--minutes=1` for a smoke test. Set each output directory to an unused name to keep earlier measurements.
+
+~~~powershell
+$env:PORTO_SHOTS = 'work/qa-clay-c7/repeat-c6'
+node tests/endurance.mjs "outputs/clay-c6/Porto Miao.html"
+$env:PORTO_SHOTS = 'work/qa-clay-c7/repeat-smooth'
+node tests/endurance.mjs
+$env:PORTO_SHOTS = 'work/qa-clay-c7/repeat-stopped'
+node tests/endurance.mjs --stop-motion
+Remove-Item Env:PORTO_SHOTS
+~~~
+
+`endurance.json` includes the game hash, renderer, buffer sizes, each minute, the whole run, first and last five minutes, time by section and intervals above 250 ms. The script uses six existing menu visits per minute to check whether soft focus is available. The lens is only active when the cat is resting. A final `last.png` records Auto after timing has stopped.
+
+### Thirty-minute N95 results
+
+The three matched runs used Auto in a 1280 × 764 window on 13 December 2026. Each used headless Chrome 159.0.8154.58 with the N95's Intel UHD Graphics through ANGLE D3D11. They ran consecutively in the order C7 Stop motion, C6 and C7 Smooth, without simultaneous builds or other 3D tests. No temperature data was collected. During development an earlier C6 run averaged 15.90 fps with a longest interval of 2,183.4 ms. The table uses the repeat under matched conditions.
+
+| Build | Frames | Average fps | First 5 min fps | Last 5 min fps | Median ms | 95th ms | 99th ms | Longest ms | Frames over 250 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| C6 | 29,836 | 16.58 | 18.01 | 16.50 | 66.6 | 83.4 | 100.0 | 1,766.7 | 3 |
+| C7 Smooth | 30,909 | 17.17 | 18.67 | 16.96 | 66.5 | 83.4 | 83.7 | 183.2 | 0 |
+| C7 Stop motion | 31,369 | 17.43 | 19.18 | 17.41 | 50.2 | 83.3 | 83.6 | 167.1 | 0 |
+
+| Build | 1157 × 691 frames | 1003 × 598 frames | Soft focus available at menu checks | Results |
+| --- | ---: | ---: | ---: | --- |
+| C6 | 209 | 29,627 | 4 / 180 | [Log](../work/qa-clay-c7/endurance-match6/endurance.json) |
+| C7 Smooth | 881 | 30,028 | 17 / 180 | [Log](../work/qa-clay-c7/endurance-smooth/endurance.json) · [Final frame](../work/qa-clay-c7/endurance-smooth/last.png) |
+| C7 Stop motion | 65 | 31,304 | 21 / 180 | [Log](../work/qa-clay-c7/endurance-c7/endurance.json) · [Final frame](../work/qa-clay-c7/endurance-c7/last.png) |
+
+All three runs finished in Eco. At least 97% of frames in each run used the smaller drawing buffer. Auto can also draw full effects at that size. The menu samples show how often the full effects were available at those moments. The two counts measure different things.
+
+The largest improvement was the absence of the long rooftop pause in both C7 runs. Over the roofs C7 averaged 14.07 fps with Smooth and 14.55 fps with Stop motion. At the harbour it averaged 14.64 and 14.83 fps, and while sitting it reached 20.87 and 20.92 fps. Neither C7 mode sustained 30 fps on the circuit. The difference between the animation modes was small enough to choose by eye. One run per setting cannot establish a general speed advantage. Start with Auto for play and use High for a close look at the handmade details.
+
+### Fixed view on the N95
+
+Hardware tests used Chrome 159.0.8154.58 with Intel UHD Graphics via ANGLE D3D11 on the fanless Intel N95. Each figure below is the median of three separate test runs, alternating which version ran first. `tests/graphics.mjs` uses a fixed camera, steps the game clock and waits for a pixel read on each of 25 measured frames per mode. This reports synchronous rendering cost. The wall-clock walking circuit is a better measure of play.
+
+| View | C6 ms | C7 ms | C6 draws | C7 draws | C6 triangles | C7 triangles |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 800 × 500 High | 35.1 | 36.9 | 265 | 291 | 495,322 | 473,306 |
+| 800 × 500 Eco | 34.1 | 31.7 | 264 | 290 | 495,502 | 473,486 |
+| 1280 × 764 High | 57.1 | 56.8 | 268 | 292 | 499,808 | 478,574 |
+| 1280 × 764 Eco | 38.4 | 42.4 | 267 | 291 | 499,988 | 478,754 |
+
+The C7 square uses fewer triangles but more draws. Performance varied with machine load. In particular the three C7 Eco medians at the larger window were 71.7, 42.4 and 35.5 ms. The corresponding C6 values were 29.9, 38.4 and 46.7 ms. These results do not establish that one graphics setting or build always wins. The `small` and `wide` directories in `work/qa-clay-c7/` hold the original measurements. A trailing `6` denotes C6 and suffixes `-b` and `-c` identify the repeats.
+
+### Stationary Auto with the normal clock
+
+After dropping the creator and the first 28 frames in the square, `tests/offline.mjs --native --trace` measured just over 32 seconds per window. The C7 lens was available at the end of all three checks. Timings are frame intervals, including real scheduling delays. The median should not be converted into an average frame rate.
+
+| Window | Final drawing buffer | Frames | Median | 95th percentile |
+| --- | --- | ---: | ---: | ---: |
+| 800 × 500 | 800 × 500 | 1,238 | 32.7 ms | 33.7 ms |
+| 1280 × 764 | 1157 × 691 | 852 | 33.4 ms | 50.1 ms |
+| 1920 × 1080 | 1192 × 670 | 812 | 33.5 ms | 50.2 ms |
+
+The separate SwiftShader smoke test at 800 × 500 passed the offline, export, import, reload and standard-save checks. Its short initial sample took 1,133.4 ms per frame at the median. Hardware acceleration is important. No physical touch device was measured.
 
 ## C6 measurements and verification
 

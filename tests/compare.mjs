@@ -23,52 +23,58 @@ function image(path){
 }
 const shot=(dir,key)=>image(join(dir,key+'.png'));
 const stage=(n,key='miso')=>shot(join(root,'stage'+n),key);
-function pair(name,caption,before,after,left='C5.1',right='C6'){
+function pair(name,caption,before,after,left='C6',right='C7'){
  assert.equal(sizes[before],sizes[after],'Unmatched shape for '+name);
  assert.notEqual(before,after,'Duplicate captures for '+name);
  return {name,caption,before,after,left,right,ratio:sizes[after]}
 }
 const compare=[
  pair('Sunset','Look at Miso’s silhouette, the folded rim of the lemon box and the little boat beyond the fountain.',
-  shot(join(root,'old-postcard'),'postcard'),stage(6,'postcard')),
+  shot(oldDir,'homecoming'),shot(newDir,'homecoming')),
  ...[
-  ['Miso','closeup','Small rolls of dark clay form the stripes. Look for the light catching the top of each one.'],
-  ['LIMONI','peek','The box has folded corners, a pressed plaque and a hand-shaped lemon. Miso can still hide inside.'],
+  ['Miso','closeup','Look at the continuous muzzle, warmer eye reflections and curved tabby markings.'],
+  ['LIMONI','peek','The rolled front lip curves around the pressed label and the new flaps tuck in beside Miso.'],
   ['Flowers','flowers','Compare the flowers, curled leaves and glazed pot rims beside the trellis.'],
-  ['Caffè Sole','customer','A visit to the café shows how the new light travels indoors.'],
+  ['Caffè Sole','customer','Watch the seated customer lift a cup under the café lamps.'],
   ['Night','fireflies','The paving holds a little blue from the sky, with warm pools of light beneath the lanterns.']
  ].map(([name,key,caption])=>pair(name,caption,shot(oldDir,key),shot(newDir,key))),
- pair('Focus','Both views are C6 on High. Watch the boat soften while Miso’s whiskers and the letters stay sharp.',
-  stage(6,'focus-off'),stage(6,'focus-on'),'Off','On'),
- pair('Finishes','Two C6 Workshop finishes. Handmade, the default, sits between these two depths.',
+ pair('Focus','Both views are C7 on High. Watch the boat soften while Miso’s whiskers and the letters stay sharp.',
+  shot(newDir,'focus-off'),shot(newDir,'focus-on'),'Off','On'),
+ pair('Finishes','Two C7 Workshop finishes. Handmade, the default, sits between these two depths.',
   shot(newDir,'finish-Soft'),shot(newDir,'finish-Pressed'),'Soft','Pressed')
 ];
 const changes=[
- ['Miso','A lower sitting pose, wider front paws, a rounded muzzle and raised stripes.'],
- ['Clay','Fingerprints, smoothing marks and the folded LIMONI box with rolled lettering.'],
- ['Piazza','Individually pressed cobbles, terracotta pots, café awnings and the little fish plaque.'],
- ['Light','Warm ear edges, shadows beneath the paws and softer light under the awning.'],
- ['Coast','Hand-built clouds, a curved hull and full sails beyond the fountain.'],
- ['Lens','The background eases into soft focus when Miso rests. Moving brings it back into focus.']
+ ['Distance','Distant shapes and shadows use simpler models. Look for the details that stay in the foreground.'],
+ ['Miso','One muzzle, pressed paws, inlaid irises and a curled, raised tail.'],
+ ['Clay','Rubbed edges, interrupted fingerprints and creases with a warm tint.'],
+ ['Piazza','Smaller stones, moulded petals, folded box flaps, inset windows and a deeper café awning.'],
+ ['Puppets','Sofia and the terrace customers have plump sleeves, soft joints and rolled hems.'],
+ ['Light','Sunset bounces off the paving, amber glass lights up and the fountain stays in clearer focus.']
 ];
-const stages=changes.map(([name,caption],i)=>pair((i+1)+' · '+name,caption,
- i?stage(i):shot(oldDir,'miso'),stage(i+1),i?'C6.'+i:'C5.1','C6.'+(i+1)));
+const stages=changes.map(([name,caption],i)=>pair(i+' · '+name,caption,
+ i?stage(i-1):shot(oldDir,'miso'),stage(i),i?'C7.'+(i-1):'C6','C7.'+i));
 const card=(name,caption,after)=>({name,caption,after,ratio:sizes[after]});
 const gallery=[
- card('Piazza','Sunset in C6 using a late-game test save. The fish are collected and Miso has a home at the café.',stage(6,'homecoming')),
+ card('Piazza','Sunset in C7 using a late-game test save. The fish are collected and Miso has a home at the café.',shot(newDir,'homecoming')),
  ...(reference?[card('Reference','The original claymation concept for Piazza del Sole. All the other views here come from the playable game.',image(reference))]:[]),
- card('Window seat','Sofia’s striped cushion now carries Miso’s name. A strand of lamps moves out of sight when it blocks the camera.',stage(6,'seat')),
- card('Morning','Early light falls across the paving as the café opens.',stage(6,'morning')),
- card('Noon','In the midday sun, look for the imprints on Miso’s face and on the terracotta tiles.',stage(6,'noon')),
- card('Harbour','Looking across the sea from the quay in the evening.',stage(6,'quay')),
- card('Moonlight','The lamps and windows take over after sunset.',stage(6,'moonlight'))
+ card('Window seat','Sofia’s striped cushion now carries Miso’s name. A strand of lamps moves out of sight when it blocks the camera.',shot(newDir,'seat')),
+ card('Morning','Early light falls across the paving as the café opens.',shot(newDir,'morning')),
+ card('Noon','In the midday sun, look for the imprints on Miso’s face and on the terracotta tiles.',shot(newDir,'noon')),
+ card('Harbour','Looking across the sea from the quay in the evening.',shot(newDir,'quay')),
+ card('Moonlight','The lamps and windows take over after sunset.',shot(newDir,'moonlight'))
 ];
 const groups=[compare,stages,gallery];
+const takes=['smooth','stopped'].map(mode=>JSON.parse(readFileSync(join(newDir,mode+'.json'),'utf8')));
+for(const frames of takes){
+ assert.equal(frames.length,144);
+ assert.ok(frames.every(f=>/^data:image\/webp;base64,[a-zA-Z0-9+/=]+$/.test(f)))
+}
+assert.ok(takes[0].filter((f,i)=>f!==takes[1][i]).length>120);
 const font=readFileSync(new URL('../src/node_modules/@fontsource/fredoka/files/fredoka-latin-600-normal.woff2',import.meta.url));
 const template=readFileSync(new URL('compare.html',import.meta.url),'utf8');
 const licence=readFileSync(new URL('../src/node_modules/@fontsource/fredoka/LICENSE',import.meta.url),'utf8');
 writeFileSync(file,template.replace('FONT_DATA',()=>font.toString('base64'))
- .replace('SCENE_DATA',()=>JSON.stringify({groups,images}))+'\n<!-- '+licence+' -->');
+ .replace('SCENE_DATA',()=>JSON.stringify({groups,images,takes}))+'\n<!-- '+licence+' -->');
 const browser=await chromium.launch({channel:'chrome'});
 try{
  const p=await browser.newPage({offline:true,hasTouch:true,viewport:{width:1280,height:850}});
@@ -77,7 +83,7 @@ try{
  p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
  await p.goto(pathToFileURL(file).href);
  const click=name=>p.getByRole('button',{name,exact:true}).click();
- const slider=p.locator('input');
+ const slider=p.locator('figure input');
  for(const [i,group] of groups.entries()){
   await click(['Compare','Six stages','Gallery'][i]);
   for(const {name,ratio,before} of group){
@@ -99,7 +105,7 @@ try{
  await p.mouse.move(a.x+a.width*.76,a.y+a.height*.5,{steps:4});await p.mouse.up();
  assert.ok(Math.abs(+await slider.inputValue()-76)<2);
  await click('Six stages');assert.equal(await slider.inputValue(),'38');
- await click('C6.6');assert.equal(await slider.inputValue(),'0');
+ await click('C7.5');assert.equal(await slider.inputValue(),'0');
  await click('Gallery');await click('Piazza');
  await click('Compare');assert.ok(Math.abs(+await slider.inputValue()-76)<2);
  await p.reload();
@@ -126,6 +132,23 @@ try{
    assert.ok(h>100&&w>250)
   }
  }
+ await click('In motion');
+ await p.waitForSelector('#theatre[data-frame="0"]');
+ await click('Play');await p.waitForFunction(()=>Number(document.querySelector('#theatre').dataset.frame)>8,null,{timeout:5000});
+ for(const text of ['0.5×','0.25×','1×']){
+  await p.locator('#rate').click();assert.equal(await p.locator('#rate').innerText(),text);
+  assert.equal(await p.locator('#play').innerText(),'Pause')
+ }
+ await click('Pause');
+ await p.locator('#seek').focus();await p.keyboard.press('End');
+ await p.waitForSelector('#theatre[data-frame="143"]');
+ await p.screenshot({path:join(dirname(file),'compare-motion.png'),fullPage:true});
+ await p.setViewportSize({width:320,height:568});
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+ await p.locator('#rate').tap();await p.locator('#rate').tap();
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+ await click('Play');await click('Compare');assert.ok(await p.locator('#theatre').isHidden());
+ assert.equal(await p.locator('#play').textContent(),'Play');
  assert.deepEqual(errors,[]);
- console.log('Verified '+compare.length+' comparisons, six stages and '+gallery.length+' gallery views offline. Mouse, keyboard, touch and resizing passed.')
+ console.log('Verified '+compare.length+' comparisons, six stages and '+gallery.length+' gallery views plus two animated takes offline. Mouse, keyboard, touch and resizing passed.')
 }finally{await browser.close()}
