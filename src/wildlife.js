@@ -111,7 +111,7 @@ export function wildlife(){
  for(const b of birds)b.root.traverse(m=>{if(m.isMesh){m.userData.bird=b;pieces.push(m)}});
  const feathers=new T.InstancedMesh(pieces[0].geometry,new T.MeshLambertMaterial(),pieces.length);
  const flat=new T.PlaneGeometry(),shadows=new T.InstancedMesh(flat,soft,birds.length);
- const sparks=new T.InstancedMesh(flat,new T.MeshBasicMaterial({map:glowTexture(),transparent:true,depthWrite:false,blending:T.AdditiveBlending}),60);
+ const sparks=new T.InstancedMesh(flat,new T.MeshBasicMaterial({map:glowTexture(),opacity:.696,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),60);
  const dummy=new T.Object3D();
  for(const mesh of [feathers,shadows,sparks]){
   mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(mesh)
@@ -150,7 +150,7 @@ export function wildlife(){
     const a=i*2.43+z*.7,b=t*(.45+.043*i)+a;
     dummy.position.set(x+1.53*sin(b)+.58*sin(a),.87+.67*sin(b*1.32)+.24*cos(a),z+1.44*cos(b*1.08));
     dummy.quaternion.copy(camera.quaternion);
-    dummy.scale.setScalar(glow*(.29+.23*sin(b*3.47)));dummy.updateMatrix();sparks.setMatrixAt(l++,dummy.matrix)
+    dummy.scale.setScalar(glow*(.221+.164*sin(b*3.47)));dummy.updateMatrix();sparks.setMatrixAt(l++,dummy.matrix)
    }
   }
   for(const [m,count] of [[feathers,n],[shadows,h],[sparks,l]]){

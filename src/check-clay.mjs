@@ -19,6 +19,16 @@ export function checkClay(game){
   assert.ok(g.index.array.every(i=>i<g.attributes.position.count))
  }
  console.log('Closed sculpted blocks, revolved profiles and raised lettering passed.');
+ let previous=game.keyDirection(24-1/60);
+ for(let m=0;m<1440;m++){
+  const direction=game.keyDirection(m/60);
+  assert.ok(Math.abs(1-direction.length())<1e-6&&direction.y>.45,'Shadow projection unbounded');
+  assert.ok(direction.angleTo(previous)<.056,'Discontinuity in key light at minute '+m);
+  previous=direction
+ }
+ const morning=game.keyDirection(7),sunset=game.keyDirection(20);
+ assert.ok(morning.x>0&&sunset.x<0&&sunset.y<game.keyDirection(12).y);
+ console.log('Continuous low evening light and bounded ground shadows passed.');
  assert.equal(storageKey,'porto-miao-clay-c5');
  assert.notEqual(workshopKey,storageKey);
  assert.deepEqual(readLook(null),finishes.Handmade);
@@ -37,6 +47,8 @@ export function checkClay(game){
   assert.doesNotMatch(s.fragmentShader,/#include <shadowmap_pars_fragment>/);
   assert.match(s.fragmentShader,/reliefDepth/);
   assert.match(s.fragmentShader,/transmit=/);
+  assert.match(s.fragmentShader,/bounce=down/);
+  assert.match(s.fragmentShader,/rim=edge/);
   return s
  };
  const props=shader('batch');

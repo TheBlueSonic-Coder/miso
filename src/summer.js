@@ -155,8 +155,17 @@ export function evening(){
   const l=new T.PointLight(0xffab52,.01,7.2,1.58);l.position.set(x,y,z);scene.add(l);lights.push({l,strength})
  }
 }
-const color=n=>new T.Color(n);
-const palette=[['#bee7fb','#ffb290','#344b82'],['#fffaff','#ffb5ae','#8aaaf9'],['#ffdece','#e99186','#917cb6'],['#ffedcd','#ffac57','#a7c9ff']].map(p=>p.map(color));
+const color=n=>new T.Color(n),peach=color('#ffcb9f'),periwinkle=color('#b0cbff');
+const palette=[['#c5e5fb','#ffbea6','#414375'],['#fff7ff','#ffbacc','#9db6ff'],['#ffd1ad','#ff996f','#9a77a0'],['#ffebc9','#ffb857','#c3d5ff']].map(p=>p.map(color));
+// The light skims across the square as the sun approaches the harbour.
+// Bound the shadow length for the playable streets and ease into moonlight.
+// Use a fixed time within each half-hour, including after a clock skip.
+export function keyDirection(h){
+ const {sun,moon,night,warm}=daylight(h);
+ const dusk=ramp(.49,.98,night);
+ const key=v(sun.x*(1.64+.17*warm),Math.max(.584,sun.y),sun.z*.874);
+ return key.lerp(v(moon.x*2,.714+Math.max(0,moon.y),-.79),dusk).normalize()
+}
 let lastSun=-1;
 export function updateSky(h,t){
  const {day,warm,night,sun:dir,moon}=daylight(h);
@@ -169,18 +178,18 @@ export function updateSky(h,t){
  uni.uWarm.value=look.warm/100;
  temperature(hemisphere.color,.85);temperature(hemisphere.groundColor,.67);
  temperature(sun.color);temperature(scene.fog.color,.49);
- hemisphere.intensity=lerp(1.04,1.54,day)+warm*.3;
- fill.position.set(-.91,.56,.75);
- fill.color.setHex(0xffe5d8);temperature(fill.color,.59);
- fill.intensity=(1.04*day+.69*warm+.5*night)*(.7+.3*brightness);
- sun.intensity=(lerp(.78,2.19,day)+warm*.43)*brightness;
- sun.shadow.intensity=.98-look.shadow*.0024;
+ hemisphere.intensity=lerp(.956,1.398,day)+warm*.237;
+ fill.position.set(-.813,.532,.94);
+ fill.color.setHex(0xfff1df).lerp(peach,warm*.587).lerp(periwinkle,night*.478);
+ temperature(fill.color,.59);
+ fill.intensity=(.97*day+1.197*warm+.828*night)*(.66+.34*brightness);
+ sun.intensity=(lerp(.925,2.419,day)+warm*.835)*brightness;
+ sun.shadow.intensity=1.-look.shadow*.00155;
  // Refresh the complete town shadow map only on appreciable changes of light.
  const step=Math.floor(h*2);
  if(step!==lastSun){
   lastSun=step;
-  const light=night>.67?moon:dir;
-  sun.position.set(light.x*54,Math.max(.61,light.y)*58,light.z*39+10);
+  sun.position.copy(sun.target.position).addScaledVector(keyDirection((step+.5)/2),63);
   renderer.shadowMap.needsUpdate=true
  }
  panes[0].emissive.setHex(0xffa53d).multiplyScalar(night*.99);
@@ -189,7 +198,7 @@ export function updateSky(h,t){
  const lamps=Math.min(1,night+.61*warm);
  lantern.emissive.setHex(0xffad27).multiplyScalar(lamps*1.02);
  beacon.emissive.setHex(0xffe894).multiplyScalar(night*(.78+.67*Math.pow(.5+.5*sin(1.4*t),12)));
- shine.opacity=lamps*.45;pool.opacity=lamps*.56;glows.visible=lamps>.008;
+ shine.opacity=lamps*.314;pool.opacity=lamps*.438;glows.visible=lamps>.008;
  if(glows.visible)drawLights();
- for(const {l,strength} of lights)l.intensity=lamps*strength
+ for(const {l,strength} of lights)l.intensity=lamps*strength*(.704+.262*night)
 }

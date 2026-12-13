@@ -62,6 +62,7 @@ try{
   assert.ok((await p.locator('#ask').innerText()).includes(label),label);
  };
  await p.goto(new URL(process.env.PORTO_GAME||'../outputs/clay/Porto Miao.html',import.meta.url).href);
+ assert.deepEqual(errors,[],'Standalone failed during startup. See browser errors above.');
  if(clay&&shots){await p.evaluate(()=>window.step(170));await p.screenshot({path:shots+'/creator.png'})}
  if(sculpt){
   for(const i of [1,2,4,5,7]){
@@ -94,6 +95,13 @@ try{
   // Allow the ordinary time-change notification to expire while posing.
   for(let i=0;i<18&&await p.locator('#toast').isVisible();i++)await tick(135);
   await shot('miso');
+  if(process.argv.includes('--lighting')){
+   for(const [hour,name] of [[22.25,'moonlight'],[8,'morning'],[12,'noon']]){
+    await p.keyboard.press('t');await p.locator('[data-hour="'+hour+'"]').dispatchEvent('click');
+    for(let i=0;i<18&&(i<8||await p.locator('#toast').isVisible());i++)await tick(280);
+    await shot(name)
+   }
+  }
   if(sculpt){
    for(const [name,dx] of [['three-quarter',123],['profile',130],['rear',253]]){
     await p.mouse.move(460,365);await p.mouse.down();await p.mouse.move(460+dx,365);await p.mouse.up();

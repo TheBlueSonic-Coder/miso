@@ -1,4 +1,4 @@
-import {T,scene,town,group,orb,box,ring,cyl,rock,line,plane,painted,wall,shade,PI,TAU,sin,cos,lerp,clamp,v,camera} from './engine.js';
+import {T,scene,town,group,orb,box,ring,cyl,rock,line,plane,painted,wall,blockShade,shade,PI,TAU,sin,cos,lerp,clamp,v,camera} from './engine.js';
 import {clayMat} from './clay.js';
 import {slab} from './mould.js';
 import {yarn} from './set-pieces.js';
@@ -186,6 +186,7 @@ function balcony(){
 function windowSeat(){
  const g=group(town,sill.x,sill.y,sill.z,-PI/2);
  wall(sill.x,sill.z,1.254,2.14,sill.y,0,'window');
+ blockShade(town,sill.x,sill.z,1.254,2.14);
  slab(g,0x9a5836,0,-.509,0,2.148,.722,1.253,.172);
  slab(g,ivory,0,-.156,0,2.181,.153,1.35,.076);
  slab(g,rose,0,-.095,0,2.093,.171,1.263,.082);

@@ -95,7 +95,7 @@ function flutter(dt,t){
 const glowTex=painted(128,(g,n)=>{
  const a=g.createRadialGradient(64,64,.1,64,64,64);a.addColorStop(0,'#ffdd48de');a.addColorStop(.45,'#ffdc4c7f');a.addColorStop(1,'#ffb10000');g.fillStyle=a;g.fillRect(0,0,n,n)
 });
-const glowMat=new T.SpriteMaterial({map:glowTex,transparent:true,opacity:.64,depthWrite:false,blending:T.AdditiveBlending});
+const glowMat=new T.SpriteMaterial({map:glowTex,transparent:true,opacity:.483,depthWrite:false,blending:T.AdditiveBlending});
 const gold=new T.MeshStandardMaterial({color:0xffb214,roughness:.42,metalness:.14,emissive:0xff9000,emissiveIntensity:.48});
 const shine=new T.MeshBasicMaterial({color:0xfff6a7});
 const fish=fishData.map(([x,z,y],i)=>{
@@ -108,7 +108,7 @@ const fish=fishData.map(([x,z,y],i)=>{
   let star=group(o,-.427*k,.331*k,.05);
   orb(star,shine,0,0,0,.025,.126,.023,6);orb(star,shine,0,0,0,.096,.026,.018,6)
  }
- const glow=new T.Sprite(glowMat);glow.scale.set(1.93,1.93,1);scene.add(glow);
+ const glow=new T.Sprite(glowMat);glow.scale.set(1.626,1.626,1);scene.add(glow);
  const sh=shade(scene,x,z,1.18,.63,y+.026);
  return {x,y,z,o,sh,i,glow}
 });

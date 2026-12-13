@@ -33,17 +33,21 @@ const fragmentShader=`
    float phi=.7*grain;
    vec2 axis=vec2(cos(phi),sin(phi));
    for(int i=0;i<10;i++){
-    float radius=(.026+.035*float(i))*(.78+.36*softness);
+    float u=float(i)*.111111;
+    float radius=(.024+.439*u*u)*(.82+.39*softness);
     vec2 delta=axis*radius/(-pos.z*span);
     vec3 offset=pointAt(tex+delta)-pos;
     float len=max(.001,length(offset));
-    shade+=max(0.,(dot(offset,N)-.003)/len-.065)*(1.-smoothstep(.06,.71,len));
+    shade+=max(0.,(dot(offset,N)-.0026)/len-.054)*(1.-smoothstep(.06,.71,len));
     axis=mat2(-.73737,.67549,-.67549,-.73737)*axis;
    }
-   shade=min(.53,shade*(.24-.048*softness))*confidence*(1.-smoothstep(16.,32.,-pos.z));
+   shade=min(.601,shade*(.279-.043*softness))*confidence*(1.-smoothstep(16.,32.,-pos.z));
   }
-  col*=1.-shade*vec3(.82,.98,1.08);
-  col*=1.03-.37*dot(tex-.5,tex-.5);
+  col*=1.-shade*vec3(1.013,.981,.864);
+  col*=1.019-.366*dot(tex-.5,tex-.5);
+  // Soft shoulders preserve a little colour around glazed highlights.
+  vec3 high=max(col-.61,vec3(0.));
+  col-=high*high*.253;
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
   gl_FragColor.rgb+=(grain-.5)*.008;

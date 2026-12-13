@@ -159,29 +159,39 @@ const finish=`
  float edge=(1.-facing)*(1.-facing);
  float sheen=claySettings.z*vClay.z;
  float roughness=clamp(claySettings.y+.19*(.68-vClay.z)+.22*tone,.05,.98);
- float shine=0.,transmit=0.;
+ float shine=0.,transmit=0.,rim=0.;
  #if NUM_DIR_LIGHTS > 0
   vec3 lightDir=directionalLights[0].direction;
   vec3 halfDir=normalize(eyeDir+lightDir);
-  float back=max(0.,-dot(normal,lightDir));
-  transmit=back*(.3+.7*edge)*vClay.w;
+  // A soft orange edge through thin ears, leaves and petals. The
+  // secondary rim follows the actual key direction as the clock turns.
+  float wrap=smoothstep(-.24,.86,-dot(normal,lightDir));
+  float strength=clamp(directionalLights[0].color.r*.44,0.,1.);
+  transmit=wrap*(.24+.91*edge)*vClay.w*strength;
+  rim=edge*smoothstep(-.28,.63,dot(normal,lightDir))*strength;
   shine=pow(clamp(dot(normal,halfDir),0.,1.),mix(38.,5.,roughness))*(1.-roughness*.77);
  #endif
  vec3 broadLight=sqrt(max(outgoingLight,vec3(.001)));
- float contact=smoothstep(.0,.61,max(0.,vHeight));
- outgoingLight*=mix(vec3(.88,.79,.76),vec3(1.),contact);
- // Approximate warm transmission in pinched, thin parts. Keep glazed eyes separate.
- outgoingLight+=broadLight*(vec3(1.,.74,.48)*(.204*shine+.078*edge)*sheen+
-                   vec3(1.,.38,.175)*transmit*.31*claySettings.z);
+ float contact=smoothstep(.0,.58,max(0.,vHeight));
+ // Reflected terracotta on the underside of pieces, fading out overhead.
+ // Directions in the clay shader are in view space, including the normal.
+ float down=clamp(-dot(normal,viewMatrix[1].xyz),0.,1.);
+ float bounce=down*(1.-smoothstep(.41,2.75,vHeight))*contact;
+ outgoingLight*=mix(vec3(.927,.864,.835),vec3(1.),contact);
+ outgoingLight+=broadLight*(vec3(1.,.74,.48)*(.183*shine+.049*edge)*sheen+
+                   vec3(1.,.38,.175)*transmit*.433*claySettings.z+
+                   vec3(1.,.619,.328)*(.176*rim+.151*bounce));
+ // Give unlit recesses a hint of the cooler sky colour.
+ outgoingLight+=vec3(.0015,.002,.0045)*(1.-smoothstep(.0,.36,broadLight.g));
 `;
 
 // Three r180's PCFSoft branch has a fixed footprint. Use a small symmetric
 // kernel for the sun and let the workshop vary its spread without a recompile.
 const filter=`
  #elif defined( SHADOWMAP_TYPE_PCF_SOFT )
-  vec2 stepUV=(.43+2.51*claySettings.w)/shadowMapSize;
+  vec2 stepUV=(.492+3.13*claySettings.w)/shadowMapSize;
   vec3 coord=shadowCoord.xyz;
-  coord.z-=.00013*claySettings.w;
+  coord.z-=.000162*claySettings.w;
   vec2 a=stepUV*vec2(.47,.11),b=stepUV*vec2(-.11,.47);
   vec2 c=stepUV*vec2(.55,.78),d=stepUV*vec2(-.78,.55);
   shadow=(2.*texture2DCompare(shadowMap,coord.xy,coord.z)
@@ -196,7 +206,7 @@ export function clay(material,recipe='prop'){
  material.userData.pressed=recipe;
  const batch=recipe==='batch';
  if(batch)material.defines={...material.defines,STATIC_CLAY:1};
- material.customProgramCacheKey=()=>batch?'porto-town-51':'porto-pressed-51';
+ material.customProgramCacheKey=()=>batch?'porto-town-6':'porto-pressed-6';
  material.onBeforeCompile=s=>{
   s.uniforms.pressMap={value:surface};s.uniforms.pressLevel=detail;
   s.uniforms.claySettings=settings;

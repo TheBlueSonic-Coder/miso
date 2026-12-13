@@ -215,7 +215,7 @@ function doorway(g){
 }
 export function buildSalon({centre,W,D,ceiling,table,chairs,trees,basket,seat}){
  const scene=new T.Scene(),g=group(scene,centre,0,0,0,'plaster');
- const light=new T.HemisphereLight(0xfff6e3,0xffc399,1.89);
+ const light=new T.HemisphereLight(0xfff6e3,0xffc399,1.89),interiorDusk=new T.Color(0xffb79c);
  const sun=new T.DirectionalLight(0xffe3a1,2.4);
  sun.position.set(centre+12,7,4);sun.target.position.set(centre,0,-1);
  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
@@ -304,11 +304,11 @@ export function buildSalon({centre,W,D,ceiling,table,chairs,trees,basket,seat}){
   }
   const {day,warm,night}=daylight(hour);
   temperature(sun.color.setHex(0xffe5b1));
-  temperature(light.color.setHex(0xfff6e3),.83);
-  temperature(light.groundColor.setHex(0xffc399),.61);
+  temperature(light.color.setHex(0xfff4e7).lerp(interiorDusk,warm*.464),.83);
+  temperature(light.groundColor.setHex(0xffb695),.61);
   sun.intensity=(day*2.61+warm*.54)*look.sun/100;
   sun.shadow.intensity=.99-look.shadow*.0023;
-  light.intensity=1.34+.59*day;
+  light.intensity=1.32+.482*day+.17*warm;
   lamp.intensity=(9+night*42)*(.85+.0015*look.sun);
   view.color.copy(nightBlue).lerp(dayWhite,day).lerp(sunset,warm)
  }}

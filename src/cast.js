@@ -21,7 +21,7 @@ function shadow(node,radius,localZ=0,localY=0){
 }
 export function castShadows(cats,people,customers){
  if(!shapes){
-  const capacity=cats.length*3+(people.length+customers.length)*3;
+  const capacity=cats.length*5+(people.length+customers.length)*3;
   shapes=new T.InstancedMesh(new T.PlaneGeometry(),soft.clone(),capacity);
   shapes.name='Street shadows';
   shapes.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -32,12 +32,13 @@ export function castShadows(cats,people,customers){
  direction.multiplyScalar(1/Math.max(1,-direction.y));direction.y=0;
  pose.rotation.set(-PI/2,Math.atan2(direction.x,direction.z),0,'YXZ');
  elongation=Math.sqrt(1+direction.lengthSq());
- spread=.037+.0021*look.shadow;
- shapes.material.opacity=clamp((sun.intensity-.48)*.13,.015,.36)*(1-.003*look.shadow);
+ spread=.033+.00142*look.shadow;
+ shapes.material.opacity=clamp((sun.intensity-.29)*.171,.041,.395)*(1-.00228*look.shadow);
  shapes.count=0;
  for(const a of cats)if(a.visible&&!a.base&&!a.hiding&&a.y<1.7){
   const s=a.bodySize;
-  shadow(a.torso,.68*s,.38);shadow(a.torso,.65*s,-.23);shadow(a.head,.86*s)
+  shadow(a.torso,.714*s,.38);shadow(a.torso,.694*s,-.23);shadow(a.head,.941*s);
+  for(const leg of a.legs)if(leg.b===-1)shadow(leg.lower,.312*s)
  }
  for(const group of [people,customers]){
   for(const p of group)if(p.draw&&p.y<.08){

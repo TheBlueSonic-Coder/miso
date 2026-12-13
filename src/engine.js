@@ -85,6 +85,18 @@ export function plane(p,material,x,y,z,w,h){
 export const soft=new T.MeshBasicMaterial({map:painted(128,(g,n)=>{
  let gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'#4a2326ec');gr.addColorStop(.45,'#582e3590');gr.addColorStop(1,'#51392f00');g.fillStyle=gr;g.fillRect(0,0,n,n);
 }),transparent:true,depthWrite:false,opacity:.68});
+// Squared falloff for a broad object resting directly on the floor. This
+// remains visible in Eco and under the box or seat where the sun cannot reach.
+const footPrint=new T.MeshBasicMaterial({map:painted(128,(g,n)=>{
+ for(let i=0;i<24;i++){
+  const k=i+1;
+  g.beginPath();g.roundRect(k,k,n-2*k,n-2*k,18+(24-k)*.41);g.fillStyle='rgba(63,31,40,.069)';g.fill()
+ }
+}),transparent:true,depthWrite:false,opacity:.735});
+export function blockShade(parent,x,z,w,d){
+ const m=plane(parent,footPrint,x,.019,z,w*1.358,d*1.358);
+ m.rotation.x=-PI/2;m.receiveShadow=false;return m
+}
 export function shade(p,x,z,w,d=w,y=.015){
  const a=plane(p,soft,x,y,z,w,d);a.rotation.x=-PI/2;a.receiveShadow=false;return a
 }

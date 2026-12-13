@@ -1,4 +1,4 @@
-import {T,group,box,orb,wall,shade,PI,cos,sin,move,floorAt,onLand} from './engine.js';
+import {T,group,box,orb,wall,shade,blockShade,PI,cos,sin,move,floorAt,onLand} from './engine.js';
 import {slab,leaf} from './mould.js';
 import {lettering} from './lettering.js';
 export const piazzaBox=carton(-2.10,7.45);
@@ -9,7 +9,7 @@ export function delivery(g,p){
  const a=group(g,p.x,0,p.z,0,'wood'),card=0xda8a4d;
  // Keep the original solid and floor for jumping, hiding and leaving.
  wall(p.x,p.z,2.24,2.16,1.02,0,'carton');
- shade(a,0,0,4.3,4.2);
+ blockShade(a,0,0,2.24,2.16);
  box(a,0xab6035,0,.03,0,2.14,.06,2.06);
  for(const s of [-1,1]){
   const side=group(a,0,0,0,s>0?0:PI);
