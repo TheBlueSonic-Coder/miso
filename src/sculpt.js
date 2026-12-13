@@ -1,4 +1,5 @@
 import {T,geo,mesh,TAU,v,sin,cos} from './engine.js';
+import {imprint} from './imprint.js';
 
 // A rolled cord with two round ends. Transport the cross section along the
 // centre line so tight bends keep the same profile. Widths are radii.
@@ -43,7 +44,7 @@ export function cord(parent,key,colour,nodes,radius,steps,sides){
 // a bevel leaves the middle of a long board completely flat. Edges share
 // vertices so a thumb press cannot open a crack between adjoining faces.
 export function pressBlock(w,h,d,r,hand=0,compact=false){
- const dims=[w/2,h/2,d/2],p=[],idx=[],verts=new Map();
+ const dims=[w/2,h/2,d/2],p=[],touch=[],idx=[],verts=new Map();
  r=Math.min(r,.98*Math.min(...dims));
  const axes=dims.map(s=>{
   if(compact)return s-r>.67?[-s,-s+r,0,s-r,s]:[-s,-s+r,s-r,s];
@@ -60,6 +61,8 @@ export function pressBlock(w,h,d,r,hand=0,compact=false){
   const a=x/dims[0],b=y/dims[1],c=z/dims[2],t=hand*1.93;
   const dent=Math.exp(-4*((a-.31*cos(t))**2+(b+.59*sin(t))**2));
   const id=p.length/3;verts.set(key,id);
+  const edge=1-Math.max(...gap.map(Math.abs))/Math.hypot(...gap);
+  touch.push([Math.min(1,edge*2.4+dent*.43),.46*dent+.52*Math.max(0,-b)**6]);
   p.push(x+r*(.13*sin(3*b+2*c+t)+.046*cos(5*a+4*b)-.09*a*b*b),
    y+r*(.136*sin(4*a+c+t)+.09*cos(7*a-2*c)-.18*(1-a*a)*c*c),
    z+r*(.105*cos(4*a+2*b-t)-.22*c*dent+.074*sin(7*b-3*a)));
@@ -77,7 +80,7 @@ export function pressBlock(w,h,d,r,hand=0,compact=false){
  }
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();
- return g
+ return imprint(g,i=>touch[i])
 }
 
 // A closed, slightly off-centre section spun on the potter's wheel.
@@ -95,5 +98,12 @@ export function thrown(profile,sides=18,seed=0){
   }
  }
  const g=new T.BufferGeometry();
- g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(index);g.computeVertexNormals();return g
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(index);g.computeVertexNormals();
+ const widest=Math.max(...profile.map(row=>row[0]));
+ const top=Math.max(...profile.map(row=>row[1]));
+ return imprint(g,i=>{
+  const j=Math.floor(i/sides),[r,y]=profile[j];
+  const lip=r>widest*.91&&y>top*.67,inner=j>profile.length-3;
+  return [lip?.78:.17,inner?.86:lip?.03:Math.max(.08,.74-y*1.61)]
+ })
 }

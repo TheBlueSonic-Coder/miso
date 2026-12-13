@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {clayTouch} from './imprint.js';
 import {distantShape,softSphere,instancePool,startPool,submitInstance,endPool} from './distance.js';
 import {clay,clayMat,recipes} from './clay.js';
 import {mergeVertices} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -120,6 +121,7 @@ function townGeometry(source,list){
  const g=new T.BufferGeometry();
  g.setIndex(source.index);
  for(const [name,attr] of Object.entries(source.attributes))g.setAttribute(name,attr);
+ g.setAttribute('clayTouch',clayTouch(source));
  const values=new Float32Array(list.length*4);
  for(let i=0;i<list.length;i++)values.set(recipes[list[i].material.userData.pressed||'prop'],4*i);
  g.setAttribute('clayRecipe',new T.InstancedBufferAttribute(values,4));

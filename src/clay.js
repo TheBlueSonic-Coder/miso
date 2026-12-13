@@ -22,8 +22,8 @@ export function clayField(){
  for(let y=0,i=0;y<size;y++)for(let x=0;x<size;x++,i++){
   const u=x/size,v=y/size;
   const coarse=smear(u,v),soft=knead(u,v),fine=grain(u,v),grit=tooth(u,v),bits=rand()-.5;
-  heights[i]=.64*coarse+.39*soft+.068*fine+.014*grit+.004*bits;
-  marble[i]=.5+.29*wash(u,v)+.19*coarse+.13*soft+.1*fine+.09*grit+.112*bits
+  heights[i]=.71*coarse+.386*soft+.071*fine+.011*grit+.0035*bits;
+  marble[i]=.5+.33*wash(u,v)+.22*coarse+.122*soft+.089*fine+.072*grit+.088*bits
  }
  // Off-centre nested ovals. Partial overlaps make the impressions look
  // pressed at different angles instead of forming regular concentric dots.
@@ -39,9 +39,13 @@ export function clayField(){
    const radius=Math.sqrt(curve*curve+(y+.13*x*x)**2*.58+.009);
    const phase=radius*rx*spacing*.71+heights[index]*5+2.2*Math.sin(x*3.3+y*2);
    const press=Math.pow(fade*fade*(3-2*fade),.68);
-   const line=Math.sin(phase);
-   heights[index]+=press*(2.4*intensity*line-.099);
-   marble[index]+=press*(.031*line-.019)
+   const oil=.74+.26*Math.sin(7*y+9*x+stamp);
+   const line=Math.sin(phase+.34*Math.cos(16*y-5*x));
+   // A shallow bowl with a lip of displaced clay. The breaks in the
+   // parallel ridges keep adjacent impressions from looking machined.
+   const lip=Math.max(0,1-((fade-.19)*5)**2);
+   heights[index]+=.039*lip*lip+press*(2.26*intensity*line*oil-.167);
+   marble[index]+=.018*lip+press*(.034*line-.042)
   }
  }
  // A modeller's thumb sometimes smooths over a stamp and drags a short
@@ -49,14 +53,15 @@ export function clayField(){
  for(let stroke=0;stroke<47;stroke++){
   const cx=Math.floor(rand()*size),cy=Math.floor(rand()*size),angle=rand()*6.283;
   const sn=Math.sin(angle),cs=Math.cos(angle),r=12+rand()*53,w=r*(.12+rand()*.32);
-  const bend=rand()-.5;
+  const bend=rand()-.5,base=heights[cy*size+cx];
   for(let j=-70;j<=70;j++)for(let i=-70;i<=70;i++){
    const x=(cs*i-sn*j)/r,y=(sn*i+cs*j)/w+bend*(1-x*x);
    const f=1-x*x-y*y;if(f<=0)continue;
    const k=((cy+j+size)%size)*size+(cx+i+size)%size;
    const pressure=f*f*(3-2*f);
-   heights[k]+=pressure*(.074*y-.052+.19*(heights[cy*size+cx]-heights[k]));
-   marble[k]+=pressure*(.027*y+.012)
+   const drag=Math.sin((y+.06*x*x)*13.5+.34*Math.sin(6*x));
+   heights[k]+=pressure*(.136*y-.086+.011*drag+.33*(base-heights[k]));
+   marble[k]+=pressure*(.046*y+.024+.014*drag)
   }
  }
  for(let y=0,i=0;y<size;y++)for(let x=0;x<size;x++,i++){
@@ -77,17 +82,17 @@ surface.generateMipmaps=true;surface.needsUpdate=true;
 // Local texture frequency, imprint depth, polish and light transmission.
 // A single program shades the whole town, even a batch containing many finishes.
 export const recipes={
- prop:    [.56,1.00,.54,.16],
- coat:    [.69,.87,.73,.24],
- skin:    [.65,.72,.8,.39],
+ prop:    [.49,1.06,.54,.16],
+ coat:    [.614,.814,.68,.24],
+ skin:    [.581,.68,.72,.39],
  ear:     [.64,.64,.61,1],
  fabric:  [.79,.72,.33,.14],
- plaster: [.46,.85,.22,.09],
+ plaster: [.382,1.07,.21,.09],
  roof:    [.57,.99,.41,.13],
- paving:  [.72,.84,.26,.08],
+ paving:  [.581,.94,.29,.08],
  leaf:    [.61,.88,.75,.72],
  petal:   [.7,.86,.67,.94],
- wood:    [.63,.93,.36,.09],
+ wood:    [.536,.987,.39,.09],
  glaze:   [.58,.39,1.26,.12],
  glass:   [.74,.12,1.46,.3],
  cloud:   [.116,1.59,.22,.61]
@@ -116,8 +121,14 @@ const vertex=`
   // Vary pressure and scale at each fixed location. Do not use the instance
   // index, which changes when the camera culls the next building.
   vec3 offset=fract(frame[3].xyz*vec3(1.831,2.353,3.61)+frame[3].zxy*.742);
-  vClay.xy*=vec2(.78+.44*offset.y,.65+.49*offset.z);
-  vPressed=position*stampSize*vClay.x+offset;
+  vClay.xy*=vec2(.78+.44*offset.y,.72+.46*offset.z);
+  vClay.y*=1.-.55*clayTouch.x;
+  vClay.z+=.14*clayTouch.x;
+  #ifdef USE_INSTANCING_COLOR
+   vColor.rgb*=1.-vec3(.216,.281,.334)*clayTouch.y;
+  #endif
+  vec3 stretch=vec3(.81+.29*offset.x,1.04+.15*offset.y,1.-.12*offset.z);
+  vPressed=position*stampSize*vClay.x*stretch+offset;
  #else
   vPressed=position*stampSize*vClay.x;
  #endif
@@ -149,9 +160,9 @@ const relief=`
  float det=dot(U,ru);
  vec3 bumps=dot(slope,dFdx(vPressed))*ru+dot(slope,dFdy(vPressed))*rv;
  float depth=claySettings.x*vClay.y*(1.-.65*smoothstep(8.,25.,vViewPosition.z));
- float reliefDepth=.82*depth/vClay.x;
+ float reliefDepth=.791*depth/vClay.x;
  normal=normalize(normal-reliefDepth*sign(det)*bumps/max(abs(det),.00000001));
- diffuseColor.rgb*=1.+tone*(.43+.64*claySettings.y)-max(0.,cavity)*depth*.103;
+ diffuseColor.rgb*=1.+tone*(.441+.61*claySettings.y)-max(0.,cavity)*depth*.12;
 `;
 const finish=`
  vec3 eyeDir=normalize(vViewPosition);
@@ -206,12 +217,12 @@ export function clay(material,recipe='prop'){
  material.userData.pressed=recipe;
  const batch=recipe==='batch';
  if(batch)material.defines={...material.defines,STATIC_CLAY:1};
- material.customProgramCacheKey=()=>batch?'porto-town-6':'porto-pressed-6';
+ material.customProgramCacheKey=()=>batch?'porto-town-7':'porto-pressed-7';
  material.onBeforeCompile=s=>{
   s.uniforms.pressMap={value:surface};s.uniforms.pressLevel=detail;
   s.uniforms.claySettings=settings;
   if(!batch)s.uniforms.clayRecipe={value:new T.Vector4(...recipes[recipe])};
-  const attribute=(batch?'attribute':'uniform')+' vec4 clayRecipe;\n';
+  const attribute=batch?'attribute vec4 clayRecipe; attribute vec2 clayTouch;\n':'uniform vec4 clayRecipe;\n';
   s.vertexShader=varyings+attribute+s.vertexShader.replace('#include <project_vertex>',vertex+'\n#include <project_vertex>');
   s.fragmentShader=varyings+'uniform sampler2D pressMap; uniform float pressLevel; uniform vec4 claySettings;\n'+s.fragmentShader
    .replace('#include <shadowmap_pars_fragment>',shadows)

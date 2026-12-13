@@ -108,6 +108,10 @@ export function checkClay(game){
  };
  const props=shader('batch');
  assert.match(props.vertexShader,/attribute vec4 clayRecipe/);
+ assert.match(props.vertexShader,/attribute vec2 clayTouch/);
+ const pressed=block.attributes.clayTouch;
+ assert.ok(pressed.normalized&&pressed.count===block.attributes.position.count);
+ assert.ok(pressed.array.some(v=>v>120)&&pressed.array.some(v=>v<8));
  for(const [name,recipe] of Object.entries(recipes)){
   assert.equal(recipe.length,4);assert.ok(recipe.every(x=>Number.isFinite(x)&&x>0));
   const s=shader(name);
@@ -144,6 +148,11 @@ export function checkClay(game){
  // Verify recipes stick to their original transform and colour when several
  // instances share a geometry and a camera turn rearranges the visible set.
  const fixed=scene.children.filter(m=>m.geometry?.attributes.clayRecipe);
+ for(const m of fixed){
+  const attr=m.geometry.attributes;
+  assert.equal(attr.clayTouch.count,attr.position.count,'Missing local pressure');
+  assert.equal(attr.clayTouch.itemSize,2)
+ }
  const item=(m,i)=>[
   ...m.instanceMatrix.array.subarray(16*i,16*i+16),
   ...m.instanceColor.array.subarray(3*i,3*i+3),
