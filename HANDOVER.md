@@ -34,6 +34,8 @@ The playtest build also includes `26ad93d`. It reduces hidden shading, steps dow
 
 The whole town is playable. The most detailed remodelling is in the piazza and along the harbour. The wider town shares the surface shaders and lighting, with many earlier models intact. Animation still runs continuously. The experiment introduces no new story, save schema or release number.
 
+**Reference machine** · Use the fanless Intel N95 mini PC with Intel UHD Graphics for Porto Miao performance comparisons. See [the comparison method](docs/DEVELOPMENT.md#reference-machine) for matching graphics settings and checking sustained play.
+
 The verified 1,068,839-byte HTML was rebuilt from the committed source. With hardware acceleration on Intel UHD, the median Auto interval was 33.3 ms at 800 × 500 and 50.0 ms at both 1280 × 764 and 1920 × 1080. Auto used smaller internal buffers at the two larger sizes. The first switch to Eco can still hitch. SwiftShader took 1.78 seconds per frame in the short check and is too slow for play. See [C6 measurements](docs/DEVELOPMENT.md#c6-measurements-and-verification) for the conditions.
 
 Review the final art direction, mobile frame times, input and graphics settings on real hardware before considering a merge or publication. Keep any work on stepped animation or a wider rebuild separate until agreed.

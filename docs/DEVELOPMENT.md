@@ -105,6 +105,12 @@ The C6 field includes thumb impressions and short smoothing strokes. In `sculpt.
 
 The optional focus effect uses the existing depth target. `focus.js` sets the clear distance from the head and torso in camera space and extends it for a nearby visible companion. The six background samples in `finish.js` reject nearer surfaces. Focus eases in gradually when standing still and clears for movement, jumps, prowling, climbing and high roofs. The indoor effect is gentler. Eco bypasses the entire pass. The switch in Pause uses `porto-miao-clay-focus-1` and defaults to on. Story exports and Workshop presets remain independent.
 
+## Reference machine
+
+As of 13 December 2026 the project’s reference machine is the fanless Intel N95 mini PC with Intel UHD Graphics. Use hardware-accelerated Chrome and Auto for the main play comparison. The C6 measurements below give a starting point for this machine. They describe short stationary samples and do not establish a minimum supported frame rate.
+
+Compare builds at the same window size, camera position, time of day and save state. Report the internal drawing resolution and active effects alongside median and 95th-percentile frame times. Auto can trade resolution for speed. For sustained performance, repeat the same walking route and compare the opening and closing minutes. Keep fixed-camera rendering costs, software rendering and physical touchscreen results separate.
+
 ## C6 measurements and verification
 
 Both C6 builds are 1,068,839 bytes with SHA-256 `0078b7d27287e70399512a7e7232647ce6be87d775efecb0c6ec6505a73178e2`. This adds 23,610 bytes to C5.1. The standalone file contains the models, textures, shaders, fonts and game code. No assets are fetched at runtime. All 15 archived files passed checksum verification. A clean source archive of `26ad93d` rebuilt both HTML files byte for byte with the existing installed dependencies. The archived source and reproduced outputs are in `work/qa-clay-c6/source-26ad93d/`.
