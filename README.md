@@ -1,8 +1,12 @@
-# Porto Miao · Clay Edition C5.1 · The Clay Workshop
+# Porto Miao · Clay Edition C6 · The Miniature Set
 
-This local art experiment builds on **4.4 · Life in the Piazza**. Try the clay version from **outputs/clay/Porto Miao.html**. Open the file directly in a browser with WebGL 2. You can play the whole game offline.
+This local art experiment builds on **4.4 · Life in the Piazza**. After building, open [Porto Miao.html](outputs/clay/Porto%20Miao.html) directly in a browser with hardware-accelerated WebGL 2. You can play the whole game offline.
 
-For a first look, start in Piazza del Sole. Press **T → Sunset**, then **B → Sit** and zoom in a little. On a touchscreen, use the clock and paw buttons. Look at Miso’s forehead, the folded edge of the lemon box and the petals beside the café as the light changes.
+For the sunset view, start in **Piazza del Sole** beside the lemon box. Choose **T → Sunset**, then **B → Sit**. Drag up slightly and a little to the left, then zoom out a touch. On a touchscreen, use the clock and paw buttons and swipe the view. Choose **High** from Pause for all the details.
+
+Miso sits low on broad paws. The stripes, whiskers, folds on the box and LIMONI letters are little pieces of clay. Climb up to look down at the pressed paving, visit the café and follow the street to the harbour to watch the boats. If Sofia has given your cat a second home, check the name on the outdoor window seat.
+
+**Soft focus** starts on. When you rest, distant scenery gently softens. The effect leaves your cat, close companions and controls clear. Walking, jumping and climbing restore the sharp view. Use **Pause → Soft focus** to switch it off. Eco keeps the whole scene sharp. Auto may also choose Eco on a slower device. Choosing High brings the switch back. The preference stays on this device, separate from your saved cats.
 
 ## The Clay Workshop
 
@@ -15,7 +19,7 @@ Press **L** or choose **Pause → Clay Workshop**. The town keeps moving. Try **
 
 **Auto** adjusts to the device. **High** keeps the detailed surface, full sun map and extra contact shading. **Eco** uses a lighter texture projection that still catches the light. Switch graphics settings in the pause menu.
 
-The local [C5 and C5.1 comparison](work/qa-clay-c51/Compare.html) has a draggable divider. Choose **Finishes** to compare Soft and Pressed. This optional viewer and the [original C5 build](outputs/clay-c5/Porto%20Miao.html) are local review files. The game runs on its own.
+Open the local [C5.1 and C6 comparison](work/qa-clay-c6/Compare.html) for matched scenes with a draggable divider. **Six stages** shows each change to the sunset. **Gallery** includes the harbour, different times of day and, when supplied, the original reference. This review file is separate from the game. The [C5.1 rollback](outputs/clay-c51/Porto%20Miao.html), [C5 rollback](outputs/clay-c5/Porto%20Miao.html) and [previous comparison](work/qa-clay-c51/Compare.html) are local copies.
 
 The experiment keeps separate progress. It can copy an existing edition 4 book if both games can see the same browser storage. To bring a cat over from a different file or address, choose **Your cats & saves → Save file** in the original and **Import file** in Clay Edition.
 
@@ -122,6 +126,7 @@ Select **Find people** in Town life or **People** on the map to locate each neig
 | Rooftop routes | Feather counter or the rooftop layer of the map |
 | Pause and settings | Esc or P |
 | Open the Clay Workshop or keep an edit | L or Pause → Clay Workshop |
+| Toggle distant blur while resting | Pause → Soft focus on High or full-detail Auto |
 
 On a touchscreen, use the stick on the left, swipe the view to look around and tap the action buttons. Push the stick all the way to run. Landscape orientation gives you more room.
 
@@ -179,7 +184,7 @@ For an optional local preview from src, run `npm run preview` and open http://12
 | piazza.js | Customer visits, approaches to the chairs, seating and greetings |
 | wildlife.js | Pigeon movement, flight, cat reactions and fireflies |
 | game.js | Player movement, jumping, camera, cat behaviours, collecting, object interactions and progress |
-| cats.js | Cat models, painted coats, paw placement, expressions, poses and tail motion |
+| cats.js | Cat models, coat markings, paw placement, expressions, poses and tail motion |
 | looks.js | Presets, palettes, validation and portraits |
 | studio.js and maker.js | Character creator scene, controls and live preview |
 | saves.js | Slot storage, migration and JSON backup files |
@@ -187,13 +192,16 @@ For an optional local preview from src, run `npm run preview` and open http://12
 | roofs.js | Trellises, beams, marked jumps, rugs and feather locations |
 | world.js | Town layout, cats, collectibles, fountain, garden, pier and windmill |
 | village.js | Architecture, plants, market stalls, café tables and props |
-| coast.js | Sky, sea, shoreline, boats, birds and paving |
+| coast.js | Shoreline, sky layout, distant streets and paving |
 | engine.js | Rendering, lighting, visibility and collision helpers |
 | ui.js and index.html | Map, sound, input, menus and HUD |
 | clay.js and clay.css | Thumbprints, material profiles, lighting response and interface appearance |
 | clay-settings.js and workshop.js | Presets, six live controls and separate browser settings |
 | motion.js and cast.js | Moving scenery and soft street shadows |
-| mould.js and finish.js | Bevelled props, flowers, cobbles and contact shading |
+| sculpt.js and lettering.js | Rolled clay lines, pressed blocks, turned pots and raised type |
+| mould.js and set-pieces.js | Foliage, cobbles, boxes, signs and little scene details |
+| harbour.js | Clouds, sails, hulls and gulls |
+| finish.js and focus.js | Contact shading, depth of field and its separate preference |
 | check.mjs and check-clay.mjs | Town routes, companions, saves, material alignment, shadow passes and paw contacts |
 | build.mjs | Single-file bundling and licence inclusion |
 

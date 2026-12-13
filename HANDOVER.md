@@ -1,12 +1,14 @@
 # Porto Miao · Development handover
 
-**Clay Edition C5.1 · The Clay Workshop** · Local experiment on `experiment/clay-piazza` based on the 4.4 playtest at `98b6c23`. Local main and the published release remain at 4.3.
+**Clay Edition C6 · The Miniature Set** · Local experiment on `experiment/clay-piazza` based on the 4.4 playtest at `98b6c23`. Local main and the published release remain at 4.3.
 
 ## Art experiment
 
-Open **outputs/clay/Porto Miao.html** at the existing C5 location. Press **T → Sunset**, then **B → Sit**. Press **L** or open **Clay Workshop** from Pause. Try the three finishes, drag a dial and tap **Before** to compare. **Done** or **L** saves the new look for this browser. **Esc** or **×** discards it. The panel can be minimised while exploring.
+Open **outputs/clay/Porto Miao.html** at the existing clay game location. Try **T → Sunset**, **B → Sit**, a small drag up and left, then a little zoom out. Use **High** to see the full detail. At rest, **Pause → Soft focus** toggles background blur. On Eco the view stays sharp. **L** opens the Clay Workshop. **Done** or **L** keeps your edit. **Esc** or **×** cancels. **Reset** previews Handmade. Existing custom finishes survive this upgrade.
 
-The local comparison is **work/qa-clay-c51/Compare.html**. Five pairs use the same camera, clock and controls in C5 and C5.1. A sixth compares Soft with Pressed. The C5 rollback HTML is in **outputs/clay-c5/** and its source is at `64b738b`. The regular 4.4 build in **outputs/** is unchanged. Keep the game’s existing file path to continue a story. See [development and checks](docs/DEVELOPMENT.md) for hashes and test commands.
+The local [review file](work/qa-clay-c6/Compare.html) contains six matched C5.1 and C6 scenes, a focus comparison and a Soft versus Pressed comparison. **Six stages** isolates the successive art passes. **Gallery** includes the supplied concept as a separate reference alongside actual views from C6. The review file and game run independently. The reference is absent from the game and repository.
+
+For rollback, use the HTML copies in **outputs/clay-c51/** (source `4ca31ee`) or **outputs/clay-c5/** (`64b738b`). The regular 4.4 build in **outputs/** is unchanged. Keep the same clay game URL and browser to resume a story. See [development and checks](docs/DEVELOPMENT.md) for reproducible commands and hashes.
 
 | Step | Included |
 | --- | --- |
@@ -17,7 +19,22 @@ The local comparison is **work/qa-clay-c51/Compare.html**. Five pairs use the sa
 | C5 | Tactile creator, HUD, menu surfaces, keys and touch buttons. |
 | C5.1 | Stronger relief, 14 material profiles, waxy edges, cupped flowers, moving street and paw shadows, and six live controls. |
 
-The whole town is playable. The detailed remodelling is concentrated in the piazza. The wider town shares the surface shaders and lighting, with many earlier models intact. Animation still runs continuously. The experiment introduces no new story, save schema or release number.
+### The Miniature Set · local checkpoints
+
+| Step | Source | What to look for |
+| --- | --- | --- |
+| C6.1 | `72bfedc` | Miso’s seated silhouette, paws, raised tabby stripes, eyes, muzzle and whiskers |
+| C6.2 | `40cf5d6` | Pressed and smoothed clay, the folded LIMONI box, applied lettering and lemon |
+| C6.3 | `b811bab` | Shaped paving, shutters, terracotta tiles, awning, fountain, flowerpots, yarn and the café’s personalised seat |
+| C6.4 | `2baf8f6` | Low light, ear glow, sky fill, ground contacts and night colours |
+| C6.5 | `4ee6269` | Sculpted clouds, sails, hulls, gulls, sea relief and the far shore |
+| C6.6 | `6ace75c` | Optional soft focus on distant scenery, responsive to motion, camera position and a nearby friend |
+
+The playtest build also includes `26ad93d`. It reduces hidden shading, steps down resolution before falling back to Eco, and keeps the café lights clear of the window-seat camera. Inspect **Gallery → Piazza** and **Gallery → Window seat** in the review file for the late-game scenes. These were captured with a disposable edition 4 save imported through the game.
+
+The whole town is playable. The most detailed remodelling is in the piazza and along the harbour. The wider town shares the surface shaders and lighting, with many earlier models intact. Animation still runs continuously. The experiment introduces no new story, save schema or release number.
+
+The verified 1,068,839-byte HTML was rebuilt from the committed source. With hardware acceleration on Intel UHD, the median Auto interval was 33.3 ms at 800 × 500 and 50.0 ms at both 1280 × 764 and 1920 × 1080. Auto used smaller internal buffers at the two larger sizes. The first switch to Eco can still hitch. SwiftShader took 1.78 seconds per frame in the short check and is too slow for play. See [C6 measurements](docs/DEVELOPMENT.md#c6-measurements-and-verification) for the conditions.
 
 Review the final art direction, mobile frame times, input and graphics settings on real hardware before considering a merge or publication. Keep any work on stepped animation or a wider rebuild separate until agreed.
 
@@ -76,6 +93,8 @@ Caffè Sole opens from the blue paw door. The other buildings remain closed. The
 | Menus, input, sound | `ui.js` and `index.html`. Most menus pause world simulation. The creator renders its own scene. |
 | Clay Workshop | `clay-settings.js` defines Soft, Handmade and Pressed. `workshop.js` manages preview, compare, keep and cancel. `clay.css` covers the overlay and responsive controls. |
 | Surface and light | `clay.js` builds and applies the height derivatives, tint and cavity data. `mould.js` builds props. `motion.js` batches moving scenery, `cast.js` projects street shadows and `finish.js` adds ambient occlusion. |
+| Set details | `sculpt.js` makes pressed blocks, rolled shapes and turned profiles. `lettering.js` makes the raised letters. `set-pieces.js` supplies the canopy, café sign, roof tiles and yarn. `harbour.js` builds boats, cloud banks and gull wings. |
+| Focus | `focus.js` calculates the clear range and saves the switch. `finish.js` uses the colour and depth buffers from the current frame. `ui.js` adds the Pause controls. |
 | Cat art and animation | `cats.js` supplies the shared model. `looks.js` validates appearances and draws portraits. `maker.js` and `studio.js` run the editor and 3D preview. |
 | Town and collisions | `engine.js` handles rendering, batching, visibility, floors and collision. `world.js` places objects. `village.js`, `coast.js` and `roofs.js` build the surroundings and routes. Add both collision and interaction data where needed. |
 | Town life | `summer.js` handles the clock and lighting. `neighbours.js` manages resident schedules and adoption. `residents.js` animates people. `friends.js` manages cat relationships and following. |
@@ -83,6 +102,7 @@ Caffè Sole opens from the blue paw door. The other buildings remain closed. The
 
 ### Save compatibility
 
+- `porto-miao-clay-focus-1` stores the soft focus choice independently. Missing or unavailable storage defaults to on. Eco bypasses focus without discarding the choice. No story migration is required.
 - The Clay Workshop writes six visual preferences to `porto-miao-clay-workshop-1` only on acceptance. Invalid values fall back to defaults or the nearest allowed step. If storage fails, the edit still works during the session. Keep these preferences out of `serialize()` and single-cat JSON exports.
 - The experiment continues to save stories under `porto-miao-clay-c5`. If there is no clay book and the same origin exposes `porto-miao-nine-lives-4`, it can seed from that standard book. File URLs may have separate storage. Each book holds an edition, active slot index and three slots. The importer accepts single-cat JSON backups marked `game: "Porto Miao"` and `edition: 4`.
 - If no usable v4 book exists, the game checks `porto-miao-neighbours-3`, `porto-miao-rooftops-2` and `porto-miao-summer-1` in that order. It preserves the old keys.
@@ -90,6 +110,10 @@ Caffè Sole opens from the blue paw door. The other buildings remain closed. The
 - Add new persistent fields to both loading and saving, supply defaults for older saves, and test switching slots, older data and JSON round trips. Changing the edition also needs a plan for importing earlier backups.
 
 ## Verification and remaining checks
+
+For C6, rerun the simulation, the two same-file upgrades and the offline browser routes in [development checks](docs/DEVELOPMENT.md). Test the sunset with focus on and off, walk away, return, climb a roof, then repeat with a companion. Check the controls and frame pacing on a physical phone or tablet before a release decision.
+
+### Original Nine Lives archive
 
 The handover source matched all 22 files in the v4.0 source archive. In a separate working copy, the automated suite passed and a rebuild using the existing installed dependencies reproduced both HTML files byte for byte. Each is 961,048 bytes. A subsequent isolated rebuild reproduced the release hash. An offline Chrome test entered town, moved Miso and downloaded a JSON backup. Importing it via the browser file input filled slot two and both slots survived reload.
 
@@ -101,7 +125,7 @@ The handover source matched all 22 files in the v4.0 source archive. In a separa
 
 `check.mjs` covers approximate street reachability, roof traversal, friendships, 1,440 sky samples, resident schedules, adoption, both homes, nine starting looks, 13 animation states per cat and save round trips. It stubs the renderer. The v4.0 Chrome preview was also checked for character creation, slot switching, reload, actions, camera, scratching, companion interaction and narrow layouts.
 
-**Still worth testing** · Physical touchscreen input, hardware performance and the native file picker. Screen-size emulation and JSON round trips cover only parts of those workflows.
+**Still worth testing** · Physical touchscreen input, mobile graphics performance and native file pickers. Desktop Chrome on Intel UHD, screen-size emulation and JSON round trips cover only parts of those workflows.
 
 ### Five-minute play check after changes
 

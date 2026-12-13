@@ -3,52 +3,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Porto Miao · The Clay Workshop</title>
+<title>Porto Miao · The Miniature Set</title>
 <style>
 @font-face{font-family:Fredoka;src:url(data:font/woff2;base64,FONT_DATA)}
 *{box-sizing:border-box}
-html{background:#ffebcb;color:#243d4b}
-body{margin:0;padding:clamp(14px,2.3vh,36px) 3vw;font:600 16px/1.35 Fredoka,system-ui,sans-serif}
-main{width:min(100%,max(720px,calc((100dvh - 230px) * 1.60)),1360px);margin:auto}
-header,nav,footer,section{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+[hidden]{display:none!important}
+html{background:#ffefd4;color:#293f4c}
+body{margin:0;padding:clamp(12px,2.1vh,32px) 3vw;font:600 16px/1.35 Fredoka,system-ui,sans-serif}
+main{width:min(100%,max(740px,calc((100dvh - 282px) * 1.63)),1430px);margin:auto}
+header,nav,footer,section{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 header,footer{justify-content:space-between}
-h1{margin:0;font:600 clamp(25px,3vw,38px)/1.12 Fredoka,sans-serif;letter-spacing:-.02em}
-h1 span{color:#b6432a}h1 span:before{content:'· '}
-p{margin:3px 0 0;color:#593e34}
-nav{margin:17px 0 16px;gap:9px}
-button{font:inherit;cursor:pointer;border:0;background:#fff5dd;padding:7px 14px 8px;border-radius:30px;color:inherit;box-shadow:inset 0 2px 1px white,0 3px #b6794c,0 5px 8px #72412630}
+h1{margin:0;font:600 clamp(25px,2.65vw,38px)/1.12 Fredoka,sans-serif;letter-spacing:-.022em}
+h1 span{color:#af4028}h1 span:before{content:'· '}
+p{margin:5px 0 0;color:#644233}
+#scenes{margin:15px 0 17px;gap:9px}
+button{font:inherit;cursor:pointer;border:0;background:#fff8e8;padding:7px 13px 8px;border-radius:24px;color:inherit;box-shadow:inset 0 2px 1px white,0 3px #bc8257,0 5px 8px #72412630}
 button:hover{background:#fff}
-nav [aria-pressed=true]{background:#11716f;box-shadow:inset 0 2px 2px #4abf9e,0 3px #134b4c;color:white}
-button:focus-visible,figure:has(input:focus-visible){outline:3px solid #14647d;outline-offset:5px}
+#groups [aria-pressed=true],footer [aria-pressed=true]{background:#b43e29;color:white;box-shadow:inset 0 2px #ec7442,0 3px #823520}
+#scenes [aria-pressed=true]{background:#116c68;box-shadow:inset 0 2px 2px #42bba7,0 3px #134b4c;color:white}
+button:focus-visible,figure:has(input:focus-visible){outline:3px solid #14647d;outline-offset:4px}
 figure{margin:0;position:relative;overflow:hidden;isolation:isolate;border-radius:18px;background:#c28664;box-shadow:0 4px #904931,0 10px 21px #713e2533}
-img{position:absolute;inset:0;width:100%;height:100%;user-select:none;pointer-events:none}
+img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;pointer-events:none}
 #before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
 input{position:absolute;inset:0;cursor:ew-resize;opacity:0;margin:0;width:100%;height:100%;touch-action:none}
 i{position:absolute;left:var(--split);top:0;height:100%;width:3px;background:#fff7dc;transform:translateX(-50%);filter:drop-shadow(0 2px 3px #31130bbf);pointer-events:none}
-i:after{content:"↔";display:grid;place-content:center;position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);border-radius:50%;width:40px;height:40px;background:#fff7dc;font:800 24px/1 system-ui}
+i:after{content:"↔";display:grid;place-content:center;position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);border-radius:50%;width:38px;height:38px;background:#fff7dc;font:800 24px/1 system-ui}
 .edge i{display:none}
-footer{margin-top:18px}
-footer button{min-width:76px;font-size:15px}
-footer [aria-pressed=true]{background:#b33c29;color:white;box-shadow:0 3px #85382a}
-#caption{text-align:center;margin-top:14px}
-@media(max-width:760px){
- body{font-size:14px}
+footer{margin-top:17px}
+footer button{min-width:72px;font-size:15px}
+footer span{min-width:75px}
+#right{text-align:right}
+#caption{text-align:center;margin:14px auto 0;max-width:76ch}
+@media(max-width:940px){
+ header{gap:12px} h1{font-size:26px}
+ body{font-size:15px}
+ #scenes{gap:8px;margin:13px 0 16px}
+ button{padding:7px 11px 8px}
+}
+@media(max-width:780px){
+ body{font-size:14px} main{max-width:660px}
+ button{min-height:36px} footer,header,nav{justify-content:center}
+ #hint,header{text-align:center} footer span{display:none}
+ i:after{width:30px;height:30px;font-size:19px}
+}
+@media(max-width:445px){
  h1 span{display:block}h1 span:before{content:none}
- nav{gap:7px;margin:15px 0}
- button{padding:7px 11px;margin:2px 0}
- footer{justify-content:center}
- footer span{display:none}
+ button{padding:7px 10px 8px} figure{border-radius:12px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ body{padding:6px 1vw;font-size:13px}main{width:min(95%,calc((100dvh - 140px) * 1.8));min-width:min(100%,540px)}
+ header{gap:6px;justify-content:space-between}h1{font-size:20px} h1 span{display:none}
+ #hint,footer span{display:none}#scenes{gap:6px;margin:10px 0}
+ button{min-height:0;padding:4px 8px}footer{margin-top:10px;justify-content:center} #caption{margin-top:8px}
 }
 </style>
 </head>
 <body>
 <main>
- <header><div><h1>Porto Miao <span>The Clay Workshop</span></h1>
-  <p>Drag across a scene to compare the two looks. You can also use the arrow keys.</p></div></header>
- <nav aria-label="Choose a scene"></nav>
+ <header>
+  <h1>Porto Miao <span>The Miniature Set</span></h1>
+  <nav id="groups" aria-label="Choose a collection">
+   <button>Compare</button><button>Six stages</button><button>Gallery</button>
+  </nav>
+ </header>
+ <p id="hint"></p>
+ <nav id="scenes" aria-label="Choose a scene"></nav>
  <figure>
   <img id="after" alt=""><img id="before" alt=""><i aria-hidden="true"></i>
-  <input type="range" min="0" max="100" value="38" aria-label="Move the comparison divider">
+  <input type="range" min="0" max="100" value="36" aria-label="Move the comparison divider">
  </figure>
  <footer><span id="left"></span>
   <section aria-label="Compare versions"><button data-pos="100"></button><button data-pos="50">Split</button><button data-pos="0"></button></section>
@@ -57,38 +79,60 @@ footer [aria-pressed=true]{background:#b33c29;color:white;box-shadow:0 3px #8538
  <p id="caption" aria-live="polite"></p>
 </main>
 <script>
-const scenes=SCENE_DATA;
+const {groups,images}=SCENE_DATA;
 const $=q=>document.querySelector(q);
-const slider=$('input'),frame=$('figure');
-let pair;
+const slider=$('input'),frame=$('figure'),bar=$('#scenes');
+const tabs=[...document.querySelectorAll('#groups button')];
+const hints=[
+ 'Drag the divider or use the arrow keys. Choose a version below to see the whole scene.',
+ 'Each step shows one change to the same sunset. Switch between the two versions or drag the divider.',
+ 'Explore the light in Piazza del Sole and down at the harbour.'
+];
+let group=0,pair;
+const last=[0,0,0],splits=[36,38];
 function reveal(value){
- slider.value=value;
+ slider.value=value;splits[group]=slider.value;
  frame.style.setProperty('--split',slider.value+'%');
  frame.classList.toggle('edge',+slider.value===0||+slider.value===100);
  slider.setAttribute('aria-valuetext',slider.value+'% '+pair.left+', '+(100-slider.value)+'% '+pair.right);
  for(const b of document.querySelectorAll('footer button'))b.setAttribute('aria-pressed',b.dataset.pos===slider.value)
 }
 function choose(index){
- pair=scenes[index];
+ last[group]=index;
+ pair=groups[group][index];
+ const single=!pair.before;
  frame.style.aspectRatio=pair.ratio;
- for(const [id,side] of [['before','left'],['after','right']]){
-  $('#'+id).src=pair[id];$('#'+id).alt=pair.name+' · '+pair[side]
+ $('#after').src=images[pair.after];
+ $('#after').alt=pair.name+' · '+(pair.right||pair.caption);
+ $('#before').hidden=slider.hidden=$('footer').hidden=single;
+ if(single){
+  frame.classList.add('edge');
+  $('#before').removeAttribute('src')
+ }else{
+  $('#before').src=images[pair.before];$('#before').alt=pair.name+' · '+pair.left;
+  $('#left').textContent='← '+pair.left;$('#right').textContent=pair.right+' →';
+  $('[data-pos="100"]').textContent=pair.left;$('[data-pos="0"]').textContent=pair.right;
+  reveal(splits[group])
  }
- $('#left').textContent='← '+pair.left;$('#right').textContent=pair.right+' →';
- $('[data-pos="100"]').textContent=pair.left;$('[data-pos="0"]').textContent=pair.right;
  $('#caption').textContent=pair.caption;
- document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',index===j));
- reveal(slider.value)
+ [...bar.children].forEach((b,j)=>b.setAttribute('aria-pressed',index===j))
 }
-scenes.forEach(({name},j)=>{
- const b=document.createElement('button');b.textContent=name;b.onclick=()=>choose(j);$('nav').append(b)
-});
+function collection(i){
+ group=i;bar.replaceChildren();
+ $('#hint').textContent=hints[i];
+ tabs.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ groups[i].forEach(({name},j)=>{
+  const b=document.createElement('button');b.textContent=name;b.onclick=()=>choose(j);bar.append(b)
+ });
+ choose(last[i])
+}
+tabs.forEach((b,i)=>b.onclick=()=>collection(i));
 for(const b of document.querySelectorAll('footer button'))b.onclick=()=>reveal(b.dataset.pos);
 slider.oninput=()=>reveal(slider.value);
 function move(e){const r=frame.getBoundingClientRect();reveal((e.clientX-r.left)*100/r.width)}
 slider.onpointerdown=e=>{e.preventDefault();slider.focus({preventScroll:true});slider.setPointerCapture(e.pointerId);move(e)};
 slider.onpointermove=e=>{if(slider.hasPointerCapture(e.pointerId))move(e)};
-choose(0);
+collection(0);
 </script>
 </body>
 </html>
