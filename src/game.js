@@ -1,7 +1,7 @@
 import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clamp,lerp,v,spots,blocks,inside,move,floorAt,spot,painted,visibility,geo,shadowResolution,autoBudget,canRestore,recoveryFrames} from './engine.js';
 import {moving,prepareMotion,drawMotion} from './motion.js';
 import {drawClay} from './finish.js';
-import {readFocus} from './focus.js';
+import {readFocus,portraitFrame} from './focus.js';
 import {readMotion,poseTime,toggleMotion} from './animation.js';
 import {skin,clayDetail} from './clay.js';
 import {installWorkshop} from './workshop.js';
@@ -509,7 +509,13 @@ S.action=key=>{
  if(key==='rear'){rearView();return}
  if(key==='face'){
   if(S.portrait)rearView();
-  else{S.portrait=true;S.yaw=cat.yaw+PI-.31;S.zoom=3.47;S.pitch=.115}
+  else{
+   S.portrait=true;
+   const seated=cat.trick==='sit'&&!S.insideCafe;
+   const frame=portraitFrame(camera.aspect,seated,cat.bodySize);
+   S.portraitSeat=seated;S.framing=frame;
+   S.yaw=cat.yaw+PI+frame.turn;S.zoom=frame.zoom;S.pitch=frame.pitch
+  }
   return
  }
  if(cat.hiding){pop();return}
@@ -739,7 +745,7 @@ function view(dt){
  const seat=S.insideCafe||S.portrait?0:clamp(1.44-dist(sill),0,1)*clamp(1-Math.abs(cat.y-sill.y)*2.2,0,1);
  cameraY=lerp(cameraY,cat.y-.836*seat,1-Math.exp(-dt*(cat.route?.kind==='leap'?7:cat.climb?18:cat.vy?6.4:13)));
  cameraY=clamp(cameraY,cat.y-.88,cat.y+1.1);
- const base=(S.portrait?.89:1.27)+cameraY,cx=cat.x,cz=cat.z;
+ const base=(S.portrait?S.framing.lift:1.27)+cameraY,cx=cat.x,cz=cat.z;
  const pitch=S.pitch,dy=sin(pitch+.08),flat=cos(pitch+.08);
  let max=(S.insideCafe?Math.min(S.zoom,5.45):S.zoom)/Math.cos(.327);
  for(const b of blocks){
@@ -757,7 +763,8 @@ function view(dt){
  camDist=max<camDist?max:lerp(camDist,max,1-Math.exp(-dt*9));
  const nearWall=clamp(1-camDist/3,0,1),h=base+dy*camDist+nearWall*1.967;
  camera.position.set(cx+sx*camDist*flat,S.insideCafe?Math.min(h,ceiling-.57):h,cz+sz*camDist*flat);
- camera.rotation.set(-lerp(pitch,Math.atan2(h-cat.y-.718,camDist*flat),nearWall),S.yaw,0,'YXZ');
+ const compose=S.portrait&&cat.trick==='sit'?S.framing.offset*(1-nearWall):0;
+ camera.rotation.set(-lerp(pitch,Math.atan2(h-cat.y-.718,camDist*flat),nearWall),S.yaw+compose,0,'YXZ');
  camera.updateMatrixWorld()
 }
 function bubble(el,c,h){
@@ -916,6 +923,11 @@ const graphics=()=>S.quality==='Auto'&&lightweight?'Eco':S.quality;
 function resize(){
  clayDetail(graphics());
  camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?65:53;camera.updateProjectionMatrix();
+ if(S.portrait){
+  const f=portraitFrame(camera.aspect,S.portraitSeat,cat.bodySize);
+  S.zoom=clamp(S.zoom+f.zoom-S.framing.zoom,3.17,8.75);
+  S.framing=f
+ }
  const budget=S.quality==='Auto'?autoPixels:S.quality==='High'?3800000:601000;
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(budget/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight,false);
  shadowResolution(graphics(),renderer.domElement.width*renderer.domElement.height)

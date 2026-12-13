@@ -71,6 +71,15 @@ export function checkClay(game){
  assert.ok(!game.canRestore(quick.map((x,i)=>i?x:320)));
  assert.equal(game.focusKey,'porto-miao-clay-focus-1');
  assert.ok(game.readFocus()&&!game.saveFocus(true),'Blocked local storage must be safe');
+ for(const size of [.803,1,1.102]){
+  const sit=game.portraitFrame(1.67,true,size);
+  const front=game.portraitFrame(1.67,false,size);
+  const mobile=game.portraitFrame(430/745,false,size);
+  assert.ok(sit.zoom>front.zoom&&sit.pitch<.1);
+  assert.ok(mobile.zoom>front.zoom&&mobile.offset===0);
+  assert.ok(game.portraitFrame(390/844,true,size).offset===0);
+  assert.ok(game.portraitFrame(320/890,false,size).zoom>mobile.zoom)
+ }
  const resting={speed:0,vy:0,y:0};
  const aperture=game.focusStrength(0,resting,.18,false,false,true);
  assert.ok(aperture>0&&aperture<1,'Focus should ease in');

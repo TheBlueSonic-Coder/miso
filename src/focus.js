@@ -9,6 +9,20 @@ export function readFocus(){
 export function saveFocus(enabled){
  try{localStorage.setItem(focusKey,enabled?'on':'off');return true}catch{return false}
 }
+// V or Face camera is an explicit request. Leave free exploration alone.
+// Reserve space for whiskers on tall phones, and for the square behind
+// a seated cat. The stored zoom adjustment survives a device rotation.
+export function portraitFrame(aspect,seated,size=1){
+ const tall=aspect<1,scale=Math.min(1.09,Math.max(.88,size));
+ const room=tall?Math.min(5.12,Math.max(3.79,.93+1.43/aspect)):3.51;
+ return {
+  zoom:scale*(seated?(tall?Math.max(4.17,room):5.24):room),
+  pitch:seated?(tall?.104:.086):tall?.102:.087,
+  turn:seated?(tall?.073:.185):tall?-.127:-.228,
+  offset:seated&&!tall?.037:0,
+  lift:scale*(seated?(tall?1.03:1.254):tall?.857:.852)
+ }
+}
 const head=new Vector3(),nearby=new Vector3();
 function eyeDepth(camera,point){
  return -point.applyMatrix4(camera.matrixWorldInverse).z

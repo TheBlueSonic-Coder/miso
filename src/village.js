@@ -68,7 +68,7 @@ export function lemon(x,z,s=1){
   }
  }
 }
-function vine(parent,x,y,z,w,h){
+function vine(parent,x,y,z,w,h,arch){
  const g=group(parent,0,0,0,0,'leaf'),buds=group(g,0,0,0,0,'petal');
  for(let j=0;j<3;j++){
   const m=cord(g,'runner'+j,bark,[[.16*j,0,0],[-.157+.048*j,.254,.066],[.111*j,.566,.13],[-.4+.26*j,.97,.11],[.21+.063*j,1,.13]],u=>.051-.023*u,18);
@@ -76,7 +76,10 @@ function vine(parent,x,y,z,w,h){
  }
  for(let i=0;i<22;i++){
   const f=i/21,vertical=f<.38,u=vertical?0:(f-.38)/.62;
-  const px=x+w*u+.127*sin(19*f),py=vertical?y-h+h*f/.38:y+.243*sin(u*6.2)+.102*cos(4*i);
+  // Train the western vine back towards the first balcony. The gap
+  // leaves the lamp's outline clear from the box and central path.
+  const px=x+w*u*(arch?.865:1)+.127*sin(19*f);
+  const py=vertical?y-h+h*f/.38:y+.243*sin(u*6.2)+.102*cos(4*i)+(arch?.57*u*u:0);
   orb(g,pick(leaves),px,py,z,.381,.429,.312,9);
   for(let l=0;l<7;l++){
    let dx=R(-.37,.37),dy=R(-.47,.42),r=R(.105,.276);
@@ -245,7 +248,7 @@ export function house(x,z,W,D,rot=0,c=pick(paint),sh=pick(shades),store='',heigh
     awning(a,.22,front,2*half-.374,store==='Limone'?0xffba27:store==='Caffè Sole'?0xe94838:sh,3.58);
     sign(a,.42,4.054,front+.164,store,2.81,store==='Caffè Sole'?'#a02e26':'#166979')
    }else if(half>3.1)windowAt(a,half*.622,1.96,front,sh,true,false);
-   if(flowers)vine(a,-half+.314,3.53,front+.296,half*1.239,3.184);
+   if(flowers)vine(a,-half+.314,3.53,front+.296,half*1.239,3.184,flowers==='arch');
    if(!flowers||half>3)pot(a,store?-half+.333:-1.4,front+.51,R(.81,1.16),true);
   }else if(j===2)door(a,.31,front,sh);
   else windowAt(a,0,1.984,front,sh,rng()<.53,false);
@@ -280,7 +283,7 @@ export function lamp(x,z){
  ring(p,dark,0,2.844,0,.18,.037,12);
  halo(x,3.256,z,3.33,6.72);
  const shadeFrame=group(p,0,0,0);
- shadeFrame.scale.set(1.079,1,1.079);
+ shadeFrame.scale.set(1.158,1,1.158);
  cyl(shadeFrame,amberGlass,0,3.257,0,.353,.251,.568,6).castShadow=false;
  for(let j=0;j<6;j++){
   const a=j*TAU/6;

@@ -130,7 +130,7 @@ import {createPeople} from './neighbours.js';
 export function buildTown(people=createPeople(),customers=[]){
  paving();scenery();quay();delivery(town,piazzaBox);
  // The seafront piazza and its cafés.
- house(-9.14,9.43,7.52,8.2,PI/2,0xffe3aa,blue,'',7.63,true);
+ house(-9.14,9.43,7.52,8.2,PI/2,0xffe3aa,blue,'',7.63,'arch');
  house(-9.54,1.982,7.27,8.38,PI/2,0xfff5de,sea,'',6.939,true);
  house(-10.44,-7.272,7.664,7.491,.0,0xffbf8b,blue,'',6.8,true);
  house(9.625,10.728,6.622,8.854,-PI/2,0xffc49d,sea,'',7.52,true);
@@ -146,8 +146,8 @@ export function buildTown(people=createPeople(),customers=[]){
  orb(entry,0xae4323,0,1.573,.148,.18,.118,.048);
  for(let i=0;i<4;i++)orb(entry,0xaf3931,(i-1.5)*.132,1.699+.083*sin(i*PI/3),.146,.064,.079,.037);
  fountain(-3.06,-3.282);
- flags(-6,3.475,6.46,3.008,5.351,1.624,18);
- flags(-7.23,-7.51,8.66,-6.612,5.412,1.552,23);
+ flags(-5.57,3.48,6.25,3.18,5.628,1.565,18);
+ flags(-7.23,-7.51,8.66,-6.612,6.163,1.103,23);
  // Keep the yarn clear of the climbing trellis at z=8.67 and the box exit.
  yarnPot(town,-4.257,10.048);shade(town,-4.257,10.048,1.723);wall(-4.257,10.048,.936,.936,1.175);
  const doorstep=group(town,5.525,0,1.323,0,'roof');
@@ -162,7 +162,7 @@ export function buildTown(people=createPeople(),customers=[]){
   const x=(j%2?1:-1)*(2.502+2.168*(.5+.5*cos(2.278*j))),z=4.35+3.47*(1+sin(j*7.3));
   orb(town,j%3?0xd8275d:0xff6c91,x,.035,z,.096,.023,.068,8).rotation.y=j*2.31
  }
- lamp(-4.359,5.976);pot(town,-3.856,6.37,1.064);pot(town,-4.59,7.44,1.6,false);
+ lamp(-3.843,5.583);pot(town,-3.856,6.37,1.064);pot(town,-4.59,7.44,1.6,false);
  pot(town,4.743,8.364,1.323);pot(town,4.02,8.028,.714,false);pot(town,4.85,6.584,1.115);
  bench(-4.54,2.23,PI/2);lemon(-5.489,-7.7,1.01);
  cypress(-6.2,-10.877,1.337);lemon(6.41,-8.264,1.055);cypress(7.06,-10.617,1.36);
