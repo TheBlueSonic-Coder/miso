@@ -6,7 +6,7 @@ The art experiment is local to `experiment/clay-piazza` on the 4.4 playtest from
 
 The build and preview use `outputs/clay/`. C7 reuses the C6 file location and edition 4 book, including the separate Workshop and soft focus preferences. Each cat can also be exported as JSON. The optional `porto-miao-clay-animation-1` key stores a device preference for `smooth` or `stop`. C6 ignores it. No story migration is needed.
 
-Close the game before a local rollback. Keep the same file URL and browser profile. Copy both files from `outputs/clay-c6/` into `outputs/clay/`. The C6 checkout is `452b464`. Older copies remain in `outputs/clay-c51/` at `4ca31ee` and `outputs/clay-c5/` at `64b738b`. Keep the regular 4.4 files under `outputs/` and the archived releases separate.
+Close the game before a local rollback. Keep the same file URL and browser profile. To undo just the wash and shirt fixes, copy both files from `outputs/clay-c7/` into `outputs/clay/`. The original C7 checkout is `52583b8`. The C6 backup is in `outputs/clay-c6/` at `452b464`. Older copies remain in `outputs/clay-c51/` at `4ca31ee` and `outputs/clay-c5/` at `64b738b`. Keep the regular 4.4 files under `outputs/` and the archived releases separate.
 
 Rebuild before testing. The commands below assume the locked dependencies are installed in src and tests. Use the project root.
 
@@ -25,6 +25,9 @@ node tests/cafe.mjs --clay --native --poses --touch
 node tests/cafe.mjs --native --stop-motion
 node tests/cafe.mjs --piazza --native --stop-motion
 node tests/cafe.mjs --clay --native --homecoming
+node tests/cafe.mjs --clay --native --groom
+node tests/cafe.mjs --clay --native --groom --stop-motion
+node tests/upgrade.mjs --native "outputs/clay-c7/Porto Miao.html"
 node tests/cafe.mjs --piazza --native
 node tests/cafe.mjs --routines --native
 node tests/cafe.mjs --curious --native
@@ -65,6 +68,9 @@ foreach ($version in @('original','current')) {
     $env:PORTO_GAME = if ($version -eq 'original') { '../outputs/clay-c6/Porto Miao.html' } else { '../outputs/clay/Porto Miao.html' }
     $env:PORTO_SHOTS = "$base/$version"
     node tests/cafe.mjs --clay --native --homecoming
+node tests/cafe.mjs --clay --native --groom
+node tests/cafe.mjs --clay --native --groom --stop-motion
+node tests/upgrade.mjs --native "outputs/clay-c7/Porto Miao.html"
     if ($LASTEXITCODE) { throw 'Sunset' }
     node tests/cafe.mjs --clay --native --study
     if ($LASTEXITCODE) { throw 'Close-up' }
@@ -157,9 +163,23 @@ As of 13 December 2026 the project’s reference machine is the fanless Intel N9
 
 Compare builds at the same window size, camera position, time of day and save state. Report the internal drawing resolution and active effects alongside median and 95th-percentile frame times. Auto can trade resolution for speed. For sustained performance, repeat the same walking route and compare the opening and closing minutes. Keep fixed-camera rendering costs, software rendering and physical touchscreen results separate.
 
+## C7 wash and shirt fixes
+
+The two updated HTML files each weigh 1,087,543 bytes. Their SHA-256 is `b936122eccadb3a76b2e40b0edc5921033fc49242e11b7f7b27b8b33b451d4bb`. The title stays C7, and the storage keys, save format and controls are unchanged.
+
+The former wash moved the paw in torso coordinates while the head turned independently. The foreleg now follows targets relative to the face. The wrist arcs around the muzzle, the tongue reaches the paw, and the whiskers on that side fold back before the stroke. Keep these targets in sync with the cat's head scale and the selected pose clock. The action, preview, idle grooming and daily routines share the same wash animation. Motion returns to the normal leg solver on interruption.
+
+Marco's three cream bands use vertex colours on the shirt surface. The old cylinders had a depth radius of 0.754, more than twice that of his shirt. The new mesh interpolates the torso profile at both edges of each band. It keeps the same sleeve clearance as the other shirts.
+
+The source checks sample the paw, toes and forearm in head space, both cheek strokes, tongue contact, whisker clearance and the three supporting paws on all three builds with both timings. The resident check measures shirt depth and checks all three bands. The `--groom` browser route starts from a disposable sunset save, changes the viewing angle, interrupts a second wash by walking and checks Marco's reply at the terrace. Set `PORTO_SHOTS` to save the close-ups. The original C7 viewer and endurance results below predate these two fixes.
+
+On 13 December a clean copy of the `src` tree at `c68d8d1` reproduced both files byte for byte. All 15 release files passed checksum verification. All ten offline browser checks passed on the updated game hash. These covered the two grooming routes, two terrace runs, C7 and C6 upgrades with rollback, resident and companion routines, desktop and emulated touch controls, and cat presets. The two slot tests used disposable profiles. The source archive, logs and captures are in `work/qa-clay-c7-1/`. Compare the [lick](../work/qa-clay-c7-1/main/wash-5.png), [cheek stroke](../work/qa-clay-c7-1/stop/wash-14.png), [side view](../work/qa-clay-c7-1/main/wash-31.png) and [Marco's shirt](../work/qa-clay-c7-1/main/terrace-31.png).
+
+Short captures show [Smooth](../work/qa-clay-c7-1/wash-smooth.webp), [Stop motion](../work/qa-clay-c7-1/wash-stop.webp) and [the terrace](../work/qa-clay-c7-1/marco.webp). Each contains 108 frames from the WebGL canvas over 4.5 seconds of game time. A fixed clock makes the movements comparable. These files are separate from the game.
+
 ## C7 measurements and verification
 
-Both standalone files are 1,085,675 bytes, an increase of 16,836 bytes over C6. Their SHA-256 is `adf6d6ce3d2c1fc8481754a3fd5b5172790718f8306f466acc9b3c25487b16bd`. The C7 source checkpoint is `5c9bb2c`. The art, characters, animation and shaders are generated within the game. The separate [visual review](../work/qa-clay-c7/Compare.html) uses 72,435,857 bytes to hold the original concept, lossless PNG captures, a font and two motion sequences. The reference stays private.
+Both original C7 files are 1,085,675 bytes, an increase of 16,836 bytes over C6. Their SHA-256 is `adf6d6ce3d2c1fc8481754a3fd5b5172790718f8306f466acc9b3c25487b16bd`. The C7 source checkpoint is `5c9bb2c`. The art, characters, animation and shaders are generated within the game. The separate [visual review](../work/qa-clay-c7/Compare.html) uses 72,435,857 bytes to hold the original concept, lossless PNG captures, a font and two motion sequences. The reference stays private.
 
 The first version sometimes paused for more than two seconds during an automatic change of quality on the rooftop. A diagnostic run on the reference PC found a 2,350 ms interval when the browser created 21 WebGL programs. Auto now reuses its existing target and program set. In the fixed-view fallback test the number of new WebGL programs was zero. Full detail returned at the reduced buffer size after sustained recovery, and High restored the original dimensions. The diagnostic runs, including `timing1` and `timing3`, are separate from the final performance results.
 

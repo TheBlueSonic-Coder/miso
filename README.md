@@ -6,6 +6,8 @@ For the sunset view, start in **Piazza del Sole** beside the lemon box. Choose *
 
 **Press N while playing or choose Pause → Stop motion.** Miso’s ears lead a head tilt and the tail follows. Watch a customer sip coffee, call to Sofia, or meow near the pigeons. The characters hold their expressions for 12 poses a second while movement, jumping and camera controls stay continuous. Press N again for the original smooth timing. Smooth is the default. Animation works on Eco, Auto and High and also applies to the creator preview.
 
+Try **B → Wash**. Miso licks the raised paw and sweeps it across one cheek. Watch the whiskers as the paw goes past. On the terrace, Marco wears a coral shirt with three cream stripes.
+
 Look for the dark edges around Miso’s tinted irises, the pressed toes, the curl of each lemon-box flap and the folds in Sofia’s apron. Flowers overlap in layers above the pots. After sunset the glass in the street lamps glows amber. Visit the café and follow the street down to the harbour. If Sofia has given your cat a second home, check the name on the outdoor window seat.
 
 **Soft focus** starts on. When you rest, distant scenery gently softens. The effect leaves your cat, close companions and controls clear. Walking, jumping and climbing restore the sharp view. Use **Pause → Soft focus** to switch it off. Eco keeps the whole scene sharp. Auto can switch to Eco in a demanding view and restore detail once play runs comfortably again. Choosing High brings the switch back. The preference stays on this device, separate from your saved cats.
@@ -23,7 +25,7 @@ Press **L** or choose **Pause → Clay Workshop**. The town keeps moving. Try **
 
 Open [C6 and C7 side by side](work/qa-clay-c7/Compare.html) for a local review. **In motion** lets you play two matched performances together. Tap **1×** to slow them down, or move through the frames with the slider. **Six stages** shows the visual changes from the C6 sunset. **Gallery** includes the harbour, different times of day and the supplied reference if available. The review runs offline separately from the game.
 
-Previous local copies include [C6](outputs/clay-c6/Porto%20Miao.html), [C5.1](outputs/clay-c51/Porto%20Miao.html), [C5](outputs/clay-c5/Porto%20Miao.html) and [the C6 comparison](work/qa-clay-c6/Compare.html). See the [development notes](docs/DEVELOPMENT.md) for the reference machine, testing and rollback.
+Previous local copies include [the original C7](outputs/clay-c7/Porto%20Miao.html), [C6](outputs/clay-c6/Porto%20Miao.html), [C5.1](outputs/clay-c51/Porto%20Miao.html), [C5](outputs/clay-c5/Porto%20Miao.html) and [the C6 comparison](work/qa-clay-c6/Compare.html). See the [development notes](docs/DEVELOPMENT.md) for the reference machine, testing and rollback.
 
 The experiment keeps separate progress. It can copy an existing edition 4 book if both games can see the same browser storage. To bring a cat over from a different file or address, choose **Your cats & saves → Save file** in the original and **Import file** in Clay Edition.
 

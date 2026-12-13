@@ -8,7 +8,7 @@ Open [the local game](outputs/clay/Porto%20Miao.html) in the same browser and fi
 
 **N** or **Pause → Stop motion** toggles held expressions for cats, people and wildlife. Smooth is the default. The pose clock can skip a missed exposure without slowing game time. Walking, jumping, controls and the camera use continuous updates. The same switch works in Eco and applies to the next creator preview. The separate key `porto-miao-clay-animation-1` stores `smooth` or `stop`. The edition 4 book, Workshop and focus keys stay unchanged.
 
-[Compare C6 and C7](work/qa-clay-c7/Compare.html). **In motion** contains two six-second performances from the WebGL canvas. These use a fixed clock for comparison. Tap the **1×** button to cycle through half speed and quarter speed, or drag the slider for individual frames. See [the walking test](docs/DEVELOPMENT.md#thirty-minute-n95-results) for real-time performance.
+[Compare C6 and the original C7](work/qa-clay-c7/Compare.html). **In motion** contains two six-second performances from the WebGL canvas. These use a fixed clock for comparison. Tap the **1×** button to cycle through half speed and quarter speed, or drag the slider for individual frames. See [the walking test](docs/DEVELOPMENT.md#thirty-minute-n95-results) for real-time performance.
 
 | Stage | Local checkpoint | Main change |
 | --- | --- | --- |
@@ -20,12 +20,17 @@ Open [the local game](outputs/clay/Porto%20Miao.html) in the same browser and fi
 | C7.5 | `bc92b40` | Sunset pigment, amber glass, reflected light and softer focus |
 | C7.6 | `d33819e` | Optional 12-pose timing, controls, preview and save isolation |
 | C7.7 | `5c9bb2c` | Auto reuses compiled shaders, with final scarf, flower and touch adjustments |
+| C7.8 | `c68d8d1` | Coordinated paw, whiskers and head in Wash, with stripes on Marco's shirt surface |
 
-Both C7 game files are 1,085,675 bytes with SHA-256 `adf6d6ce3d2c1fc8481754a3fd5b5172790718f8306f466acc9b3c25487b16bd`. A clean build reproduced them exactly. All 29 browser checks passed, including upgrade tests from C5, C5.1 and C6. Two populated slots survived a return to C6 and back to C7. The next step is a local playtest. Physical touchscreen performance still needs a device test.
+**Current playtest** — both C7.8 HTML files are 1,087,543 bytes with SHA-256 `b936122eccadb3a76b2e40b0edc5921033fc49242e11b7f7b27b8b33b451d4bb`. The title and file location are unchanged. Choose **B → Wash** in either animation mode. At sunset, look for Marco at the far terrace table in a coral and cream shirt. The [test notes](docs/DEVELOPMENT.md#c7-wash-and-shirt-fixes) cover the two fixes. Existing saves need no conversion.
+
+To undo these two fixes, close the game and copy both files from **outputs/clay-c7/** into **outputs/clay/**. Keep the same file name and browser profile. The [original C7](outputs/clay-c7/Porto%20Miao.html) is preserved at `52583b8`.
+
+Both original C7 game files are 1,085,675 bytes with SHA-256 `adf6d6ce3d2c1fc8481754a3fd5b5172790718f8306f466acc9b3c25487b16bd`. A clean build reproduced them exactly. All 29 browser checks passed, including upgrade tests from C5, C5.1 and C6. Two populated slots survived a return to C6 and back to C7. Physical touchscreen performance still needs a device test.
 
 See [C7 measurements](docs/DEVELOPMENT.md#c7-measurements-and-verification) for the matched 30-minute walks on the N95. C6 averaged 16.58 fps, C7 Smooth 17.17 fps and C7 Stop motion 17.43 fps in a 1280 × 764 window. All three finished in Eco. The longest C6 interval was 1,766.7 ms. Both C7 runs stayed below 184 ms per frame. Expect lower frame rates on the roofs and at the harbour.
 
-For rollback close the game first. Keep a copy of the C7 files. Restore both HTML files from **outputs/clay-c6/** to **outputs/clay/** to keep the same URL. C6 source is available at `452b464`. Its two HTML files have SHA-256 `0078b7d27287e70399512a7e7232647ce6be87d775efecb0c6ec6505a73178e2`. Keep the supplied art and the review files outside the game and source repository.
+To return to C6, close the game and restore both HTML files from **outputs/clay-c6/** to **outputs/clay/** to keep the same URL. C6 source is available at `452b464`. Its two HTML files have SHA-256 `0078b7d27287e70399512a7e7232647ce6be87d775efecb0c6ec6505a73178e2`. Keep the supplied art and the review files outside the game and source repository.
 
 ## Earlier art experiment · C6 · The Miniature Set
 
