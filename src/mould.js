@@ -90,10 +90,11 @@ export function leaf(p,c,x,y,z,r,a){
 
 export function flowerpot(parent,c,x,y,z,s){
  const body=geo('planter',()=>atDistance(thrown([
-  [0,.012],[.22,.012],[.252,.027],[.263,.066],[.319,.39],
-  [.329,.444],[.392,.474],[.414,.538],[.408,.591],
+  [0,.012],[.22,.012],[.252,.027],[.263,.066],[.291,.211],
+  [.292,.243],[.305,.266],[.308,.309],[.316,.344],[.319,.39],
+  [.326,.432],[.364,.452],[.398,.482],[.414,.538],[.404,.591],
   [.382,.623],[.353,.636],[.325,.615],[.311,.576],[.309,.51]
- ],17,1.6),thrown([[0,.012],[.252,.026],[.33,.452],[.414,.49],[.395,.61],[.315,.605],[.31,.51]],9,1.6),.038,.061));
+ ],17,1.6,.043),thrown([[0,.012],[.252,.026],[.33,.452],[.414,.49],[.395,.61],[.315,.605],[.31,.51]],9,1.6,.043),.038,.061));
  mesh(parent,body,c,x,y,z,s,s,s).rotation.y=4.51*(x+z)+s*8.39;
  orb(parent,0x69362a,x,y+.555*s,z,.326*s,.046*s,.326*s,12)
 }
@@ -105,7 +106,7 @@ function cobble(kind,simple=false){
   const margin=simple?[.003,.071][j]:[0,.027,.103][j];
   for(let i=0;i<n;i++){
    const k=Math.floor(i/q),side=!simple&&i%q===q-1,angle=(k+(i%q)/(simple?1:q-2))*PI/2;
-   const key=k*5.4+kind*3,rx=.141-.7*margin+.035*cos(key),rz=rx*1.17;
+   const key=k*5.4+kind*3,rx=.135-.7*margin+.03*cos(key),rz=rx*1.17;
    let x=(k===0||k===3?1:-1)*(.5-margin-rx)+rx*cos(angle);
    let z=(k<2?1:-1)*(.5-margin-rz)+rz*sin(angle);
    if(side){
@@ -113,7 +114,7 @@ function cobble(kind,simple=false){
     if(k%2){x=-s*(.5-margin);z=.16*cos(key)}
     else{z=s*(.5-margin);x=.16*sin(key)}
    }
-   const notch=side&&sin(key)>.25?.019:0;
+   const notch=side&&sin(key)>.25?.028:0;
    const y=(simple?[-.033,.005][j]:[-.041,-.005,.005][j])-(j===1?notch*.52:0)+.0035*sin(10*x+4*z+kind);
    p.push(x+.018*sin(5*z+kind*1.1)-x*notch,y,z+.018*cos(6*x+kind)-z*notch);
    const a=j*n+i,b=j*n+(i+1)%n;
@@ -124,17 +125,21 @@ function cobble(kind,simple=false){
  for(let i=0;i<n;i++)idx.push(layers*n,(layers-1)*n+(i+1)%n,(layers-1)*n+i);
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();
- return imprint(g,(i,x,y)=>[i<n*2?.55:.073,Math.max(0,-y*14)])
+ return imprint(g,(i,x,y,z)=>{
+  const edge=i<n*(simple?1:2);
+  const wear=.5+.5*cos(x*8+kind*1.61+5*z);
+  return [edge?.46+.25*wear:.04+.16*wear,Math.max(0,-y*17)+.07*wear]
+ })
 }
 export function cobbledSquare(){
  let seed=73;
  const roll=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
- const colors=[0xdfb294,0xf1c7a8,0xf6cbaa,0xf3c198,0xe9b799,0xe7b494,0xd7aa89,0xf6c9a6,0xeec4a1];
+ const colors=[0xe8b499,0xf0c6b0,0xf3c9b1,0xf2bea0,0xeab7a1,0xedbc9d,0xdeb2a0,0xf6ceac,0xeec5a6];
  const square=group(town,0,0,0,0,'paving');
  const stones=Array.from({length:5},(_,i)=>atDistance(cobble(i),cobble(i,true),.041,.071));
  // Let the depth buffer reject the hidden areas of the clay backing.
  // Props go first, then the stones, then the small gaps between them.
- const bed=box(square,0xda9c7a,0,-.038,-.76,11.75,.039,29.86);
+ const bed=box(square,0xc58c77,0,-.038,-.76,11.75,.039,29.86);
  bed.castShadow=false;bed.renderOrder=790;
  let z=-15.79;
  for(let row=0;z<14;row++){

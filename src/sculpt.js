@@ -85,13 +85,14 @@ export function pressBlock(w,h,d,r,hand=0,compact=false){
 
 // A closed, slightly off-centre section spun on the potter's wheel.
 // Rings run from the base up the outside and back down inside the lip.
-export function thrown(profile,sides=18,seed=0){
- const p=[],index=[];
+export function thrown(profile,sides=18,seed=0,rim=0){
+ const p=[],index=[],top=Math.max(...profile.map(row=>row[1]));
  for(let j=0;j<profile.length;j++){
   const [r,h]=profile[j];
   for(let i=0;i<sides;i++){
    const a=TAU*i/sides;
-   const radius=r*(1+.019*cos(3*a+seed)+.012*sin(a*6+3*h)+.016*cos(7*h+2*a));
+   const pinch=rim*Math.cos(4*a+.84)*Math.max(0,1-6*Math.abs(h/top-.918));
+   const radius=r*(1+.019*cos(3*a+seed)+.012*sin(a*6+3*h)+.016*cos(7*h+2*a)+pinch);
    p.push(radius*sin(a)+.009*h,h+r*(.018*cos(a*3+.6*h)+.014*sin(5*a+seed)),radius*cos(a));
    const u=j*sides+i,t=j*sides+(i+1)%sides;
    if(j)index.push(u-sides,t-sides,t,t,u,u-sides)
@@ -100,10 +101,10 @@ export function thrown(profile,sides=18,seed=0){
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(index);g.computeVertexNormals();
  const widest=Math.max(...profile.map(row=>row[0]));
- const top=Math.max(...profile.map(row=>row[1]));
  return imprint(g,i=>{
   const j=Math.floor(i/sides),[r,y]=profile[j];
   const lip=r>widest*.91&&y>top*.67,inner=j>profile.length-3;
-  return [lip?.78:.17,inner?.86:lip?.03:Math.max(.08,.74-y*1.61)]
+  const groove=rim&&j>1&&j<profile.length-1?Math.max(0,.5*(profile[j-1][0]+profile[j+1][0])-r)*17:0;
+  return [lip?.78:.17,inner?.86:lip?.03:Math.max(.08,.74-y*1.61)+groove]
  })
 }

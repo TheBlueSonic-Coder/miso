@@ -35,7 +35,7 @@ function flap(side){
  return imprint(g,(i,x,y,z)=>[.39+.51*Math.abs(y*4),.98*Math.max(0,-y*6+.11)])
 }
 export function delivery(g,p){
- const a=group(g,p.x,0,p.z,.087,'wood'),card=0xda8a4d;
+ const a=group(g,p.x,0,p.z,.087,'prop'),card=0xda8a4d;
  // Keep the original solid and floor for jumping, hiding and leaving.
  wall(p.x,p.z,2.24,2.16,1.02,0,'carton');
  blockShade(a,0,0,2.24,2.16);

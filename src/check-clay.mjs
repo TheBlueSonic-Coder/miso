@@ -122,12 +122,29 @@ export function checkClay(game){
  for(const [name,recipe] of Object.entries(recipes)){
   assert.equal(recipe.length,4);assert.ok(recipe.every(x=>Number.isFinite(x)&&x>0));
   const s=shader(name);
-  assert.deepEqual(s.uniforms.clayRecipe.value.toArray(),recipe);
+  const packed=s.uniforms.clayRecipe.value.toArray();
+  assert.deepEqual(packed,game.packedRecipes[name]);
+  assert.deepEqual(packed.slice(0,3),recipe.slice(0,3));
+  assert.ok(Math.abs(packed[3]%2-recipe[3])<1e-6);
+  assert.ok(Math.floor(packed[3]/2)<s.uniforms.pressMap.value.image.depth);
   assert.equal(s.uniforms.claySettings,props.uniforms.claySettings);
   assert.equal(s.uniforms.pressMap.value,props.uniforms.pressMap.value)
  }
  assert.ok(recipes.coat[1]<recipes.prop[1]&&recipes.petal[3]>recipes.plaster[3]);
- const grain=props.uniforms.pressMap.value.image.data;
+ const {data:grain,width,height,depth}=props.uniforms.pressMap.value.image;
+ assert.equal(depth,5);
+ const stride=width*height*4;
+ assert.equal(grain.length,depth*stride);
+ assert.deepEqual(grain.subarray(0,stride),game.surface.image.data);
+ const seen=new Set();
+ for(const name of ['prop','coat','paving','wood','plaster']){
+  const layer=Math.floor(game.packedRecipes[name][3]/2);
+  assert.ok(!seen.has(layer)&&layer>=0&&layer<depth);
+  seen.add(layer);
+  const pixels=grain.subarray(layer*stride,(layer+1)*stride);
+  assert.ok(pixels.some(v=>v<55)&&pixels.some(v=>v>190));
+  if(layer)assert.notDeepEqual(pixels,game.surface.image.data)
+ }
  for(let channel=0;channel<4;channel++){
   const tones=new Set();
   for(let i=channel;i<grain.length;i+=4)tones.add(grain[i]);
