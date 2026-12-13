@@ -4,7 +4,7 @@ import {overheadGroup,finishAs} from './engine.js';
 import {slab,bloom,leaf,flowerpot} from './mould.js';
 import {canopy,coffeeBoard,tile,plasterWall,casement} from './set-pieces.js';
 import {cord,thrown} from './sculpt.js';
-import {panes,lantern,halo} from './summer.js';
+import {panes,lantern,amberGlass,halo} from './summer.js';
 const milk=0xfff1cd,white=0xfff9df,blue=0x1d71a1,turq=0x159a9b,navy=0x254968,red=0xe94d43,coral=0xf57a51,wood=0x9e5932,bark=0x74503c,stone=0xeac393;
 const leaves=[0x578439,0x829b37,0x4d7e35,0x3b6b3d,0x9aad39];
 const pink=[0xec255d,0xff447a,0xce1b57,0xff6588,0xc60f4c];
@@ -259,19 +259,22 @@ export function flags(x,z,x2,z2,y,drop,n){
  }
 }
 export function lamp(x,z){
- const p=group(town,x,0,z,0,'prop'),dark=0x343349;
+ const p=group(town,x,0,z,0,'prop'),dark=0x393343;
  wall(x,z,.426,.426,3.57);shade(p,0,0,1.21);
  const stand=geo('lamp-post',()=>thrown([[0,.005],[.207,.015],[.24,.041],[.241,.122],[.192,.153],[.177,.462],[.19,.551],[.163,.598],[.109,.628],[.109,.72],[.087,.821],[.084,1.38],[.092,1.96],[.082,2.64],[.134,2.684],[.108,2.739],[.176,2.836],[.303,2.979],[.28,3.02]],14));
  mesh(p,stand,dark,0,0,0);
- halo(x,3.246,z,3.23,6.78);
- cyl(p,lantern,0,3.257,0,.353,.251,.568,6);
+ ring(p,dark,0,2.844,0,.18,.037,12);
+ halo(x,3.256,z,3.33,6.72);
+ const shadeFrame=group(p,0,0,0);
+ shadeFrame.scale.set(1.079,1,1.079);
+ cyl(shadeFrame,amberGlass,0,3.257,0,.353,.251,.568,6).castShadow=false;
  for(let j=0;j<6;j++){
   const a=j*TAU/6;
-  line(p,dark,[sin(a)*.261,2.986,cos(a)*.261],[sin(a)*.374,3.562,cos(a)*.374],.036,.046)
+  line(shadeFrame,dark,[sin(a)*.261,2.986,cos(a)*.261],[sin(a)*.374,3.562,cos(a)*.374],.031,.038)
  }
- for(const [y,r] of [[2.986,.261],[3.526,.378]])ring(p,dark,0,y,0,r,.055,6);
+ for(const [y,r] of [[2.986,.261],[3.526,.378]])ring(shadeFrame,dark,0,y,0,r,.062,6);
  const shadeTop=geo('lamp-cap',()=>thrown([[0,3.493],[.354,3.492],[.439,3.51],[.46,3.565],[.38,3.603],[.147,3.801],[.083,3.822]],12));
- mesh(p,shadeTop,dark,0,0,0);orb(p,dark,0,3.865,0,.113,.129,.117);
+ mesh(shadeFrame,shadeTop,dark,0,0,0);orb(p,dark,0,3.865,0,.113,.129,.117);
  ring(p,0x97562c,0,2.664,0,.123,.025,14)
 }
 export function bench(x,z,ry=0){

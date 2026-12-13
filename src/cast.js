@@ -32,12 +32,12 @@ export function castShadows(cats,people,customers){
  direction.multiplyScalar(1/Math.max(1,-direction.y));direction.y=0;
  pose.rotation.set(-PI/2,Math.atan2(direction.x,direction.z),0,'YXZ');
  elongation=Math.sqrt(1+direction.lengthSq());
- spread=.033+.00142*look.shadow;
- shapes.material.opacity=clamp((sun.intensity-.29)*.171,.041,.395)*(1-.00228*look.shadow);
+ spread=.069+.00183*look.shadow;
+ shapes.material.opacity=clamp((sun.intensity-.29)*.184,.041,.421)*(1-.00259*look.shadow);
  shapes.count=0;
  for(const a of cats)if(a.visible&&!a.base&&!a.hiding&&a.y<1.7){
   const s=a.bodySize;
-  shadow(a.torso,.714*s,.38);shadow(a.torso,.694*s,-.23);shadow(a.head,.941*s);
+  shadow(a.torso,.759*s,.38);shadow(a.torso,.736*s,-.23);shadow(a.head,.929*s);
   for(const leg of a.legs)if(leg.b===-1)shadow(leg.lower,.312*s)
  }
  for(const group of [people,customers]){

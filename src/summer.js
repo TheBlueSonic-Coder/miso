@@ -53,14 +53,14 @@ const skySource=header+`
    vec2 uv=vec2(p.x-.507*p.z,h+.149*p.z);
    vec4 clay=texture2D(palm,uv*vec2(2.115,3.445))-.5;
    vec4 drag=texture2D(palm,uv*vec2(1.633,3.691)+clay.bb*.052)-.5;
-   float horizon=h+.042*drag.b+.023*clay.b+.014*sin(9.*p.x+5.*p.z);
-   vec3 rose=mix(vec3(1.,.723,.337),vec3(.928,.375,.497),smoothstep(.015,.258,horizon));
-   rose=mix(rose,vec3(.479,.352,.681),smoothstep(.211,.488,horizon));
+   float horizon=h+.062*drag.b+.033*clay.b+.021*sin(9.*p.x+5.*p.z);
+   vec3 rose=mix(vec3(1.,.717,.276),vec3(.939,.36,.447),smoothstep(.016,.217,horizon));
+   rose=mix(rose,vec3(.437,.306,.648),smoothstep(.167,.416,horizon));
    col=mix(col,rose,uGold*.934);
-   col+=vec3(.22,.173,.048)*uGold*exp(-4.*d);
+   col+=vec3(.222,.186,.054)*uGold*exp(-4.4*d);
    float fleck=hash(floor(uv*vec2(1500.,1600.)))-.5;
    float thumb=dot(clay.rg,vec2(-.055,.092))+dot(drag.rg,vec2(.037,.068));
-   col+=(thumb*pressure*.318+.112*clay.b+.097*drag.b+.018*fleck)*(.4+.6*max(uGold,uDay));
+   col+=(thumb*pressure*.397+.136*clay.b+.122*drag.b+.018*fleck)*(.4+.6*max(uGold,uDay));
    col+=vec3(1.,.87,.52)*exp(-12.*d)*.34;
    col=mix(col,vec3(1.,1.,.834),1.-smoothstep(.064,.066,d));
    if(uNight>.001){
@@ -134,14 +134,31 @@ export function makeSky(){
  scene.add(sky,water)
 }
 const material=color=>new T.MeshLambertMaterial({color,emissive:0x010101});
-export const panes=[material(0x588697),material(0x588697),material(0x487e89)],lantern=material(0xffeab2),beacon=material(0xffdf9a);
+export const panes=[material(0x588697),material(0x588697),material(0x487e89)],lantern=material(0xffdda1),beacon=material(0xffdf9a);
+// Six panes on one small strip. Pigment builds up in the corners of
+// the glass. Keep the same scratches as the rest of the miniature.
+const glassMap=painted(384,(g,w,h)=>{
+ const data=g.createImageData(w,h),field=surface.image.data;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const u=(x%64)/32-1,v=(y+.5)*2/h-1;
+  const pixel=(y*w+x)*4,k=(y*surface.image.width+x)*4;
+  const wax=(field[k]+field[k+1]-255)/255;
+  const amber=clamp(1.02-.72*u*u-.79*v*v+.12*wax,0,1);
+  data.data[pixel]=229+26*amber;
+  data.data[pixel+1]=94+136*amber;
+  data.data[pixel+2]=21+79*amber*amber;
+  data.data[pixel+3]=255
+ }
+ g.putImageData(data,0,0)
+},96);
+export const amberGlass=new T.MeshLambertMaterial({map:glassMap,emissiveMap:glassMap,emissive:0x331c0a});
 const haze=painted(128,(g,n)=>{
  const r=g.createRadialGradient(64,64,0,64,64,64);
  for(const [at,a] of [[0,1],[.24,.63],[.66,.178],[1,0]])r.addColorStop(at,'rgba(255,219,136,'+a+')');
  g.fillStyle=r;g.fillRect(0,0,n,n)
 });
-const shine=new T.MeshBasicMaterial({map:haze,color:0xffbd6b,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
-const pool=new T.MeshBasicMaterial({map:haze,color:0xffb75e,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+const shine=new T.MeshBasicMaterial({map:haze,color:0xff9c43,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+const pool=new T.MeshBasicMaterial({map:haze,color:0xff9944,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
 const glows=group(scene),bulbs=[],pools=[];
 let gleam;
 const transform=new T.Matrix4();
@@ -186,11 +203,11 @@ export function evening(){
  stringLights(-4.9,-9.8,7.24,-10.9,4.77,15);
  stringLights(-30.8,3.18,-17.5,3.27,4.25,16);
  for(let [x,z,y,strength] of [[3.96,3.14,2.3,7.66],[-4.19,5.68,2.74,6.83],[3.29,-2.24,2.93,6.87]]){
-  const l=new T.PointLight(0xffab52,.01,7.2,1.58);l.position.set(x,y,z);scene.add(l);lights.push({l,strength})
+  const l=new T.PointLight(0xffa141,.01,6.57,1.64);l.position.set(x,y,z);scene.add(l);lights.push({l,strength})
  }
 }
-const color=n=>new T.Color(n),peach=color('#ffcb9f'),periwinkle=color('#b0cbff');
-const palette=[['#c5e5fb','#ffbea6','#414375'],['#fff7ff','#ffbacc','#9db6ff'],['#ffd1ad','#ff996f','#9a77a0'],['#ffebc9','#ffb857','#c3d5ff']].map(p=>p.map(color));
+const color=n=>new T.Color(n),peach=color('#ffb270'),periwinkle=color('#b0cbff');
+const palette=[['#c5e5fb','#ffb18c','#414375'],['#fff7ff','#ffc192','#9db6ff'],['#ffd1ad','#f0905e','#9a77a0'],['#ffebc9','#ffb857','#c3d5ff']].map(p=>p.map(color));
 // The light skims across the square as the sun approaches the harbour.
 // Bound the shadow length for the playable streets and ease into moonlight.
 // Use a fixed time within each half-hour, including after a clock skip.
@@ -212,11 +229,11 @@ export function updateSky(h,t){
  uni.uWarm.value=look.warm/100;uni.pressure.value=look.depth/100;
  temperature(hemisphere.color,.85);temperature(hemisphere.groundColor,.67);
  temperature(sun.color);temperature(scene.fog.color,.49);
- hemisphere.intensity=lerp(.956,1.398,day)+warm*.237;
+ hemisphere.intensity=lerp(.956,1.383,day)+warm*.168;
  fill.position.set(-.813,.532,.94);
- fill.color.setHex(0xfff1df).lerp(peach,warm*.587).lerp(periwinkle,night*.478);
+ fill.color.setHex(0xfff1df).lerp(peach,warm*.646).lerp(periwinkle,night*.478);
  temperature(fill.color,.59);
- fill.intensity=(.97*day+1.197*warm+.828*night)*(.66+.34*brightness);
+ fill.intensity=(1.003*day+1.414*warm+.828*night)*(.66+.34*brightness);
  sun.intensity=(lerp(.925,2.419,day)+warm*.835)*brightness;
  sun.shadow.intensity=1.-look.shadow*.00155;
  // Refresh the complete town shadow map only on appreciable changes of light.
@@ -230,8 +247,9 @@ export function updateSky(h,t){
  panes[1].emissive.setHex(0xffc65e).multiplyScalar(night*.65);
  panes[2].emissive.setHex(0xff993c).multiplyScalar(night*1.02);
  const lamps=Math.min(1,night+.61*warm);
- lantern.emissive.setHex(0xffad27).multiplyScalar(lamps*1.02);
+ lantern.emissive.setHex(0xffa41e).multiplyScalar(lamps*.843);
+ amberGlass.emissive.setHex(0xffe8b4).multiplyScalar(lamps*1.104);
  beacon.emissive.setHex(0xffe894).multiplyScalar(night*(.78+.67*Math.pow(.5+.5*sin(1.4*t),12)));
- shine.opacity=lamps*.314;pool.opacity=lamps*.438;glows.visible=lamps>.008;
+ shine.opacity=lamps*.297;pool.opacity=lamps*.404;glows.visible=lamps>.008;
  for(const {l,strength} of lights)l.intensity=lamps*strength*(.704+.262*night)
 }

@@ -28,16 +28,16 @@ const fragmentShader=`
   // and depth come from the current frame, so the HUD is never softened.
   float farSide=clamp(1.-depthOfField.z/(-pos.z),0.,1.);
   if(farSide>.031 && depthOfField.x>0.){
-   vec3 sum=col*1.875;
-   float weight=1.875;
+   vec3 sum=col*1.641;
+   float weight=1.641;
    vec2 aperture=vec2(.965926,.258819);
-   for(int j=0;j<6;j++){
+   for(int j=0;j<4;j++){
     vec2 uv=tex+aperture*depthOfField.xy*farSide;
     float z=-pointAt(uv).z;
     float w=smoothstep(depthOfField.z,depthOfField.z+.637,z);
     sum+=texture2D(colour,uv).rgb*w;
     weight+=w;
-    aperture=mat2(.5,.8660254,-.8660254,.5)*aperture;
+    aperture=vec2(-aperture.y,aperture.x);
    }
    col=mix(col,sum/weight,smoothstep(.031,.246,farSide));
   }
@@ -49,21 +49,20 @@ const fragmentShader=`
   float confidence=1.-smoothstep(.005,.024,jump);
   float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
   float shade=0.;
-  if(pos.z> -32.&&confidence>.001){
-   float phi=.7*grain;
-   vec2 axis=vec2(cos(phi),sin(phi));
-   for(int i=0;i<10;i++){
-    float u=float(i)*.111111;
-    float radius=(.024+.439*u*u)*(.82+.39*softness);
+  if(pos.z> -26.&&confidence>.001){
+   vec2 axis=normalize(vec2(1.-.29*grain,.761*grain));
+   for(int i=0;i<8;i++){
+    float u=float(i)/7.;
+    float radius=(.028+.468*u*u)*(.83+.39*softness);
     vec2 delta=axis*radius/(-pos.z*span);
     vec3 offset=pointAt(tex+delta)-pos;
     float len=max(.001,length(offset));
     shade+=max(0.,(dot(offset,N)-.0026)/len-.054)*(1.-smoothstep(.06,.71,len));
     axis=mat2(-.73737,.67549,-.67549,-.73737)*axis;
    }
-   shade=min(.601,shade*(.279-.043*softness))*confidence*(1.-smoothstep(16.,32.,-pos.z));
+   shade=min(.561,shade*(.331-.057*softness))*confidence*(1.-smoothstep(13.,26.,-pos.z));
   }
-  col*=1.-shade*vec3(1.013,.981,.864);
+  col*=1.-shade*vec3(.881,.984,1.058);
   col*=1.019-.366*dot(tex-.5,tex-.5);
   // Soft shoulders preserve a little colour around glazed highlights.
   vec3 high=max(col-.61,vec3(0.));
@@ -98,7 +97,7 @@ export function drawClay(renderer,stage,camera,quality,S,dt){
  }
  const {cat,companion,insideCafe,portrait,focusEnabled}=S;
  aperture=focusStrength(aperture,cat,dt,portrait,insideCafe,focusEnabled);
- const radius=aperture*Math.min(3.12,.00288*Math.min(h,w*1.16));
+ const radius=aperture*Math.min(2.65,.00211*Math.min(h,w*1.16));
  depthOfField.set(radius/w,radius/h,focusPlane(camera,cat,companion));
  softness.value=look.shadow/100;
  target.setSize(w,h);

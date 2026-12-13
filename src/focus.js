@@ -18,7 +18,7 @@ export function focusPlane(camera,cat,companion){
  // camera-space depth, not the zoom setting or distance along the ground.
  const eye=eyeDepth(camera,cat.head.getWorldPosition(head));
  const torso=eyeDepth(camera,head.copy(cat.root.position));
- let end=Math.max(eye,torso)+1.78;
+ let end=Math.max(eye,torso)+2.113;
  if(companion?.visible&&companion.root.position.distanceToSquared(cat.root.position)<26){
   end=Math.max(end,eyeDepth(camera,companion.head.getWorldPosition(nearby))+.88)
  }

@@ -187,28 +187,29 @@ const finish=`
  // Reflected terracotta on the underside of pieces, fading out overhead.
  // Directions in the clay shader are in view space, including the normal.
  float down=clamp(-dot(normal,viewMatrix[1].xyz),0.,1.);
- float bounce=down*(1.-smoothstep(.41,2.75,vHeight))*contact;
- outgoingLight*=mix(vec3(.927,.864,.835),vec3(1.),contact);
+ float bounce=down*(1.-smoothstep(.34,3.14,vHeight))*(.16+.84*contact);
+ outgoingLight*=mix(vec3(.96,.896,.842),vec3(1.),contact);
  outgoingLight+=broadLight*(vec3(1.,.74,.48)*(.183*shine+.049*edge)*sheen+
-                   vec3(1.,.38,.175)*transmit*.433*claySettings.z+
-                   vec3(1.,.619,.328)*(.176*rim+.151*bounce));
+                   vec3(1.,.364,.128)*transmit*.513*claySettings.z+
+                   vec3(1.,.557,.234)*(.157*rim+.246*bounce));
  // Give unlit recesses a hint of the cooler sky colour.
- outgoingLight+=vec3(.0015,.002,.0045)*(1.-smoothstep(.0,.36,broadLight.g));
+ outgoingLight+=vec3(.0029,.0019,.0031)*(1.-smoothstep(.0,.36,broadLight.g));
 `;
 
 // Three r180's PCFSoft branch has a fixed footprint. Use a small symmetric
 // kernel for the sun and let the workshop vary its spread without a recompile.
 const filter=`
  #elif defined( SHADOWMAP_TYPE_PCF_SOFT )
-  vec2 stepUV=(.492+3.13*claySettings.w)/shadowMapSize;
+  vec2 stepUV=(.555+3.44*claySettings.w)/shadowMapSize;
   vec3 coord=shadowCoord.xyz;
   coord.z-=.000162*claySettings.w;
   vec2 a=stepUV*vec2(.47,.11),b=stepUV*vec2(-.11,.47);
   vec2 c=stepUV*vec2(.55,.78),d=stepUV*vec2(-.78,.55);
-  shadow=(2.*texture2DCompare(shadowMap,coord.xy,coord.z)
+  float mid=2.*texture2DCompare(shadowMap,coord.xy,coord.z)
    +texture2DCompare(shadowMap,coord.xy+a,coord.z)+texture2DCompare(shadowMap,coord.xy-a,coord.z)
-   +texture2DCompare(shadowMap,coord.xy+b,coord.z)+texture2DCompare(shadowMap,coord.xy-b,coord.z)
-   +texture2DCompare(shadowMap,coord.xy+c,coord.z)+texture2DCompare(shadowMap,coord.xy-c,coord.z)
+   +texture2DCompare(shadowMap,coord.xy+b,coord.z)+texture2DCompare(shadowMap,coord.xy-b,coord.z);
+  if(pressLevel<.5)shadow=mid*(1./6.);
+  else shadow=(mid+texture2DCompare(shadowMap,coord.xy+c,coord.z)+texture2DCompare(shadowMap,coord.xy-c,coord.z)
    +texture2DCompare(shadowMap,coord.xy+d,coord.z)+texture2DCompare(shadowMap,coord.xy-d,coord.z))*.1;
 `;
 const shadows=T.ShaderChunk.shadowmap_pars_fragment.replace(/#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)[\s\S]*?(?=#elif defined\( SHADOWMAP_TYPE_VSM \))/,filter);
