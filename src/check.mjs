@@ -75,6 +75,13 @@ for(let t of trellises){
  assert.ok(reach(t.bottom.x,t.bottom.z,1.45,0),'trellis '+t.id);
  traverse(t.bottom,'up');traverse(t.top,'down')
 }
+// A straight walk from the square must still pass between the box and
+// the yarn basket. A friend needs room to settle after climbing back down.
+{
+ const p={x:0,y:0,z:9,id:0,vy:0};
+ for(let i=0;i<64;i++)move(p,-.062,0,.324,1.16);
+ assert.ok(p.x< -3.91&&p.y===0&&roofChoices(p)?.kind==='up','Trellis approach blocked');
+}
 for(let j of jumps){traverse(j.a,'leap');traverse(j.b,'leap')}
 function stride(start,axis,delta){
  const cat={...start,id:0,vy:0};let n=Math.ceil(Math.abs(delta)/.035),step=delta/n;

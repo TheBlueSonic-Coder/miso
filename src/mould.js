@@ -51,7 +51,7 @@ function petals(simple=false){
 }
 export function bloom(p,c,x,y,z,r,twist=0){
  const a=group(p,x,y,z,0,'petal');
- mesh(a,geo('pressedPetals',()=>atDistance(petals(),petals(true),.026,.035)),c,0,0,0,r,r,r).rotation.z=twist;
+ mesh(a,geo('pressedPetals',()=>atDistance(petals(),petals(true),.033,.057)),c,0,0,0,r,r,r).rotation.z=twist;
  orb(a,0xffb733,.017*r,-.019*r,.243*r,.192*r,.184*r,.167*r,10);
  return a
 }
@@ -88,7 +88,7 @@ export function leaf(p,c,x,y,z,r,a){
    g.computeVertexNormals();
    return imprint(g,(i,x,y,z)=>[.55*Math.abs(y),.681*Math.exp(-102*x*x)+.577*Math.max(0,-y)])
   }
-  return atDistance(mould(new T.SphereGeometry(1,12,6)),mould(new T.SphereGeometry(1,6,3)),.039,.056)
+  return atDistance(mould(new T.SphereGeometry(1,12,6)),mould(new T.SphereGeometry(1,6,3)),.05,.083)
  });
  return finishAs(mesh(p,shape,c,x,y,z,r*.546,r,r*.428),'leaf').rotateZ(a)
 }

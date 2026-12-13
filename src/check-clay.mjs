@@ -280,6 +280,8 @@ export function checkClay(game){
  };
  const full=lightsFrom(target,0,2.6,14);
  assert.ok(full>8);
+ const post=game.archLamp;
+ assert.equal(lightsFrom({x:post.x,y:0,z:post.z-1.89},post.x,2.66,13),full-1,'Lantern glow blocks the cat');
  assert.equal(lightsFrom(game.sill,-.09,2.66,6.59),full-8,'Window lights block the cat');
  assert.equal(lightsFrom(target,0,2.6,14),full,'Lights did not return');
  console.log('Window camera clears the café strand and its eight glows together.');

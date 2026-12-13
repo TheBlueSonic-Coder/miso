@@ -16,11 +16,11 @@ export function portraitFrame(aspect,seated,size=1){
  const tall=aspect<1,scale=Math.min(1.09,Math.max(.88,size));
  const room=tall?Math.min(5.12,Math.max(3.79,.93+1.43/aspect)):3.51;
  return {
-  zoom:scale*(seated?(tall?Math.max(4.17,room):5.24):room),
-  pitch:seated?(tall?.104:.086):tall?.102:.087,
-  turn:seated?(tall?.073:.185):tall?-.127:-.228,
-  offset:seated&&!tall?.037:0,
-  lift:scale*(seated?(tall?1.03:1.254):tall?.857:.852)
+  zoom:scale*(seated?(tall?Math.max(4.23,room):6.75):room),
+  pitch:seated?(tall?.104:.098):tall?.102:.087,
+  turn:seated?(tall?.073:-.147):tall?-.127:-.228,
+  offset:seated&&!tall?.134*Math.min(1,2*(aspect-1)):0,
+  lift:scale*(seated?(tall?1.03:1.633):tall?.857:.852)
  }
 }
 const head=new Vector3(),nearby=new Vector3();

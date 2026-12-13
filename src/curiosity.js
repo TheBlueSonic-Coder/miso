@@ -3,7 +3,7 @@ import {slab,leaf} from './mould.js';
 import {lettering} from './lettering.js';
 import {pressBlock} from './sculpt.js';
 import {imprint} from './imprint.js';
-export const piazzaBox=carton(-2.10,7.45);
+export const piazzaBox=carton(-2.337,7.48);
 export function carton(x,z){
  return {x,y:.061,z,r:2.35,action:'hide',label:'Hide in the box'}
 }

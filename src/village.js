@@ -106,10 +106,14 @@ function vine(parent,x,y,z,w,h,arch){
     m.rotation.y=.53*sin(angle+i)
    }else if(l!==4)bud(buds,c,px+dx,py+dy,d+.151,r*.783,angle);
   }
-  if(i%4===1)for(let j=0;j<6;j++){
-   const c=pick(pink),u=px+R(-.16,.12),v=py-.366-j*.131;
-   if(j%2===0)bloom(buds,c,u,v,z+.563,.231-j*.016,i+j).rotation.y=.52*cos(i);
-   else bud(buds,c,u,v,z+.389,.153-j*.012,i-j)
+  if(i%4===1){
+   // A fine runner holds the hanging buds together when seen side-on.
+   line(g,0x677433,[px,py-.109,z+.27],[px,py-1.04,z+.441],.025);
+   for(let j=0;j<6;j++){
+    const c=pick(pink),u=px+R(-.096,.085),v=py-.366-j*.131;
+    if(j%2===0)bloom(buds,c,u,v,z+.48,.231-j*.016,i+j).rotation.y=.52*cos(i);
+    else bud(buds,c,u,v,z+.398,.153-j*.012,i-j)
+   }
   }
  }
 }
@@ -246,7 +250,7 @@ export function house(x,z,W,D,rot=0,c=pick(paint),sh=pick(shades),store='',heigh
     box(a,navy,.962,1.43,front+.111,2.765,2.43,.217);
     for(let l of [-1,0,1])box(a,panes[2],.962+l*.847,1.51,front+.232,.759,1.929,.044);
     awning(a,.22,front,2*half-.374,store==='Limone'?0xffba27:store==='Caffè Sole'?0xe94838:sh,3.58);
-    sign(a,.42,4.054,front+.164,store,2.81,store==='Caffè Sole'?'#a02e26':'#166979')
+    sign(a,store==='Caffè Sole'?.65:.42,4.054,front+.164,store,2.81,store==='Caffè Sole'?'#a02e26':'#166979')
    }else if(half>3.1)windowAt(a,half*.622,1.96,front,sh,true,false);
    if(flowers)vine(a,-half+.314,3.53,front+.296,half*1.239,3.184,flowers==='arch');
    if(!flowers||half>3)pot(a,store?-half+.333:-1.4,front+.51,R(.81,1.16),true);
@@ -275,13 +279,14 @@ export function flags(x,z,x2,z2,y,drop,n){
   cyl(flag,colors[i%colors.length],0,-.039,0,.056,.056,span*.879,9).rotation.z=PI/2
  }
 }
-export function lamp(x,z){
- const p=group(town,x,0,z,0,'prop'),dark=0x393343;
- wall(x,z,.426,.426,3.57);potShade(p,0,0,.241);
+export function lamp(x,z,height=1){
+ const p=finishAs(overheadGroup(town,.067),'prop'),dark=0x393343;
+ p.position.set(x,0,z);
+ p.scale.y=height;wall(x,z,.426,.426,3.57*height);potShade(p,0,0,.241);
  const stand=geo('lamp-post',()=>thrown([[0,.005],[.207,.015],[.24,.041],[.241,.122],[.192,.153],[.177,.462],[.19,.551],[.163,.598],[.109,.628],[.109,.72],[.087,.821],[.084,1.38],[.092,1.96],[.082,2.64],[.134,2.684],[.108,2.739],[.176,2.836],[.303,2.979],[.28,3.02]],14));
  mesh(p,stand,dark,0,0,0);
  ring(p,dark,0,2.844,0,.18,.037,12);
- halo(x,3.256,z,3.33,6.72);
+ halo(x,3.256*height,z,3.33,6.72,p.userData.sightline);
  const shadeFrame=group(p,0,0,0);
  shadeFrame.scale.set(1.158,1,1.158);
  cyl(shadeFrame,amberGlass,0,3.257,0,.353,.251,.568,6).castShadow=false;

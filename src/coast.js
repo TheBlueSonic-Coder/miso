@@ -41,8 +41,8 @@ export function paving(){
  }
 }
 const boats=[],gulls=[],flashes=[];
-function sailBoat(x,z,scale,angle,color){
- const o=group(moving,x,-.8,z,angle);o.scale.setScalar(scale);
+function sailBoat(x,z,scale,angle,color,length=scale){
+ const o=group(moving,x,-.8,z,angle);o.scale.set(length,scale,scale);
  boats.push({o,angle,phase:rng()*8});
  boatModel(o,color)
 }
@@ -95,7 +95,7 @@ export function scenery(){
    mass+=R(.2,3)+R(3,6.2);squash+=R(1.2,4)
   }
   const hero=i===12,r=hero?15.04:mass*.182;
-  const m=cloud(clouds,dx+(hero?9.21:0),hero?21.98:y+1.73,dz,a,r,i%3);
+  const m=cloud(clouds,dx+(hero?3.17:i===11?6.05:0),hero?24.945:y+1.73,dz,a,r,i%3);
   if(!hero)m.scale.y*=squash/24;
   if(i%4===1)cloud(clouds,dx+10.5*cos(a),y-.28,dz-10.5*sin(a),a,4.017,2)
  }
@@ -111,7 +111,7 @@ export function scenery(){
  }
  makeIsland(-47,-77,28,17,19);makeIsland(33,-75,19,11,16,true);makeIsland(88,-37,32,16,27);makeIsland(-80,23,23,14,13);makeIsland(-46,84,32,21,22);
  makeIsland(34,96,28,12,17);makeIsland(95,48,33,17,19);
- for(let [x,z,s,a,c] of [[2.99,-31,1.48,-.41,0xba4436],[-11,-43,1.19,.59,0x19899e],[18,-51,1.3,.6,0xea9747],[-25,-22,.84,1.57,0xef5738],[15.8,-20,.89,1.56,0x116aa1],[45,8,1.4,1.02,0xed5947],[-46,25,1.14,.12,0x2386c1],[6,49,1.3,.28,0xee8651]])sailBoat(x,z,s,a,c);
+ for(let [x,z,s,a,c,length] of [[1.319,-43.56,1.332,-.17,0xba4436,1.858],[-11,-43,1.19,.59,0x19899e],[18,-51,1.3,.6,0xea9747],[-25,-22,.84,1.57,0xef5738],[15.8,-20,.89,1.56,0x116aa1],[45,8,1.4,1.02,0xed5947],[-46,25,1.14,.12,0x2386c1],[6,49,1.3,.28,0xee8651]])sailBoat(x,z,s,a,c,length);
  for(let j=0;j<11;j++){
   const g=group(moving),wings=[];
   for(let k of [-1,1]){
@@ -122,7 +122,7 @@ export function scenery(){
   orb(g,0xe99043,0,.011,-.167,.052,.037,.071,6);
   const b={g,wings,h:R(5,13),x:R(-27,25),z:j<6?-27:R(5,42),f:R(0,7)};
   if(j<3){
-   b.x=-2+j*4.28;b.z=-37-j*2.87;b.h=7.95+j*1.49;
+   b.x=-.235+j*2.51;b.z=-37-j*2.87;b.h=5.948+j*1.26;
    g.scale.setScalar(1.08+.12*j)
   }
   gulls.push(b);

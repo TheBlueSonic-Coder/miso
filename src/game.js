@@ -941,6 +941,8 @@ function resize(){
  if(S.portrait){
   const f=portraitFrame(camera.aspect,S.portraitSeat,cat.bodySize);
   S.zoom=clamp(S.zoom+f.zoom-S.framing.zoom,3.17,8.75);
+  S.pitch=clamp(S.pitch+f.pitch-S.framing.pitch,.021,1.07);
+  S.yaw+=f.turn-S.framing.turn;
   S.framing=f
  }
  const budget=S.quality==='Auto'?autoPixels:S.quality==='High'?3800000:601000;

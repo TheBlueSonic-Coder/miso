@@ -203,12 +203,14 @@ export function stringLights(x,z,xx,zz,y,n=9,sag=3.147){
 }
 const lights=[];
 const fill=new T.DirectionalLight(0xffe2d6,0);scene.add(fill,fill.target);
+// The lamp beside the blue arch and its warm falloff must move together.
+export const archLamp={x:-3.701,z:10.49,height:.885};
 export function evening(){
- stringLights(-5.25,5.94,5.94,5.53,5.249,13,3.914);
+ stringLights(-5.25,5.94,5.94,5.53,5.59,13,4.114);
  stringLights(4.283,6.245,4.269,-.953,2.713,8,.308);
  stringLights(-28.7,-11,-9.65,-10.73,4.678,15);
  stringLights(-30.8,3.18,-17.5,3.27,4.25,16);
- for(let [x,z,y,strength] of [[4.56,3.375,2.587,8.94],[-3.86,5.68,3.176,9.13],[3.57,-2.24,2.71,7.65]]){
+ for(let [x,z,y,strength] of [[4.56,3.375,2.587,8.94],[archLamp.x,archLamp.z,3.256*archLamp.height,6.425],[3.57,-2.24,2.71,7.65]]){
   const l=new T.PointLight(0xffa750,.01,5.58,1.72);l.position.set(x,y,z);scene.add(l);lights.push({l,strength})
  }
 }
