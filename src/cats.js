@@ -1,4 +1,4 @@
-import {T,scene,camera,group,orb,cyl,mesh,ring,shade,soft,inside,geo,PI,TAU,cos,sin,v,clamp,lerp,floorAt,support} from './engine.js';
+import {T,scene,camera,group,orb,cyl,mesh,ring,shade,soft,inside,geo,PI,TAU,cos,sin,v,clamp,lerp,heightAt,support} from './engine.js';
 import {clayMat} from './clay.js';
 import {poseTime,blinkPose,listenPose} from './animation.js';
 import {castShadows} from './cast.js';
@@ -96,8 +96,16 @@ function paint(g,head,a){
   normals.setXYZ(i,0,1,0);normals.setXYZ(p.count-i-1,0,-1,0)
  }
 }
+const screenPoint=v();
+function inShot(cat){
+ if(!cat.id)return true;
+ const pos=screenPoint.copy(cat.root.position).project(camera);
+ return pos.z>0&&pos.z<1&&Math.abs(pos.x)<1.6&&Math.abs(pos.y)<1.6&&cat.root.position.distanceToSquared(camera.position)<1050
+}
+const ringSteps=14;
+const tailRing=Array.from({length:ringSteps},(_,i)=>[cos(TAU*i/ringSteps),sin(TAU*i/ringSteps)]);
 function tailMesh(p){
- const n=36,m=14,g=new T.BufferGeometry(),idx=[];
+ const n=36,m=ringSteps,g=new T.BufferGeometry(),idx=[];
  for(let i=0;i<n;i++)for(let j=0;j<m;j++){
   const a=i*m+j,b=i*m+(j+1)%m;
   idx.push(a,b,a+m,b,b+m,a+m)
@@ -107,6 +115,7 @@ function tailMesh(p){
   const a=new T.BufferAttribute(new Float32Array(count*3),3);g.setAttribute(name,a);return a
  });
  const [pos,nor,col]=attrs;
+ pos.setUsage(T.DynamicDrawUsage);nor.setUsage(T.DynamicDrawUsage);
  g.setIndex(idx);
  const tail=mesh(p,g,clayMat({side:T.DoubleSide,vertexColors:true},'coat'),0,0,0);
  tail.frustumCulled=false;let typ=0;
@@ -131,9 +140,10 @@ function tailMesh(p){
    tangent.subVectors(next,center).normalize();
    e2.crossVectors(tangent,e1).normalize();e1.crossVectors(e2,tangent).normalize();
    const r=(typ===1?.146+.066*sin(PI*u): .143-.009*u)*(1+.024*cos(i*PI/2));
+   const ck=cos(k),sk=sin(k);
    for(let j=0;j<m;j++){
-    const a=TAU*j/m;
-    radial.copy(e1).multiplyScalar(cos(a)*cos(k)).addScaledVector(e2,sin(a)*cos(k)).addScaledVector(tangent,sin(k));
+    const cs=tailRing[j];
+    radial.copy(e1).multiplyScalar(cs[0]*ck).addScaledVector(e2,cs[1]*ck).addScaledVector(tangent,sk);
     pos.setXYZ(i*m+j,center.x+r*radial.x,center.y+r*radial.y,center.z+r*radial.z);
     nor.setXYZ(i*m+j,radial.x,radial.y,radial.z)
    }
@@ -179,8 +189,19 @@ export class Cat{
    const lower=orb(p,c.fur,0,0,0,.114,.242,.12);
    const heel=orb(p,c.fur,0,0,0,.123,.135,.124);
    const paw=group(p);
-   orb(paw,c.feet,0,0,-.029,.184,.13,.199,16);
-   orb(paw,c.feet,0,.06,.019,.129,.153,.131);
+   // One heel drawn up into the ankle. Leave the pad and toes free to
+   // compress on landing without a second ball showing over the foot.
+   const sock=geo('pressed-paw',()=>{
+    const g=new T.SphereGeometry(1,16,12),pos=g.attributes.position;
+    for(let j=0;j<pos.count;j++){
+     const x=pos.getX(j),y=pos.getY(j),z=pos.getZ(j);
+     const lift=Math.max(0,y);
+     pos.setXYZ(j,.184*x*(1-.084*lift),.13*y+.077*lift*lift,
+      -.029+.199*z*(1-.162*lift)+.047*lift*lift)
+    }
+    g.computeVertexNormals();return g
+   });
+   mesh(paw,sock,c.feet,0,0,0);
    orb(paw,0xda8389,0,-.117,-.019,.076,.016,.066,10);
    for(let i=-1;i<=1;i++){
     const toe=orb(paw,c.feet,i*.103,-.018,-.138+.018*Math.abs(i),.087,.105,.107-i*a*.004,12);
@@ -212,9 +233,9 @@ export class Cat{
    this.eyes.push({eye,pupil,lid});
    orb(eye,ink,0,0,0,.121,.142,.052,18);
    iris(eye,s===1?c.eye:c.other);
-   orb(pupil,0x231924,0,.016,-.046,.078,.096,.031,18);
-   orb(pupil,0xffe1a8,.024,.059,-.073,.027,.031,.012,10);
-   orb(pupil,0xffedcb,-.014,-.027,-.076,.01,.013,.009,8);
+   orb(pupil,0x231924,0,.008,-.048,.082,.098,.031,18);
+   orb(pupil,0xffe1a8,.022,.051,-.075,.026,.031,.012,10);
+   orb(pupil,0xffedcb,-.015,-.035,-.078,.01,.013,.009,8);
    eye.traverse(part=>{
     if(!part.isMesh)return;
     const tint=part.material.color;
@@ -240,12 +261,23 @@ export class Cat{
   const neck=group(p,0,.209,-.338);this.neck=neck;
   this.collar=ring(neck,c.trim,0,0,0,.423,.078,38);
   this.collar.rotation.x=PI/2-.36;
-  const knot=group(neck,.301,.021,.298,-.55);
+  const knot=group(neck,.386,.066,.196);
   this.knot=knot;
-  orb(knot,c.trim,0,0,0,.119,.098,.101);
+  orb(knot,c.trim,0,0,0,.108,.098,.109);
+  // Both ribbons start inside the knot. Bow their centres out over the
+  // round shoulder so the tips stay connected when the torso squashes.
+  const fold=geo('kerchief',()=>{
+   const g=new T.SphereGeometry(1,10,10),pos=g.attributes.position;
+   for(let j=0;j<pos.count;j++){
+    const x=pos.getX(j),z=pos.getZ(j),u=(pos.getY(j)+1)*.5;
+    pos.setXYZ(j,.101*sin(u*2.38)+.047*x+.017*z*z,
+     -.083*z*(1+.21*u)-.054*sin(u*PI),.447*u)
+   }
+   g.computeVertexNormals();return g
+  });
   for(let i of [0,1]){
-   const ribbon=orb(knot,c.trim,.099+i*.052,-.086-i*.067,.142,.089,.054,.195);
-   ribbon.rotation.x=.35+i*.414;ribbon.rotation.y=.34+i*.56
+   const ribbon=mesh(knot,fold,c.trim,0,0,0,1-i*.115,1,1-i*.09);
+   ribbon.rotation.x=.071+i*.687
   }
   this.bow=group(neck,0,-.191,-.438);
   for(const s of [-1,1])orb(this.bow,c.trim,s*.109,0,0,.133,.107,.074,16).rotation.z=s*.282;
@@ -256,9 +288,9 @@ export class Cat{
   this.flower=group(h,.39,.305,-.253,-.33);
   for(let j=0;j<7;j++){const a=j*TAU/7;orb(this.flower,vanilla,.104*cos(a),.104*sin(a),0,.089,.062,.044).rotation.z=a}
   orb(this.flower,0xffae28,0,0,-.035,.082,.082,.057);
-  const charm=this.charm=group(p,.378,.198,.083);
+  const charm=this.charm=group(p);
   for(const s of [-1,1])orb(charm,0xffca38,s*.038,0,0,.072,.11,.052).rotation.z=-s*.55;
-  charm.rotation.y=.765;charm.scale.setScalar(0);
+  charm.scale.setScalar(0);
   this.style(look||{...defaults,...others[id]});
   if(id)this.setScarf(coats[id][4]);
   this.animate(0,0)
@@ -285,9 +317,16 @@ export class Cat{
   this.fuzz.visible=this.cheeks.visible=!!a.fluff;
   this.bell.visible=a.wear===2||a.wear===0;
   this.knot.visible=a.wear===0;this.bow.visible=a.wear===1;
-  this.collar.visible=a.wear!==4;this.flower.visible=a.wear===3
+  this.collar.visible=a.wear!==4;this.flower.visible=a.wear===3;
+  // The adoption heart pins to the scarf or directly to the coat.
+  const pin=this.charm;
+  if(this.knot.visible){
+   this.neck.add(pin);pin.position.set(.498,.068,.19);pin.rotation.y=1.33
+  }else{
+   this.torso.add(pin);pin.position.set(.378,.198,.083);pin.rotation.y=.765
+  }
  }
- animate(dt,clock,stepped=false){
+ animate(dt,clock,stepped=false,cull=false){
   const t=poseTime(clock,stepped,this.id);
   const hold=stepped&&this.poseStamp===t;
   this.poseStamp=stepped?t:null;
@@ -328,6 +367,12 @@ export class Cat{
   const lift=airborne?0:(.066+.056*fast)*Math.abs(sin(beat))*(1-.79*creep)*pace;
   const y0=.716-.09*sniff-peek*(.166+.126*cos(t*2.7))+lift+.013*sin(3.05*clock+this.id)-squash*.19+climb*.38-nap*.284-.135*stretch-.209*sit-.191*roll+claw*.141-.066*knead;
   this.root.position.set(this.x,this.y+hop,this.z);this.root.rotation.y=this.yaw;
+  // All timers and paths have advanced. No need to solve hidden feet
+  // or bend a hidden tail. Always draw a fresh pose on first return.
+  if(cull&&!inShot(this)){
+   if(this.blob)this.blob.visible=this.contact.visible=false;
+   this.poseStamp=null;return
+  }
   const p=this.torso;
   // Soft tissue settles around planted limbs. Keep the skeleton, camera
   // and collision volume independent of this short change of shape.
@@ -338,7 +383,8 @@ export class Cat{
   p.rotation.y=.041*pace*cos(beat)*(1-fast);
   p.rotation.z=this.bank+.029*pace*sin(beat)+(this.crouch||0)*.065*sin(t*24)+roll*(2.76+.26*sin(phase*6))+.08*knead*sin(t*8);
   invert.copy(p.quaternion).invert();
-  const floor=this.preview?this.y:floorAt(this.x,this.z,this.y),base=this.preview?null:support(this.x,this.z,this.y);
+  const base=this.preview?null:support(this.x,this.z,this.y);
+  const floor=this.preview?this.y:base?heightAt(base,this.x,this.z):0;
   const at=(x,z)=>base?.surface?.(x,z)??floor;
   this.base=base;this.floor=floor;this.pawsDown=!airborne&&climb<.1;
   if(!this.preview)for(const b of [this.blob,this.contact]){
@@ -436,7 +482,8 @@ export class Cat{
    lid.visible=blink>.69;eye.visible=!lid.visible;
    eye.scale.y=1-.927*blink;
    pupil.scale.x=.931+.078*cos(.53*t+this.id)-.156*creep;
-   pupil.position.x=-this.lookYaw*.019;pupil.position.y=this.lookPitch*.037;
+   pupil.position.x=(i?-.013:.013)-this.lookYaw*.016;
+   pupil.position.y=this.lookPitch*.023;
    const ear=this.ears[i];
    ear.rotation.z=(i?-1:1)*(.074+.267*Math.pow(Math.max(0,sin(t*3.41+i*.82+this.id)),24)+.233*fast+.246*nap);
    ear.rotation.x=-.17*sniff-.116*this.tilt+fast*.45+nap*.22-.17*creep;
@@ -455,8 +502,8 @@ export class Cat{
    const curl=sit*(1-cleaning)*(1-peek)*(1-nap)*(1-roll);
    if(curl){
     const q=1-u,b=3*u*q*q,c=3*u*u*q,d=u*u*u;
-    pos.lerp(scratch.set(.904*b+.571*c+(1.058+.083*sway)*d,
-     .019*q*q*q-.193*b+.741*c+(1.276+.051*sway)*d,
+    pos.lerp(scratch.set(.983*b+.623*c+(1.11+.071*sway)*d,
+     .019*q*q*q-.193*b+.803*c+(1.319+.069*sway)*d,
      .557*q*q*q+.826*b+.404*c+.126*d),curl)
    }
   })
@@ -519,8 +566,7 @@ export function drawCats(stage=scene,state){
  pads.count=0;
  for(const a of all){
   if(a.blob.parent!==stage){a.visible=false;continue}
-  const pos=a.root.position.clone().project(camera);
-  a.visible=!a.id||(pos.z>0&&pos.z<1&&Math.abs(pos.x)<1.6&&Math.abs(pos.y)<1.6&&a.root.position.distanceToSquared(camera.position)<1050);
+  a.visible=inShot(a);
   if(a.visible){a.root.updateMatrixWorld();pawShadows(a)}
  }
  if(state&&stage===scene)castShadows(all,state.people,state.customers);
@@ -530,6 +576,7 @@ export function drawCats(stage=scene,state){
   for(const m of arr)if(m.userData.cat.visible&&m.visible&&m.parent.visible&&m.parent.parent?.visible!==false){
    obj.setMatrixAt(n,m.matrixWorld);obj.setColorAt(n++,m.material.color)
   }
-  obj.count=n;obj.visible=n>0;obj.instanceMatrix.needsUpdate=true;obj.instanceColor.needsUpdate=true
+  obj.count=n;obj.visible=n>0;
+  if(n){obj.instanceMatrix.needsUpdate=true;obj.instanceColor.needsUpdate=true}
  }
 }

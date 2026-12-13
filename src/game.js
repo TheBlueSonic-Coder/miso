@@ -1,4 +1,4 @@
-import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clamp,lerp,v,spots,blocks,inside,move,floorAt,spot,painted,visibility,geo,shadowResolution,autoBudget} from './engine.js';
+import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clamp,lerp,v,spots,blocks,inside,move,floorAt,spot,painted,visibility,geo,shadowResolution,autoBudget,canRestore,recoveryFrames} from './engine.js';
 import {moving,prepareMotion,drawMotion} from './motion.js';
 import {drawClay} from './finish.js';
 import {readFocus} from './focus.js';
@@ -886,9 +886,11 @@ function animate(dt,t){
    a.attention=dist(a)<4.8?cat:null
   }
   a.groom=f>0&&f<2.34?sin(f*PI/2.34):0;
-  a.animate(dt,t,S.stopMotion)
+  a.animate(dt,t,S.stopMotion,a!==cat);
+  // The lead cat is first. Use this frame’s camera to cull the others.
+  if(a===cat)view(dt)
  }
- view(dt);animateResidents(S,t,stage);
+ animateResidents(S,t,stage);
  if(S.insideCafe)cafeRoom().update(S.hour,camera,cat);
  else{
   for(let a of fish)if(a.o.visible){
@@ -936,15 +938,24 @@ function frame(now){
  else if(!S.paused){
   // Resizing clears the drawing buffer. Apply the pixel budget before the
   // camera update and draw, including the first frame after rotating a phone.
-  if(++frames>5&&document.visibilityState==='visible'&&delta>1&&delta<4000&&S.quality==='Auto'&&!lightweight){
+  if(++frames>5&&document.visibilityState==='visible'&&delta>1&&delta<4000&&S.quality==='Auto'){
    samples.push(delta);
-   if(samples.length>=16){
+   if(lightweight&&samples.length>=recoveryFrames){
+    if(canRestore(samples)){
+     lightweight=false;frames=0;clayDetail(graphics())
+    }
+    samples=[];
+   }else if(!lightweight&&samples.length>=16){
     samples.sort((a,b)=>a-b);
     const median=(samples[7]+samples[8])*.5;samples=[];
     const {width,height}=renderer.domElement;
     const step=autoBudget(median,width*height);
     // Exclude allocation and the first few frames at a new size.
-    if(step){lightweight=step.eco;autoPixels=step.pixels;frames=0;resize()}
+    if(step){
+     lightweight=step.eco;frames=0;
+     if(step.pixels===autoPixels)clayDetail(graphics());
+     else{autoPixels=step.pixels;resize()}
+    }
    }
   }
   S.time+=dt;animate(dt,S.time);

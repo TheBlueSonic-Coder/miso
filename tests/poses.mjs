@@ -39,7 +39,8 @@ export async function poses({p,tick,shot}){
    await control.tap();await enabled(false);
    assert.ok(await p.locator('#panel').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'Menu overflow');
    const rect=await control.boundingBox();
-   assert.ok(rect.height>=44&&rect.x>=0&&rect.x+rect.width<=width);
+   assert.ok(rect.height>=44&&rect.x>=0&&rect.x+rect.width<=width&&rect.y>=0&&rect.y+rect.height<=height,
+    'Stop motion at '+width+' × '+height+' '+JSON.stringify(rect));
    await control.tap();await enabled(true);await shot('pose-touch-'+width);
    await p.locator('#close').tap();await tick(100);
    await p.locator('#leap').tap();await tick(170);await tick(120)

@@ -31,6 +31,20 @@ export function autoBudget(median,pixels){
  const budget=median>65||pixels<=1080000?800000:pixels<=1550000?1050000:1490000;
  return {pixels:budget,eco:false}
 }
+// One difficult view should not switch the lens off for the whole visit.
+// Require sustained headroom before restoring detail at the same resolution.
+// A longer window and a lower threshold than the step down prevent chatter.
+export const recoveryFrames=96;
+export function canRestore(samples){
+ if(samples.length!==recoveryFrames)return false;
+ let sum=0,slow=0;
+ for(const ms of samples){
+  if(ms>150)return false;
+  if(ms>67)slow++;
+  sum+=ms
+ }
+ return slow<=4&&sum<=recoveryFrames*45
+}
 // Small drawing buffers gain very little from a 4096² sun texture. Resize
 // the cached target with its viewport so the two stay in sync after a switch.
 export function shadowResolution(quality,pixels){

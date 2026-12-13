@@ -79,6 +79,27 @@ try{
  await press('l');assert.equal(await depth(),'85');await press('Escape');
  await p.reload();await shot();await press('l');assert.equal(await depth(),'195');
  assert.deepEqual((await shelf()).slots[1],oldBook.slots[1]);
+ if(lens){
+  // Change just the temporary HTML at the existing URL, exactly as in
+  // the rollback instructions. Keep both slots and the C7 device option.
+  // Page exit saves the current hour. Hold the clock through the normal
+  // control so a changing timestamp cannot mask an actual difference.
+  await press('Escape');await press('t');
+  assert.equal(await p.locator('#hold').innerText(),'Hold clock');
+  await hit('#hold');await press('Escape');
+  const expected=await shelf();
+  assert.ok(expected.slots.every(slot=>!slot||slot.still));
+  copyFileSync(old,file);await p.reload();await shot();
+  assert.equal(await p.title(),previous);
+  assert.equal(await p.locator('#name b').innerText(),'Miso');
+  assert.deepEqual(await shelf(),expected);
+  await press('Escape');assert.equal(await p.locator('#stopMotion').count(),0);
+  copyFileSync(next,file);await p.reload();await shot();
+  assert.deepEqual(await shelf(),expected);
+  await press('Escape');
+  assert.equal(await p.locator('#stopMotion').getAttribute('aria-pressed'),'true');
+  console.log('C7 to C6 rollback and return to C7 preserved both slots and the animation preference.')
+ }
  assert.deepEqual(errors,[]);
  console.log('Same-file upgrade from',previous,'to C7, two slots, '+(workshop?'preserved settings':'malformed settings')+', Eco, shared looks and failed writes passed.')
 }finally{

@@ -87,13 +87,35 @@ export async function checkAuto({p,shot,tick}){
  assert.ok(light>596000&&light<=601000);
  await shot('small-detail');await pause();
  assert.ok(await focus.isEnabled());await pause();
+ // On the N95, compiling all the scene materials a second time caused
+ // a two-second pause. Count program creation in this fixed view only.
+ await p.evaluate(()=>{
+  const gl=document.querySelector('#world').getContext('webgl2');
+  const make=gl.createProgram;window.programs=0;
+  gl.createProgram=function(){window.programs++;return make.call(this)}
+ });
  for(let i=0;i<21;i++)await tick(83);
  assert.equal(await pixels(),light);
+ const count=await p.evaluate(()=>{
+  delete document.querySelector('#world').getContext('webgl2').createProgram;
+  return window.programs
+ });
+ assert.equal(count,0,'Changing the Auto budget compiled new materials');
  await shot('light');await pause();
  assert.equal(await quality.innerText(),'Graphics · Auto');
  assert.ok(await focus.isDisabled());
  assert.match(await p.locator('#lensInfo').innerText(),/Auto is using Eco/);
  await shot('fallback-menu');
+ // A short quiet spell should not flip the finish. A longer one restores
+ // the lens, at the same reduced size and without changing the saved mode.
+ await pause();
+ for(let i=0;i<24;i++)await tick(40);
+ await pause();assert.ok(await focus.isDisabled());await pause();
+ for(let i=0;i<78;i++)await tick(40);
+ await pause();
+ assert.equal(await pixels(),light);
+ assert.ok(await focus.isEnabled());assert.equal(await focus.getAttribute('aria-pressed'),'true');
+ assert.equal(await quality.innerText(),'Graphics · Auto');
  await quality.dispatchEvent('click');
  assert.equal(await quality.innerText(),'Graphics · High');
  assert.ok(await focus.isEnabled());
@@ -101,5 +123,5 @@ export async function checkAuto({p,shot,tick}){
  await pause();await tick(83);
  assert.equal(await pixels(),initial);
  assert.equal(await p.evaluate(()=>document.querySelector('#world').getContext('webgl2').getError()),0);
- console.log('Auto keeps focus through two reductions, falls back under sustained load and restores High.',{initial,reduced,light})
+ console.log('Auto keeps focus through two reductions, falls back without extra shader programs, restores detail on sustained recovery and returns to High.',{initial,reduced,light})
 }

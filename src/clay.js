@@ -87,7 +87,7 @@ export const recipes={
  skin:    [.581,.68,.72,.39],
  ear:     [.64,.64,.61,1],
  fabric:  [.79,.72,.33,.14],
- plaster: [.382,1.07,.21,.09],
+ plaster: [.329,.931,.21,.09],
  roof:    [.57,.99,.41,.13],
  paving:  [.581,.94,.29,.08],
  leaf:    [.61,.88,.75,.72],
@@ -103,7 +103,7 @@ export function tuneClay(){
 }
 tuneClay();
 export function clayDetail(quality){
- detail.value=quality==='Eco'?0:1
+ detail.value=quality==='Eco'?0:quality==='Auto'?.75:1
 }
 const varyings=`
  varying vec3 vPressed,vSide;
@@ -208,10 +208,20 @@ const filter=`
   float mid=2.*texture2DCompare(shadowMap,coord.xy,coord.z)
    +texture2DCompare(shadowMap,coord.xy+a,coord.z)+texture2DCompare(shadowMap,coord.xy-a,coord.z)
    +texture2DCompare(shadowMap,coord.xy+b,coord.z)+texture2DCompare(shadowMap,coord.xy-b,coord.z);
-  if(pressLevel<.5)shadow=mid*(1./6.);
+  if(pressLevel<.9)shadow=mid*(1./6.);
   else shadow=(mid+texture2DCompare(shadowMap,coord.xy+c,coord.z)+texture2DCompare(shadowMap,coord.xy-c,coord.z)
    +texture2DCompare(shadowMap,coord.xy+d,coord.z)+texture2DCompare(shadowMap,coord.xy-d,coord.z))*.1;
 `;
+// A lantern only reaches a few metres. Skip its attenuation and lighting
+// outside that radius, and over the whole scene in full daylight.
+const lights=T.ShaderChunk.lights_fragment_begin.replace(
+ /(pointLight = pointLights\[ i \];)([\s\S]+?RE_Direct\( [^;]+;)/,
+ `$1
+ if(any(greaterThan(pointLight.color,vec3(0.))) &&
+    (pointLight.distance<=0. || distance(pointLight.position,geometryPosition)<pointLight.distance)){
+  $2
+ }`
+);
 const shadows=T.ShaderChunk.shadowmap_pars_fragment.replace(/#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)[\s\S]*?(?=#elif defined\( SHADOWMAP_TYPE_VSM \))/,filter);
 export function clay(material,recipe='prop'){
  if(material.userData.pressed)return material;
@@ -227,6 +237,7 @@ export function clay(material,recipe='prop'){
   s.vertexShader=varyings+attribute+s.vertexShader.replace('#include <project_vertex>',vertex+'\n#include <project_vertex>');
   s.fragmentShader=varyings+'uniform sampler2D pressMap; uniform float pressLevel; uniform vec4 claySettings;\n'+s.fragmentShader
    .replace('#include <shadowmap_pars_fragment>',shadows)
+   .replace('#include <lights_fragment_begin>',lights)
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+relief)
    .replace('#include <opaque_fragment>',finish+'\n#include <opaque_fragment>');
  };

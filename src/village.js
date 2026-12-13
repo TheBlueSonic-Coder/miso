@@ -1,7 +1,7 @@
 import {T,scene,town,mesh,orb,rock,cyl,ring,group,box,plane,line,painted,PI,TAU,cos,sin,R,rng,pick,wall,shade,spot,buildings,v,geo} from './engine.js';
 import {atDistance} from './distance.js';
 import {overheadGroup,finishAs} from './engine.js';
-import {slab,bloom,leaf,flowerpot} from './mould.js';
+import {slab,bloom,bud,leaf,flowerpot} from './mould.js';
 import {canopy,coffeeBoard,tile,plasterWall,casement} from './set-pieces.js';
 import {cord,thrown} from './sculpt.js';
 import {panes,lantern,amberGlass,halo} from './summer.js';
@@ -42,7 +42,7 @@ export function pot(p,x,z,s=1,flowers=true,collide=true){
    if((i%2===0||i===3||i===7)&&s>.69){
     const o=bloom(a,c,.33*cos(b)*s,y,.33*sin(b)*s,(.228+.031*sin(5*b))*s,b);
     o.rotation.order='YXZ';o.rotation.y=PI/2-b;o.rotation.x=-.54
-   }else orb(a,c,.273*cos(b)*s,y,.271*sin(b)*s,.13*s,.116*s,.142*s,8)
+   }else bud(a,c,.273*cos(b)*s,y,.271*sin(b)*s,.132*s,b).rotation.y=PI/2-b
   }
  }
 }
@@ -87,15 +87,18 @@ function vine(parent,x,y,z,w,h){
     const under=leaf(g,leaves[(i+2*l)%5],px+dx*.67,py+dy+.08,d+.011,r*1.47,angle+1.4);
     under.rotation.x=.36
    }
-   else if(l===2||l===5||l===4&&i%2===0){
+   else if(l===2||l===5||l===4&&i%3!==1){
     const petal=bloom(g,c,px+dx,py+dy,d+.257,(.067+r*1.02)*(i%5===0?1.16:1),angle+.413*i);
-    petal.rotation.y=.689*sin(i+l);petal.rotation.x=.382*cos(l+i)
-   }else orb(buds,c,px+dx,py+dy,d,r,r*.92,r*.88,8).rotation.z=angle;
+    petal.rotation.y=.568*sin(i+l);petal.rotation.x=.315*cos(l+i)
+   }else if(l===6){
+    const m=leaf(g,leaves[(3*i+1)%5],px+dx,py+dy,d+.137,1.52*r,angle-i);
+    m.rotation.y=.53*sin(angle+i)
+   }else bud(buds,c,px+dx,py+dy,d+.06,r*.88,angle);
   }
   if(i%4===1)for(let j=0;j<6;j++){
    const c=pick(pink),u=px+R(-.16,.12),v=py-.366-j*.131;
    if(j%2===0)bloom(buds,c,u,v,z+.523,.213-j*.014,i+j).rotation.y=.68*cos(i);
-   else orb(buds,c,u,v,z+.369,.172-j*.013,.149,.119,8)
+   else bud(buds,c,u,v,z+.389,.153-j*.012,i-j)
   }
  }
 }

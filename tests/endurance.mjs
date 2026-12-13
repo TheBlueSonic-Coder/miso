@@ -13,7 +13,7 @@ const output=process.env.PORTO_SHOTS;
 if(output)mkdirSync(output,{recursive:true});
 const viewport={width:1280,height:764};
 const report={hash:createHash('sha256').update(readFileSync(file)).digest('hex'),viewport,minutes,
- stopMotion:args.includes('--stop-motion'),started:new Date().toISOString(),samples:[]};
+ stopMotion:args.includes('--stop-motion'),started:new Date().toISOString(),samples:[],stalls:[]};
 const browser=await chromium.launch({channel:'chrome',args:['--mute-audio']});
 const errors=[];
 function stats(rows){
@@ -56,7 +56,14 @@ try{
   const canvas=document.querySelector('#world'),key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code}));
   const press=code=>{key(code,true);key(code,false)};
   const click=id=>document.querySelector(id).click();
-  const recall=id=>{press('Escape');click(id)};
+  // These six recalls already open the real menu in each lap. Read it
+  // before the click so the timing loop needs no extra rendering hooks.
+  let focusChecks=[];
+  const recall=id=>{
+   press('Escape');
+   focusChecks.push(+!document.querySelector('#focus').disabled);
+   click(id)
+  };
   const route=[];
   const at=(ms,fn)=>route.push([ms,fn]);
   const hold=(ms,code,duration)=>{at(ms,()=>key(code,true));at(ms+duration,()=>key(code,false))};
@@ -95,15 +102,15 @@ try{
    if(warm-->0){requestAnimationFrame(frame);return}
    if(!start)start=now;
    if(last){
-    rows.push([+(now-last).toFixed(2),canvas.width+'x'+canvas.height,segment]);
+    rows.push([+(now-last).toFixed(2),canvas.width+'x'+canvas.height,segment,Math.round(now-start)]);
     places.add(document.querySelector('#place span').textContent)
    }
    last=now;
    if(document.hidden)throw Error('Page was hidden');
    if(now-start>=60000*(lap+1)){
-    window.completeLaps.push({rows,places:[...places],hour:hours[lap%5]});
+    window.completeLaps.push({rows,places:[...places],hour:hours[lap%5],focusChecks});
     if(++lap===minutes)return;
-    rows=[];places.clear();index=0
+    rows=[];places.clear();focusChecks=[];index=0
    }
    while(index<route.length&&now-start-lap*60000>=route[index][0])route[index++][1]();
    requestAnimationFrame(frame)
@@ -113,15 +120,31 @@ try{
  const all=[];
  for(let i=0;i<minutes;i++){
   await p.waitForFunction(n=>window.completeLaps.length>n,i,{timeout:120000,polling:500});
-  const {rows,places,hour}=await p.evaluate(n=>window.completeLaps[n],i);
+  const {rows,places,hour,focusChecks}=await p.evaluate(n=>window.completeLaps[n],i);
   assert.deepEqual(errors,[]);
   assert.ok(places.includes('Caffè Sole')&&places.includes('Piazza del Sole'),places.join(', '));
-  const lap={minute:i+1,hour,places,...stats(rows)};
+  assert.equal(focusChecks.length,6);
+  const lap={minute:i+1,hour,places,focusChecks,...stats(rows)};
+  for(let j=0;j<rows.length;j++){
+   const [dt,size,scene,time]=rows[j];
+   if(dt<=250)continue;
+   // Capture the first occurrence of a slow transition and whether
+   // the internal resolution changed. Include the preceding frame.
+   report.stalls.push({time,ms:dt,size,scene,previousSize:(rows[j-1]||all.at(-1))?.[1]})
+  }
   report.samples.push(lap);console.log(lap);all.push(...rows);record()
  }
+ // Keep the actual Auto view with its HUD for inspection after the timed
+ // interval. Taking a screenshot during a lap could affect its frame times.
+ if(output)await p.screenshot({path:output+'/last.png'});
  await p.keyboard.press('Escape');
  report.softFocus=await p.locator('#focus').isEnabled();
- if(report.stopMotion)assert.equal(await p.locator('#stopMotion').getAttribute('aria-pressed'),'true');
+ const modes=report.samples.flatMap(r=>r.focusChecks);
+ report.lensChecks={full:modes.filter(Boolean).length,total:modes.length};
+ assert.equal(await p.evaluate(()=>document.querySelector('#world').getContext('webgl2').getError()),0);
+ if(report.stopMotion||await p.locator('#stopMotion').count()){
+  assert.equal(await p.locator('#stopMotion').getAttribute('aria-pressed'),String(report.stopMotion))
+ }
  assert.equal(await p.locator('#quality').innerText(),'Graphics · Auto');
  assert.deepEqual(errors,[]);
  report.all=stats(all);
@@ -130,5 +153,5 @@ try{
  report.first=stats(all.slice(0,subset));report.last=stats(all.slice(-tail));
  report.sections=Object.fromEntries([...new Set(all.map(r=>r[2]))].map(s=>[s,stats(all.filter(r=>r[2]===s))]));
  report.finished=new Date().toISOString();record();
- console.log({all:report.all,first:report.first,last:report.last,softFocus:report.softFocus})
+ console.log({all:report.all,first:report.first,last:report.last,softFocus:report.softFocus,lensChecks:report.lensChecks,stalls:report.stalls})
 }finally{await browser.close()}

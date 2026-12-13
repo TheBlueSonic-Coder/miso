@@ -340,7 +340,7 @@ export function showMenu(S,menu,save,home,reset){
    q.textContent='Graphics · '+S.quality;
    focus.textContent=eco?'Soft focus':'Soft focus · '+(S.focusEnabled?'On':'Off');
    focus.setAttribute('aria-pressed',!eco&&S.focusEnabled);focus.disabled=eco;
-   const sharp=S.quality==='Auto'?'Auto is using Eco. Choose High for soft focus.':'Eco keeps the whole scene sharp.';
+   const sharp=S.quality==='Auto'?'Auto is using Eco. Detail returns when play runs faster.':'Eco keeps the whole scene sharp.';
    info.textContent=eco?sharp:!saved?'This setting lasts until you close the tab.':
     S.focusEnabled?'The background softens when your cat stops.':'The whole scene stays sharp.'
   }

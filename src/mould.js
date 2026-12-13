@@ -51,6 +51,25 @@ export function bloom(p,c,x,y,z,r,twist=0){
  orb(a,0xffb035,.01*r,-.017*r,.324*r,.188*r,.186*r,.141*r,10);
  return a
 }
+// Half-open buds fill the gaps between the large flowers. Pinch a single
+// bead into five folds, with a hollow where the petals meet.
+export function bud(p,c,x,y,z,r,twist){
+ const shape=geo('curled-bud',()=>{
+  const g=new T.SphereGeometry(1,10,7),pos=g.attributes.position;
+  for(let i=0;i<pos.count;i++){
+   const u=pos.getX(i),v=pos.getZ(i),w=pos.getY(i);
+   const fold=Math.cos(5*Math.atan2(v,u)+.73*w);
+   const a=1+.18*w+.125*fold;
+   pos.setXYZ(i,u*a,v*a,-.74*w+.24*fold*(1-w*w)-.43*Math.pow(Math.max(0,-w),12))
+  }
+  g.computeVertexNormals();
+  imprint(g,(i,x,y,z)=>[.3,.81*Math.max(0,.71-Math.hypot(x,y))]);
+  return atDistance(g,new T.SphereGeometry(1,5,4),.024)
+ });
+ const b=mesh(p,shape,c,x,y,z,r,.957*r,.96*r);
+ b.rotation.set(.48*sin(twist*3),.51*cos(5*twist),twist);
+ return b
+}
 export function leaf(p,c,x,y,z,r,a){
  const shape=geo('leafPress',()=>{
   function mould(g){

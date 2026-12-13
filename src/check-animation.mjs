@@ -16,6 +16,13 @@ export function checkAnimation(game){
  assert.equal(poseTime(3.5,true),3.5);
  assert.ok(poseTime(.082,true,1)!==poseTime(.082,true,0));
  const hero=()=>new Cat(0,0,9,1,defaults,new T.Scene());
+ const dressed=hero();
+ for(const wear of [0,1,2,3,4,0]){
+  dressed.style({...defaults,wear});
+  assert.equal(dressed.knot.visible,wear===0);
+  assert.ok(dressed.charm.parent===(wear===0?dressed.neck:dressed.torso));
+  if(wear===0)assert.ok(dressed.charm.position.distanceTo(dressed.knot.position)<.12)
+ }
  const held=hero(),smooth=hero(),angles=new Set(),roots=new Set(),smoothEyes=new Set();
  const tip=cat=>{
   const p=cat.tail.mesh.geometry.attributes.position;
@@ -49,6 +56,15 @@ export function checkAnimation(game){
   assert.equal(held.root.position.y,smooth.root.position.y);
   assert.equal(held.pawsDown,smooth.pawsDown)
  }
+ const friend=new Cat(1,0,9,1,defaults,new T.Scene());
+ const bend=friend.tail.mesh.geometry.attributes.position;
+ const version=bend.version;
+ friend.happy=.75;friend.speed=2;
+ friend.animate(.05,1,true,true);
+ assert.equal(bend.version,version,'Offscreen tail still updated');
+ assert.ok(friend.happy<.75&&friend.step>0,'Offscreen clocks must advance');
+ friend.z=-9;friend.animate(.01,1.01,true,true);
+ assert.ok(bend.version>version,'Returning cat lost its first pose');
  const last=held.head.rotation.z;
  held.animate(.01,1.802,false);
  assert.notEqual(held.head.rotation.z,last,'Switching to smooth should release the held frame');

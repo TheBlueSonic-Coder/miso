@@ -48,6 +48,12 @@ export function checkClay(game){
    pixels=next.pixels
   }
  }
+ const quick=Array(game.recoveryFrames).fill(40);
+ assert.ok(game.canRestore(quick));
+ assert.ok(!game.canRestore(quick.slice(1)));
+ assert.ok(!game.canRestore(quick.map(()=>50)));
+ assert.ok(!game.canRestore(quick.map((x,i)=>i<5?84:x)));
+ assert.ok(!game.canRestore(quick.map((x,i)=>i?x:320)));
  assert.equal(game.focusKey,'porto-miao-clay-focus-1');
  assert.ok(game.readFocus()&&!game.saveFocus(true),'Blocked local storage must be safe');
  const resting={speed:0,vy:0,y:0};
@@ -100,6 +106,7 @@ export function checkClay(game){
   material.onBeforeCompile(s);
   assert.match(s.fragmentShader,/vec2 stepUV=/);
   assert.doesNotMatch(s.fragmentShader,/#include <shadowmap_pars_fragment>/);
+  assert.match(s.fragmentShader,/distance\(pointLight.position,geometryPosition\)<pointLight.distance/);
   assert.match(s.fragmentShader,/reliefDepth/);
   assert.match(s.fragmentShader,/transmit=/);
   assert.match(s.fragmentShader,/bounce=down/);
