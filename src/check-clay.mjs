@@ -30,6 +30,27 @@ export function checkClay(game){
  assert.ok(morning.x>0&&sunset.x<0&&sunset.y<game.keyDirection(12).y);
  console.log('Continuous low evening light and bounded ground shadows passed.');
  assert.equal(storageKey,'porto-miao-clay-c5');
+ assert.equal(game.focusKey,'porto-miao-clay-focus-1');
+ assert.ok(game.readFocus()&&!game.saveFocus(true),'Blocked local storage must be safe');
+ const resting={speed:0,vy:0,y:0};
+ const aperture=game.focusStrength(0,resting,.18,false,false,true);
+ assert.ok(aperture>0&&aperture<1,'Focus should ease in');
+ for(const motion of [{speed:.54},{vy:3.51},{vy:-4},{route:{}},{climb:1},{y:6},{crouch:1}]){
+  assert.equal(game.focusStrength(1,{...resting,...motion},.02,false,false,true),0)
+ }
+ assert.equal(game.focusStrength(1,resting,0,true,false,false),0);
+ assert.ok(game.focusStrength(0,resting,1,false,true,true)<game.focusStrength(0,resting,1,false,false,true));
+ const focusCam=new T.PerspectiveCamera(53,1,.055,330);
+ focusCam.position.set(0,1,5);focusCam.lookAt(0,1,0);focusCam.updateMatrixWorld();
+ const testCat=z=>{
+  const root=new T.Group(),head=new T.Group();root.add(head);root.position.z=z;
+  head.position.set(0,1,.55);return {root,head,visible:true}
+ };
+ const lead=testCat(0);
+ assert.ok(game.focusPlane(focusCam,lead,testCat(-4))>9,'Keep nearby companions sharp');
+ assert.equal(game.focusPlane(focusCam,lead,testCat(-8)),game.focusPlane(focusCam,lead));
+ assert.ok(game.focusPlane(focusCam,lead)>6.4,'Keep reachable objects sharp');
+ console.log('Focus easing, movement, nearby companions and independent preferences passed.');
  assert.notEqual(workshopKey,storageKey);
  assert.deepEqual(readLook(null),finishes.Handmade);
  assert.deepEqual(readLook({depth:300,wax:-10,warm:NaN,shadow:16,sun:'50',rough:Infinity,hack:2}),

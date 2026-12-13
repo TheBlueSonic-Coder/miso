@@ -95,6 +95,17 @@ try{
   // Allow the ordinary time-change notification to expire while posing.
   for(let i=0;i<18&&await p.locator('#toast').isVisible();i++)await tick(135);
   await shot('miso');
+  if(process.argv.includes('--focus')){
+   const {checkFocus}=await import('./focus.mjs');
+   await checkFocus({p,tick,shot});
+   assert.deepEqual(errors,[])
+  }
+  if(process.argv.includes('--postcard')){
+   await p.mouse.move(585,406);await p.mouse.down();await p.mouse.move(570,370);await p.mouse.up();
+   await p.mouse.wheel(0,138);await tick(295);await tick(310);await shot('postcard');
+   await p.mouse.move(585,406);await p.mouse.down();await p.mouse.move(600,400);await p.mouse.up();
+   await tick(180);await tick(170);await shot('low-angle')
+  }
   if(process.argv.includes('--harbour')){
    await p.mouse.move(585,406);await p.mouse.down();await p.mouse.move(585,364);await p.mouse.up();
    await tick(220);await tick(180);await shot('skyline');

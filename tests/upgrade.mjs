@@ -1,4 +1,4 @@
-// Replace a disposable copy at the same file URL, just like rebuilding C5.
+// Replace a disposable copy at the same file URL, just like rebuilding the clay experiment.
 // The test never opens the player's browser profile or changes a real save.
 import {chromium} from 'playwright-core';
 import {copyFileSync,mkdtempSync,unlinkSync,rmdirSync,existsSync} from 'node:fs';
@@ -7,9 +7,9 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 
-const old=process.argv.slice(2).find(a=>!a.startsWith('--'))||new URL('../outputs/clay-c5/Porto Miao.html',import.meta.url);
+const old=process.argv.slice(2).find(a=>!a.startsWith('--'))||new URL('../outputs/clay-c51/Porto Miao.html',import.meta.url);
 const next=new URL('../outputs/clay/Porto Miao.html',import.meta.url);
-assert.ok(existsSync(old)&&existsSync(next),'Build C5 and C5.1 before the in-place upgrade test.');
+assert.ok(existsSync(old)&&existsSync(next),'Keep a C5 or C5.1 backup and build C6 before the in-place upgrade test.');
 const dir=mkdtempSync(join(tmpdir(),'porto-upgrade-')),file=join(dir,'Porto Miao.html');
 let browser;
 try{
@@ -25,7 +25,9 @@ try{
  const shelf=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('porto-miao-clay-c5')));
  const shot=()=>p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>resolve())));
  await p.goto(pathToFileURL(file).href);
- assert.match(await p.title(),/C5$/);
+ const previous=await p.title();
+ assert.match(previous,/C5(?:\.1 · The Clay Workshop)?$/);
+ const workshop=previous.includes('C5.1');
  await hit('#beginLabel');await shot();
  await press('Escape');await hit('#reset');
  const slot=(await shelf()).slots[0];
@@ -38,15 +40,17 @@ try{
  const oldBook=await shelf();
  assert.equal(oldBook.active,1);assert.equal(oldBook.slots[1].day,24);
  assert.deepEqual(oldBook.slots[1].fish,[2,8,11]);
- await p.evaluate(()=>localStorage.setItem('porto-miao-clay-workshop-1','{broken'));
+ if(workshop){
+  await press('l');await hit('[data-finish="Soft"]');await hit('#keepLook');
+ }else await p.evaluate(()=>localStorage.setItem('porto-miao-clay-workshop-1','{broken'));
  copyFileSync(next,file);
  await p.reload();await shot();
- assert.match(await p.title(),/C5\.1/);
+ assert.match(await p.title(),/C6 · The Miniature Set/);
  assert.equal(await p.locator('#name b').innerText(),'Fico');
  assert.deepEqual(await shelf(),oldBook);
  await press('l');
  const depth=()=>p.locator('#dial-depth').inputValue();
- assert.equal(await depth(),'145');
+ assert.equal(await depth(),workshop?'85':'145');
  await hit('[data-finish="Pressed"]');await hit('#keepLook');
  await p.reload();await shot();
  assert.deepEqual(await shelf(),oldBook);
@@ -67,7 +71,7 @@ try{
  await p.reload();await shot();await press('l');assert.equal(await depth(),'195');
  assert.deepEqual((await shelf()).slots[1],oldBook.slots[1]);
  assert.deepEqual(errors,[]);
- console.log('Same-file C5 upgrade, two slots, malformed settings, Eco, shared looks and failed writes passed.')
+ console.log('Same-file upgrade from',previous,'to C6, two slots, '+(workshop?'preserved settings':'malformed settings')+', Eco, shared looks and failed writes passed.')
 }finally{
  await browser?.close();
  if(existsSync(file))unlinkSync(file);

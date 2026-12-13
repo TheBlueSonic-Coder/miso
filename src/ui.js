@@ -12,6 +12,7 @@ import {birdHours} from './wildlife.js';
 import {dyes} from './looks.js';
 import {fileShelf} from './saves.js';
 import {workshopLabel} from './workshop.js';
+import {saveFocus} from './focus.js';
 const $=q=>document.querySelector(q);
 let ctx,store;
 export function startAudio(){
@@ -318,8 +319,26 @@ export function showMenu(S,menu,save,home,reset){
   const workshop=document.createElement('button');workshop.id='openWorkshop';
   workshop.innerHTML=workshopLabel;workshop.onclick=S.workshop.open;
   p.querySelector('.guide').before(workshop);
-  const q=document.createElement('button');q.className='secondary';q.textContent='Graphics · '+S.quality;
-  p.lastElementChild.before(q);$('#editKitty').onclick=()=>S.creator();q.onclick=()=>{S.quality=S.quality==='Auto'?'High':S.quality==='High'?'Eco':'Auto';q.textContent='Graphics · '+S.quality;save();S.resize()};
+  const optics=document.createElement('div');
+  optics.id='optics';
+  optics.innerHTML='<div class="row"><button class="action" id="quality"></button><button class="action" id="focus" aria-describedby="lensInfo"></button></div><small id="lensInfo" role="status"></small>';
+  workshop.after(optics);
+  const q=$('#quality'),focus=$('#focus'),info=$('#lensInfo');
+  function labelOptics(saved=true){
+   const eco=S.usingEco();
+   q.textContent='Graphics · '+S.quality;
+   focus.textContent='Soft focus · '+(S.focusEnabled?'On':'Off');
+   focus.setAttribute('aria-pressed',S.focusEnabled);focus.disabled=eco;
+   info.textContent=eco?'Eco keeps the whole scene sharp.':!saved?'This setting lasts until you close the tab.':
+    S.focusEnabled?'The background softens when your cat stops.':'The whole scene stays sharp.'
+  }
+  labelOptics();
+  focus.onclick=()=>{S.focusEnabled=!S.focusEnabled;labelOptics(saveFocus(S.focusEnabled))};
+  q.onclick=()=>{
+   S.quality=S.quality==='Auto'?'High':S.quality==='High'?'Eco':'Auto';
+   save();S.resize();labelOptics()
+  };
+  $('#editKitty').onclick=()=>S.creator();
   $('#showMap').onclick=()=>menu('map');$('#home').onclick=home;$('#reset').onclick=()=>menu('shelf');
   $('#sound').onclick=()=>{S.sound=!S.sound;save();$('#sound').textContent=sound();if(S.sound){startAudio();playSound('boop')}}
  }

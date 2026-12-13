@@ -21,7 +21,12 @@ export async function checkWorkshop({p,tick,shot,walk,touch}){
  await tick();
  if(touch){
   await p.setViewportSize({width:390,height:844});await tick();
-  await hit('#pauseBtn');await shot('pause-phone');await hit('#openWorkshop');
+  await hit('#pauseBtn');await shot('pause-phone');
+  const focus=loc('#focus');
+  assert.equal(await focus.getAttribute('aria-pressed'),'true');
+  await hit('#focus');assert.equal(await focus.getAttribute('aria-pressed'),'false');
+  await hit('#focus');assert.equal(await focus.getAttribute('aria-pressed'),'true');
+  await hit('#openWorkshop');
   await tick();await fits();await shot('workshop-phone');
   const box=await loc('#dial-depth').boundingBox();
   await p.touchscreen.tap(box.x+box.width*.25,box.y+box.height/2);
@@ -38,7 +43,7 @@ export async function checkWorkshop({p,tick,shot,walk,touch}){
    await hit('#defaultLook');await hit('#keepLook');
    assert.equal((await settings()).depth,145)
   }
-  console.log('Touch slider, presets, fold, jump, reset and six screen sizes passed.');return
+  console.log('Touch focus, slider, presets, fold, jump, reset and six screen sizes passed.');return
  }
  await key('Escape');await shot('pause');await hit('#openWorkshop');await tick();
  assert.equal(await value('depth'),'145');await fits();await shot('workshop');

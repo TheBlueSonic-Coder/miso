@@ -17,6 +17,8 @@ assert.match(page,/data:font\/woff2;base64/);
 assert.match(page,/Clay Edition · C6 · The Miniature Set/);
 assert.match(page,/porto-miao-clay-workshop-1/);
 assert.match(page,/openWorkshop/);
+assert.match(page,/porto-miao-clay-focus-1/);
+assert.ok(Buffer.byteLength(page)<1500000,'Keep the complete clay build under 1.5 MB.');
 assert.doesNotMatch(page,/<(?:link|img|audio|iframe|video)\b[^>]*(?:href|src)=["']https?:/i);
 assert.match(page,/porto-miao-clay-c5/);
 console.log(lines.length+' release files and both standalone builds verified.');

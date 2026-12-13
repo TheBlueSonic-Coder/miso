@@ -1,6 +1,7 @@
 import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clamp,lerp,v,spots,blocks,inside,move,floorAt,spot,painted,visibility,geo,shadowResolution} from './engine.js';
 import {moving,prepareMotion,drawMotion} from './motion.js';
 import {drawClay} from './finish.js';
+import {readFocus} from './focus.js';
 import {skin,clayDetail} from './clay.js';
 import {installWorkshop} from './workshop.js';
 import {buildTown,worldTick,catData,fishData} from './world.js';
@@ -23,7 +24,7 @@ import {openBook,storageKey} from './saves.js';
 import {creator,preview} from './maker.js';
 import {portrait,defaults,dyes} from './looks.js';
 const book=openBook(k=>localStorage.getItem(k)),saved=book.slots[book.active];
-const state={...restore(saved||{}),book,established:!!saved&&!book.legacy,save:true,energy:5,prowl:false,dash:0,cool:0,portrait:false,paused:'',yaw:0,pitch:.247,zoom:5.24,stepX:0,stepY:0,keys:new Set(),time:0,companion:null};
+const state={...restore(saved||{}),book,established:!!saved&&!book.legacy,save:true,focusEnabled:readFocus(),energy:5,prowl:false,dash:0,cool:0,portrait:false,paused:'',yaw:0,pitch:.247,zoom:5.24,stepX:0,stepY:0,keys:new Set(),time:0,companion:null};
 const S=state,held=k=>state.keys.has(k);
 let stage=scene;
 S.insideCafe=false;
@@ -905,6 +906,7 @@ function resize(){
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(budget/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight,false);
  shadowResolution(graphics(),renderer.domElement.width*renderer.domElement.height)
 }
+S.usingEco=()=>graphics()==='Eco';
 S.resize=resize;resize();addEventListener('resize',resize);
 let last=performance.now(),simTime=last,frames=0,samples=[];
 function advance(){
@@ -932,7 +934,7 @@ function frame(now){
    }
   }
   S.time+=dt;animate(dt,S.time);
-  drawClay(renderer,stage,camera,graphics());
+  drawClay(renderer,stage,camera,graphics(),S,dt);
  }
  requestAnimationFrame(frame)
 }
