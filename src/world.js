@@ -23,37 +23,37 @@ function scratchPost(x,z,accent){
  orb(p,0xffb736,0,1.793,0,.175,.175,.175,18);
  for(let i=0;i<3;i++)ring(p,cream,0,1.793,0,.175,.012,16).rotation.x=i*.76
 }
-import {slab} from './mould.js';
+import {slab,flowerpot,leaf,bloom} from './mould.js';
+import {cord,thrown} from './sculpt.js';
+import {yarnPot} from './set-pieces.js';
 function fountain(x,z){
  const p=group(town,x,0,z,0,'glaze');shade(p,0,0,7.12);wall(x,z,3.86,3.86,.808);wall(x,z,1.2,1.2,2.21);
  spot(x,z,3.25,'Splash in the fountain','water');
  const stone=0xfedda8;
- cyl(p,stone,0,.115,0,2.32,2.39,.23,36);
- cyl(p,cream,0,.39,0,2.048,2.137,.518,36);
- cyl(p,blue,0,.495,0,2.132,2.132,.135,36);
+ const plinth=geo('fountain-plinth',()=>thrown([[0,.018],[2.14,.025],[2.206,.084],[2.192,.192],[2.144,.239],[2.12,.451],[1.943,.542],[1.913,.632]],48));
+ mesh(p,plinth,stone,0,0,0);
+ cyl(p,0x167e89,0,.489,0,2.151,2.134,.157,48);
  for(let j=0;j<38;j++){
   const a=TAU*j/38;
-  slab(p,cream,2.062*sin(a),.697,2.062*cos(a),.361,.208,.43,.069).rotation.y=a;
-  slab(p,j%2?0xfab448:0x73e6d5,2.142*sin(a),.49,2.142*cos(a),.106,.106,.058,.026).rotation.set(0,a,PI/4,'YXZ')
+  slab(p,cream,2.062*sin(a),.69+.011*sin(5*a),2.062*cos(a),.377,.236,.443,.092).rotation.y=a;
+  slab(p,j%2?0xfab448:0x73e6d5,2.154*sin(a),.497,2.154*cos(a),.114,.114,.058,.026).rotation.set(0,a,PI/4,'YXZ')
  }
  cyl(p,0x36d6e5,0,.62,0,1.91,1.942,.082,48);
- cyl(p,stone,0,1.12,0,.244,.598,1.14,24);
- cyl(p,cream,0,1.681,0,1.034,.263,.486,28);
- ring(p,cream,0,1.92,0,1.018,.109);ring(p,blue,0,1.788,0,.886,.05);
+ mesh(p,geo('fountain-bowl',()=>thrown([[.621,.556],[.602,.754],[.347,.889],[.251,1.19],[.292,1.438],[.438,1.497],[.838,1.63],[1.031,1.841],[1.129,1.875],[1.134,1.945],[1.063,2.004],[.976,1.951],[.932,1.866]],32)),cream,0,0,0);
+ ring(p,0x318c9a,0,1.788,0,.989,.052);
  cyl(p,0x35cae4,0,1.917,0,1,1,.06,28);cyl(p,stone,0,2.193,0,.213,.38,.443);
  orb(p,cream,0,2.47,0,.247);
- const stream=0x6ceaf3,drops=group(moving,0,0,0,0,'glass');
+ const stream=new T.MeshLambertMaterial({color:0x75f1f5,emissive:0x083d3e,transparent:true,opacity:.86});
+ const drops=group(moving,0,0,0,0,'glass');
  p.userData.finish='glass';
  for(let j=0;j<12;j++){
   let a=j*PI/6;
-  for(let i=0;i<8;i++){
-   const pt=u=>[sin(a)*(.963+.524*u),1.961+.433*u-1.708*u*u,cos(a)*(.963+.524*u)];
-   line(p,stream,pt(i/8),pt((i+1)/8),.057,.063,10).castShadow=false
-  }
+  const low=cord(p,'spill',stream,[[0,1.928,.954],[0,2.047,1.134],[0,1.978,1.281],[0,1.526,1.423],[0,.641,1.568]],u=>.077-.019*sin(PI*u),14,8);
+  low.rotation.y=a;low.castShadow=false;
   for(let i=0;i<2;i++)waterDrops.push([orb(drops,0xb9fbff,0,0,0,.051,.092,.051,6),x,z,a,i]);
-  if(j%2===0)for(let i=0;i<8;i++){
-   let pt=u=>[sin(a)*u*.598,2.627+2.764*u-3.407*u*u,cos(a)*u*.598];
-   line(p,stream,pt(i/8),pt((i+1)/8),.062,.058,10).castShadow=false
+  if(j%2===0){
+   const high=cord(p,'jet',stream,[[0,2.61,.024],[0,3.038,.171],[0,3.121,.327],[0,2.923,.501],[0,1.921,.731]],u=>.075-.023*sin(PI*u),14,8);
+   high.rotation.y=a;high.castShadow=false
   }
  }
 }
@@ -141,13 +141,27 @@ export function buildTown(people=createPeople(),customers=[]){
  const entry=group(town,5.61,0,.216,-PI/2);
  box(entry,0x167778,0,.035,.76,1.94,.06,1.12,.08);
  for(const edge of [-.78,.78])box(entry,0xffda80,edge,.067,.76,.052,.01,1.06);
- box(entry,0x774124,0,1.65,0,1.19,.69,.087,.08);
- box(entry,0xffdc83,0,1.65,.05,1.08,.58,.035,.08);
- orb(entry,0xaf3931,0,1.573,.08,.154,.094,.026);
- for(let i=0;i<4;i++)orb(entry,0xaf3931,(i-1.5)*.132,1.699+.083*sin(i*PI/3),.081,.058,.067,.025);
+ slab(entry,0x774124,0,1.65,.017,1.19,.698,.134,.066);
+ slab(entry,0xffdc83,0,1.65,.089,1.06,.578,.089,.044);
+ orb(entry,0xae4323,0,1.573,.148,.18,.118,.048);
+ for(let i=0;i<4;i++)orb(entry,0xaf3931,(i-1.5)*.132,1.699+.083*sin(i*PI/3),.146,.064,.079,.037);
  fountain(-3.06,-3.282);
  flags(-6,3.475,6.46,3.008,5.351,1.624,18);
  flags(-7.23,-7.51,8.66,-6.612,5.412,1.552,23);
+ // Keep the yarn clear of the climbing trellis at z=8.67 and the box exit.
+ yarnPot(town,-4.257,10.048);shade(town,-4.257,10.048,1.723);wall(-4.257,10.048,.936,.936,1.175);
+ const doorstep=group(town,5.525,0,1.323,0,'roof');
+ flowerpot(doorstep,0xcf5b35,0,0,0,.883);shade(doorstep,0,0,1.161);
+ for(let i=0;i<9;i++){
+  const t=i*2.39;
+  leaf(doorstep,0x66983d,.162*sin(t),.722,.168*cos(t),.337,.857*sin(t)).rotation.y=t;
+  if(i%2===0)bloom(doorstep,0xe63262,.195*sin(t),.923+.061*sin(3*t),.19*cos(t),.143,t).rotation.y=t
+ }
+ wall(5.525,1.323,.515,.515,.824);
+ for(let j=0;j<26;j++){
+  const x=(j%2?1:-1)*(2.502+2.168*(.5+.5*cos(2.278*j))),z=4.35+3.47*(1+sin(j*7.3));
+  orb(town,j%3?0xd8275d:0xff6c91,x,.035,z,.096,.023,.068,8).rotation.y=j*2.31
+ }
  lamp(-4.359,5.976);pot(town,-3.856,6.37,1.064);pot(town,-4.59,7.44,1.6,false);
  pot(town,4.743,8.364,1.323);pot(town,4.02,8.028,.714,false);pot(town,4.85,6.584,1.115);
  bench(-4.54,2.23,PI/2);lemon(-5.489,-7.7,1.01);

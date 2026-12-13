@@ -134,21 +134,21 @@ export function halo(x,y,z,size,ground=0){
  bulbs.push({position:v(x,y,z),scale:v(size,size,1)});
  if(ground)pools.push(new T.Matrix4().makeRotationX(-PI/2).scale(v(ground,ground,1)).setPosition(x,.035,z))
 }
-export function stringLights(x,z,xx,zz,y,n=9){
- const at=u=>[lerp(x,xx,u),y-2.35*u*(1-u),lerp(z,zz,u)];
+export function stringLights(x,z,xx,zz,y,n=9,sag=3.147){
+ const at=u=>[lerp(x,xx,u),y-sag*u*(1-u),lerp(z,zz,u)];
  for(let i=0;i<n;i++){
-  line(town,0x483535,at(i/n),at((i+1)/n),.018);
+  line(town,0x483535,at(i/n),at((i+1)/n),.037);
   const [a,b,c]=at((i+.5)/n);
-  cyl(town,0x353044,a,b-.076,c,.04,.061,.145,7);
-  orb(town,lantern,a,b-.206,c,.106,.124,.106,9);
-  halo(a,b-.22,c,1.17)
+  cyl(town,0x353044,a,b-.081,c,.054,.074,.157,9);
+  orb(town,lantern,a,b-.213,c,.122,.143,.121,12);
+  halo(a,b-.22,c,1.211)
  }
 }
 const lights=[];
 const fill=new T.DirectionalLight(0xffe2d6,0);scene.add(fill,fill.target);
 export function evening(){
- stringLights(-5.25,5.94,5.94,5.53,4.38,15);
- stringLights(5.7,5.53,5.72,-2.78,4.23,10);
+ stringLights(-5.25,5.94,5.94,5.53,4.576,13);
+ stringLights(4.283,6.245,4.269,-.953,2.713,8,.308);
  stringLights(-4.9,-9.8,7.24,-10.9,4.77,15);
  stringLights(-30.8,3.18,-17.5,3.27,4.25,16);
  for(let [x,z,y,strength] of [[3.96,3.14,2.3,7.66],[-4.19,5.68,2.74,6.83],[3.29,-2.24,2.93,6.87]]){

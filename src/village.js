@@ -1,6 +1,8 @@
 import {T,scene,town,mesh,orb,rock,cyl,ring,group,box,plane,line,painted,PI,TAU,cos,sin,R,rng,pick,wall,shade,spot,buildings,v,geo} from './engine.js';
 import {overheadGroup,finishAs} from './engine.js';
-import {slab,bloom,leaf} from './mould.js';
+import {slab,bloom,leaf,flowerpot} from './mould.js';
+import {canopy,coffeeBoard,tile} from './set-pieces.js';
+import {cord,thrown} from './sculpt.js';
 import {panes,lantern,halo} from './summer.js';
 const milk=0xfff1cd,white=0xfff9df,blue=0x1d71a1,turq=0x159a9b,navy=0x254968,red=0xe94d43,coral=0xf57a51,wood=0x9e5932,bark=0x74503c,stone=0xeac393;
 const leaves=[0x649f32,0x87b943,0x4f903e,0x387b45,0x9dc542];
@@ -22,22 +24,22 @@ function bush(p,x,y,z,s,c=leaves){
 export function pot(p,x,z,s=1,flowers=true,collide=true){
  const a=group(p,x,0,z,0,'roof');
  shade(a,0,0,1.37*s);const c=pick([0xc85a36,0xdb7040,0xe98246,0x2b91ad]);
- cyl(a,c,0,.281*s,0,.35*s,.24*s,.566*s);cyl(a,c,0,.552*s,0,.388*s,.38*s,.125*s);cyl(a,0x663e31,0,.612*s,0,.32*s,.32*s,.02*s);
+ flowerpot(a,c,0,0,0,s);
  if(collide)placeBlock(p,x,z,.59*s,.59*s,.78*s);
- ring(a,c,0,.529*s,0,.367*s,.041*s,16);
  a.userData.finish='leaf';
  for(let i=0;i<11;i++){
   let k=i*2.4,dx=cos(k)*s,dz=sin(k)*s;
-  const m=orb(a,pick(leaves),dx*.216,.81*s+R(0,.16)*s,dz*.216,.083*s,R(.263,.53)*s,.119*s,7);
-  m.rotation.order='YXZ';m.rotation.y=-k;m.rotation.z=-R(.28,1.17);
+  const col=pick(leaves),y=.81*s+R(0,.16)*s,h=R(.263,.53)*s,angle=R(.28,1.17);
+  const m=leaf(a,col,dx*.214,y,dz*.214,h,-angle);
+  m.rotation.order='YXZ';m.rotation.y=-k+.36*sin(i);m.scale.x*=.764;
  }
  if(flowers){
   a.userData.finish='petal';
   let cc=pick([pink,pink,[0xffb62f,0xfff84d,0xffae21],[0xff4d2d,0xff9972]]);
   for(let i=0;i<9;i++){
    const b=i*2.28,c=pick(cc),y=R(1.05,1.36)*s;
-   if(i%2===0&&s>.69){
-    const o=bloom(a,c,.33*cos(b)*s,y,.33*sin(b)*s,.193*s,b);
+   if((i%2===0||i===3||i===7)&&s>.69){
+    const o=bloom(a,c,.33*cos(b)*s,y,.33*sin(b)*s,.208*s,b);
     o.rotation.order='YXZ';o.rotation.y=PI/2-b;o.rotation.x=-.54
    }else orb(a,c,.273*cos(b)*s,y,.271*sin(b)*s,.13*s,.116*s,.142*s,8)
   }
@@ -67,33 +69,69 @@ export function lemon(x,z,s=1){
 }
 function vine(parent,x,y,z,w,h){
  const g=group(parent,0,0,0,0,'leaf'),buds=group(g,0,0,0,0,'petal');
- for(let j=0;j<3;j++)line(g,bark,[x+.16*j,0,z],[x-.4+.26*j,y-.3,z+.11],.052,.027);
+ for(let j=0;j<3;j++){
+  const m=cord(g,'runner'+j,bark,[[.16*j,0,0],[-.157+.048*j,.254,.066],[.111*j,.566,.13],[-.4+.26*j,.97,.11],[.21+.063*j,1,.13]],u=>.051-.023*u,18);
+  m.scale.y=y;m.position.set(x,0,z)
+ }
  for(let i=0;i<22;i++){
   let f=i/21,b=f<.38,d=b?0:(f-.38)/.62,px=x+w*d+.11*sin(20*f),py=b?y-h+h*f/.38:y+.244*sin(d*6.2);
   orb(g,pick(leaves),px,py,z,.462,.477,.41,9);
   for(let l=0;l<7;l++){
    let dx=R(-.37,.37),dy=R(-.47,.42),r=R(.105,.276);
    const c=l<2?pick(leaves):pick(pink),d=z+R(.04,.43),angle=R(0,2);
-   if(l<2)leaf(g,c,px+dx,py+dy,d+.18,r*1.79,(l?1:-1)*angle);
-   else if(l===2||l===5){
-    const petal=bloom(g,c,px+dx,py+dy,d+.22,r*1.35,angle);
-    petal.rotation.y=1.04*sin(i+l);petal.rotation.x=.47*cos(l+i)
+   if(l<2)leaf(g,c,px+dx,py+dy,d+.221,r*1.84,(l?1:-1)*angle).rotation.y=.78*cos(i+l);
+   else if(l===2||l===5||l===4&&i%2===0){
+    const petal=bloom(g,c,px+dx,py+dy,d+.298,r*1.41,angle);
+    petal.rotation.y=.935*sin(i+l);petal.rotation.x=.479*cos(l+i)
    }else orb(buds,c,px+dx,py+dy,d,r,r*.92,r*.88,8).rotation.z=angle;
   }
-  if(i%4===1)for(let j=0;j<6;j++)orb(buds,pick(pink),px+R(-.16,.12),py-.366-j*.131,z+.32,.172-j*.013,.149,.119,8)
+  if(i%4===1)for(let j=0;j<6;j++){
+   const c=pick(pink),u=px+R(-.16,.12),v=py-.366-j*.131;
+   if(j%2===0)bloom(buds,c,u,v,z+.498,.196-j*.012,i+j).rotation.y=.68*cos(i);
+   else orb(buds,c,u,v,z+.369,.172-j*.013,.149,.119,8)
+  }
  }
+}
+// Thin repeated pieces use a few shared rings instead of a full bevel
+// grid. Each cross section is a rounded rectangle with a plump centre.
+function strip(pennant){
+ const path=[],index=[];
+ const levels=pennant?[[-.994,.064,.022],[-.896,.102,.046],[-.473,.277,.055],[-.075,.464,.06],[0,.416,.031]]:
+  [[-.5,.347,.304],[-.391,.5,.5],[.38,.498,.489],[.5,.36,.306]];
+ for(let j=0;j<levels.length;j++){
+  const [y,w,d]=levels[j];
+  for(let i=0;i<8;i++){
+   const a=TAU*(i+.5)/8;
+   const x=Math.sign(sin(a))*Math.sqrt(Math.abs(sin(a)))*w;
+   const z=Math.sign(cos(a))*Math.sqrt(Math.abs(cos(a)))*d;
+   if(pennant)path.push(x+.089*y*y,y,z+.082*sin(4*y)*y+.134*x*sin(y*4));
+   else path.push(y,x,z+.046*sin(4*y));
+   if(j){
+    const u=8*j+i,t=8*j+(i+1)%8;
+    if(pennant)index.push(u-8,t-8,t,t,u,u-8);
+    else index.push(u-8,u,t,t,t-8,u-8)
+   }
+  }
+ }
+ const last=path.length/3-8;
+ for(let i=1;i<7;i++){
+  if(pennant)index.push(0,i+1,i,last,last+i,last+i+1);
+  else index.push(0,i,i+1,last,last+i+1,last+i)
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(path,3));g.setIndex(index);g.computeVertexNormals();return g
 }
 function windowAt(p,x,y,z,color,blooms,rail){
  let g=group(p,x,y,z),cream=0xfff7df;
  box(g,cream,0,0,.03,1.39,1.94,.16,.057);box(g,navy,0,0,.133,1.14,1.73,.096);
  box(g,panes[Math.abs(Math.floor(x*3+y*2))%2],0,.23,.184,1.03,1.13,.02);
  box(g,cream,0,.02,.22,.062,1.64,.07);box(g,cream,0,.087,.217,1.07,.063,.066);
- box(g,cream,0,-.987,.18,1.67,.153,.52,.041);
+ slab(g,cream,0,-.987,.18,1.73,.173,.556,.083);
  for(let k of [-1,1]){
   const s=group(g,k*.99,0,.143,k*-.18,'wood');
-  box(s,color,0,0,0,.57,1.77,.097,.028);
-  for(let j=-3;j<=3;j++)box(s,color,0,j*.212,.069,.461,.146,.094,.17).rotation.x=-.22;
-  for(let j of [-1,1])box(s,0x305268,k*.205,j*.71,.104,.17,.063,.055);
+  slab(s,color,0,0,0,.594,1.789,.157,.075);
+  for(let j=-3;j<=3;j++)mesh(s,geo('slat',()=>strip(false)),color,.008*cos(j*4),j*.213,.091,.511,.174,.132).rotation.set(-.235,0,.033*sin(j*6.9));
+  for(let j of [-1,1])mesh(s,geo('slat',()=>strip(false)),0x284554,k*.195,j*.667,.166,.236,.108,.089).rotation.z=.069*j;
  }
  if(blooms){
   box(g,wood,0,-.761,.316,1.35,.344,.401,.045);box(g,0xdb8552,0,-.614,.324,1.457,.079,.45);
@@ -117,12 +155,14 @@ function door(p,x,z,c){
   box(g,co,0,1.041,dep,r*2,2.08,.12);
   cyl(g,co,0,2.071,dep,r,r,.126,30).rotation.x=PI/2
  }
- for(let k=0;k<6;k++)box(g,c,(k-2.5)*.23,1.032,.253,.218,2.021,.053);
- for(let k=-1;k<=1;k++)box(g,c,0,1.03+k*.774,.29,1.42,.11,.073);
- orb(g,0xf5b642,.489,1.161,.36,.084);
- box(g,milk,0,.086,.33,2.029,.182,.832,.05)
+ for(let k=0;k<6;k++)slab(g,c,(k-2.5)*.23,1.041,.253,.231,2.064,.099,.048);
+ for(let k=-1;k<=1;k++)slab(g,c,0,1.03+k*.774,.328,1.423,.129,.098,.046);
+ orb(g,0xf5b642,.489,1.17,.406,.107);
+ for(const s of [-1,1])slab(g,white,s*.867,1.049,.13,.201,2.126,.18,.087);
+ slab(g,milk,0,.086,.33,2.029,.182,.832,.089)
 }
 function sign(p,x,y,z,label,w,c){
+ if(label==='Caffè Sole')return coffeeBoard(p,x,y,z,w);
  const map=painted(512,(q,n,h)=>{
   q.fillStyle=c;q.fillRect(0,0,n,h);q.strokeStyle='#ffe6b8';q.lineWidth=4;q.strokeRect(9,9,n-18,h-18);q.fillStyle='#fff6d7';q.textAlign='center';q.textBaseline='middle';q.font='bold 79px Trebuchet MS, sans-serif';q.shadowColor='#561819';q.shadowBlur=5;q.shadowOffsetY=6;q.fillText(label,256,h/2+3,462)
  },128);
@@ -134,9 +174,7 @@ function awning(p,x,z,w,c,y=3.14){
  const n=Math.ceil(w/.427)|1;
  for(let j=0;j<n;j++){
   let cc=j%2?white:c,u=x-w*.5+w*(j+.5)/n;
-  slab(p,cc,u,y-.334,z+.861,w/n+.008,.135,1.879,.063).rotation.x=.367;
-  box(p,cc,u,y-.799,z+1.747,w/n+.006,.268,.094,.134);
-  cyl(p,cc,u,y-.89,z+1.748,w/n*.498,w/n*.498,.09,12).rotation.x=PI/2;
+  canopy(p,cc,u,y-.083*sin((j+.5)*PI/n),z,w/n+.018,1+.008*sin(5*j),j)
  }
  for(let dir of [-1,1])line(p,wood,[x+dir*w*.46,y-1.42,z],[x+dir*w*.46,y-.717,z+1.69],.04);
 }
@@ -159,7 +197,7 @@ export function house(x,z,W,D,rot=0,c=pick(paint),sh=pick(shades),store='',heigh
   box(a,pick(roof),0,.133*D*.5,0,W+.554,.154,d*1.052+.33);
   const count=Math.ceil(W/.265);
   for(let j=0;j<=count;j++){
-   let m=cyl(a,pick(roof),(W+.313)*(j/count-.5),.133*D*.5+.065,0,.111,.111,d*1.052+.428,7);m.rotation.x=PI/2
+   tile(a,pick(roof),(W+.313)*(j/count-.5),.133*D*.5+.071,0,d*1.052+.428,k,j)
   }
  }
  const gable=geo('gable',()=>{
@@ -194,30 +232,34 @@ export function house(x,z,W,D,rot=0,c=pick(paint),sh=pick(shades),store='',heigh
  }
 }
 export function flags(x,z,x2,z2,y,drop,n){
- const colors=[0xed5242,0xffbe32,0x239eaa,0xffebcb,0x3c88bc,0xff8065];
+ const colors=[0xe9513b,0xffc554,0x198788,0xffe5ae,0x346294,0xf7795d];
  const a=group(town,x,y,z,-Math.atan2(z2-z,x2-x)),w=Math.hypot(x2-x,z2-z);
  const yy=f=>-drop*4*f*(1-f);
  for(let i=0;i<n;i++){
   const f=(i+.5)/n;
-  line(a,wire,[i*w/n,yy(i/n),0],[(i+1)*w/n,yy((i+1)/n),0],.018);
-  const flag=group(a,f*w,yy(f),0,0,'fabric');flag.rotation.z=Math.atan(4*drop*(2*f-1)/w);flag.rotation.x=R(-.43,.41);
-  const tri=geo('tri',()=>{
-   const s=new T.Shape();
-   s.moveTo(-.44,0);s.lineTo(.44,0);s.quadraticCurveTo(.5,0,.45,-.09);
-   s.lineTo(.049,-.914);s.quadraticCurveTo(0,-1.01,-.049,-.913);
-   s.lineTo(-.45,-.09);s.quadraticCurveTo(-.5,0,-.44,0);
-   return new T.ExtrudeGeometry(s,{depth:.024,bevelThickness:.018,bevelSize:.024,bevelSegments:2,curveSegments:3})
-  });
-  mesh(flag,tri,colors[i%colors.length],0,0,0,Math.min(.62,w/n*.84),R(.487,.694),1)
+  line(a,wire,[i*w/n,yy(i/n),0],[(i+1)*w/n,yy((i+1)/n),0],.029);
+  const flag=group(a,f*w,yy(f),0,0,'fabric');flag.rotation.z=Math.atan(4*drop*(2*f-1)/w);flag.rotation.x=R(-.36,.397);
+  const tri=geo('pennant',()=>strip(true));
+  const span=Math.min(.62,w/n*.81);
+  mesh(flag,tri,colors[i%colors.length],0,-.036,0,span,R(.464,.65),.789);
+  cyl(flag,colors[i%colors.length],0,-.039,0,.056,.056,span*.879,9).rotation.z=PI/2
  }
 }
 export function lamp(x,z){
- const p=group(town,x,0,z);
+ const p=group(town,x,0,z,0,'prop'),dark=0x343349;
  wall(x,z,.426,.426,3.57);shade(p,0,0,1.21);
- cyl(p,navy,0,1.49,0,.064,.119,2.98);cyl(p,navy,0,.246,0,.161,.227,.498);
- cyl(p,navy,0,2.931,0,.268,.109,.237,6);halo(x,3.301,z,3.49,7.47);cyl(p,lantern,0,3.301,0,.332,.231,.567,6);
- for(let j=0;j<6;j++){let a=j*TAU/6;line(p,navy,[sin(a)*.242,3.041,cos(a)*.242],[sin(a)*.348,3.589,cos(a)*.348],.021)}
- cyl(p,navy,0,3.69,0,.081,.433,.253,6);orb(p,navy,0,3.894,0,.09)
+ const stand=geo('lamp-post',()=>thrown([[0,.005],[.207,.015],[.24,.041],[.241,.122],[.192,.153],[.177,.462],[.19,.551],[.163,.598],[.109,.628],[.109,.72],[.087,.821],[.084,1.38],[.092,1.96],[.082,2.64],[.134,2.684],[.108,2.739],[.176,2.836],[.303,2.979],[.28,3.02]],14));
+ mesh(p,stand,dark,0,0,0);
+ halo(x,3.246,z,3.23,6.78);
+ cyl(p,lantern,0,3.257,0,.353,.251,.568,6);
+ for(let j=0;j<6;j++){
+  const a=j*TAU/6;
+  line(p,dark,[sin(a)*.261,2.986,cos(a)*.261],[sin(a)*.374,3.562,cos(a)*.374],.036,.046)
+ }
+ for(const [y,r] of [[2.986,.261],[3.526,.378]])ring(p,dark,0,y,0,r,.055,6);
+ const shadeTop=geo('lamp-cap',()=>thrown([[0,3.493],[.354,3.492],[.439,3.51],[.46,3.565],[.38,3.603],[.147,3.801],[.083,3.822]],12));
+ mesh(p,shadeTop,dark,0,0,0);orb(p,dark,0,3.865,0,.113,.129,.117);
+ ring(p,0x97562c,0,2.664,0,.123,.025,14)
 }
 export function bench(x,z,ry=0){
  const p=group(town,x,0,z,ry,'wood');shade(p,0,0,3.84,1.45);

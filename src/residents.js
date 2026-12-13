@@ -1,5 +1,7 @@
 import {T,scene,town,group,orb,box,ring,cyl,rock,line,plane,painted,wall,shade,PI,TAU,sin,cos,lerp,clamp,v,camera} from './engine.js';
 import {clayMat} from './clay.js';
+import {slab} from './mould.js';
+import {yarn} from './set-pieces.js';
 import {sill,cafeBowl,bowlFull} from './neighbours.js';
 import {lantern,halo} from './summer.js';
 
@@ -9,7 +11,7 @@ const tones=[0xc98157,0xa96848,0x8e503b,0xe6aa78,0xf4b88c,0x9a523c,0xe2a170,0xac
 const hair=[0x512d2c,0x483b40,0x322237,0x989595,0xa4482e,0x392337,0x783d27,0x403047];
 const apron=[0xdd453d,0x295484,0x147564,0x63417f,0x487957,0x147575,0x365a7e,0xb23f43];
 const parts=[],laundry=[];
-let lunch,sign,trays;
+let lunch,sign,trays,medallion;
 export function signName(name){
  const map=sign.material.map;
  if(!map.image?.getContext)return;
@@ -184,11 +186,19 @@ function balcony(){
 function windowSeat(){
  const g=group(town,sill.x,sill.y,sill.z,-PI/2);
  wall(sill.x,sill.z,1.254,2.14,sill.y,0,'window');
- box(g,0x935434,0,-.509,0,2.148,.722,1.253,.044);
- box(g,ivory,0,-.156,0,2.181,.153,1.35,.049);
- box(g,rose,0,-.076,0,2.072,.16,1.236,.14);
- for(let j=-4;j<=4;j++)box(g,ivory,j*.243,-.071,0,.094,.159,1.232,.122);
- orb(g,0xffbe42,.74,.16,-.239,.306,.297,.351,16);
+ slab(g,0x9a5836,0,-.509,0,2.148,.722,1.253,.172);
+ slab(g,ivory,0,-.156,0,2.181,.153,1.35,.076);
+ slab(g,rose,0,-.095,0,2.093,.171,1.263,.082);
+ for(let j=-4;j<=4;j++)slab(g,ivory,j*.235,-.089,0,.093,.173,1.266,.045);
+ yarn(g,.67,.258,-.246,.296);
+ // A fish marks the seat until Sofia puts the cat's own name on it.
+ slab(g,0xffd7a1,0,-.453,.639,1.42,.541,.083,.041);
+ slab(g,0x177e7a,0,-.454,.682,1.286,.439,.057,.028);
+ medallion=group(scene,sill.x-.716,sill.y-.453,sill.z,-PI/2);
+ orb(medallion,ivory,.055,0,0,.216,.114,.039);
+ for(const s of [-1,1])orb(medallion,ivory,-.19,s*.035,0,.117,.044,.036).rotation.z=-s*.691;
+ orb(medallion,0x11615e,.158,.019,.042,.023);
+ for(const s of [-1,1])orb(medallion,ochre,s*.464,0,.007,.04,.04,.018);
  const bowl=group(town,cafeBowl.x,.013,cafeBowl.z);
  shade(bowl,0,0,1.34);
  cyl(bowl,0x157db0,0,.143,0,.343,.416,.273,28);
@@ -200,7 +210,7 @@ function windowSeat(){
   g.fillStyle='#147c83';g.fillRect(0,0,w,h);g.strokeStyle='#ffe2ad';g.lineWidth=6;g.strokeRect(7,7,w-14,h-14);
   g.fillStyle='#fff6d7';g.font='bold 80px Georgia';g.textAlign='center';g.fillText('♥ Miso',w/2,91)
  },128);
- sign=plane(scene,new T.MeshLambertMaterial({map:label,emissive:0x101c1f}),4.607,.425,3.647,1.25,.426);
+ sign=plane(scene,new T.MeshLambertMaterial({map:label,emissive:0x101c1f}),sill.x-.719,sill.y-.453,sill.z,1.253,.423);
  sign.rotation.y=-PI/2;
  halo(4.57,2.32,3.07,1.7);
  orb(town,lantern,4.57,2.32,3.07,.132)
@@ -307,7 +317,7 @@ const view=new T.Frustum(),projection=new T.Matrix4(),bounds=new T.Sphere(v(),2.
 export function animateResidents(S,t,stage=scene){
  view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  lunch.visible=bowlFull(S);
- sign.visible=S.bond===4;
+ sign.visible=S.bond===4;medallion.visible=!sign.visible;
  trays.visible=!S.people[1].carry||!S.people[1].active;
  for(let i=0;i<laundry.length;i++){
   const a=laundry[i];a.visible=S.hour>=8.04+i*.19&&S.hour<17.94-i*.19;

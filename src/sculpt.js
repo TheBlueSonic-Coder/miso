@@ -42,10 +42,11 @@ export function cord(parent,key,colour,nodes,radius,steps,sides){
 // Give broad faces a few control points of their own. Simply subdividing
 // a bevel leaves the middle of a long board completely flat. Edges share
 // vertices so a thumb press cannot open a crack between adjoining faces.
-export function pressBlock(w,h,d,r,hand=0){
+export function pressBlock(w,h,d,r,hand=0,compact=false){
  const dims=[w/2,h/2,d/2],p=[],idx=[],verts=new Map();
  r=Math.min(r,.98*Math.min(...dims));
  const axes=dims.map(s=>{
+  if(compact)return s-r>.67?[-s,-s+r,0,s-r,s]:[-s,-s+r,s-r,s];
   const n=Math.max(1,Math.min(10,Math.ceil((s-r)*7)));
   return [-s,-s+r*.48,...Array.from({length:n+1},(_,i)=>(s-r)*(i*2/n-1)),s-r*.48,s]
  });
