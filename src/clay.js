@@ -125,7 +125,7 @@ const vertex=`
   vClay.y*=1.-.55*clayTouch.x;
   vClay.z+=.14*clayTouch.x;
   #ifdef USE_INSTANCING_COLOR
-   vColor.rgb*=1.-vec3(.216,.281,.334)*clayTouch.y;
+   vColor.rgb*=1.-vec3(.347,.421,.413)*clayTouch.y;
   #endif
   vec3 stretch=vec3(.81+.29*offset.x,1.04+.15*offset.y,1.-.12*offset.z);
   vPressed=position*stampSize*vClay.x*stretch+offset;
@@ -188,7 +188,7 @@ const finish=`
  // Directions in the clay shader are in view space, including the normal.
  float down=clamp(-dot(normal,viewMatrix[1].xyz),0.,1.);
  float bounce=down*(1.-smoothstep(.34,3.14,vHeight))*(.16+.84*contact);
- outgoingLight*=mix(vec3(.96,.896,.842),vec3(1.),contact);
+ outgoingLight*=mix(vec3(.972,.911,.899),vec3(1.),contact);
  outgoingLight+=broadLight*(vec3(1.,.74,.48)*(.183*shine+.049*edge)*sheen+
                    vec3(1.,.364,.128)*transmit*.513*claySettings.z+
                    vec3(1.,.557,.234)*(.157*rim+.246*bounce));
@@ -205,12 +205,20 @@ const filter=`
   coord.z-=.000162*claySettings.w;
   vec2 a=stepUV*vec2(.47,.11),b=stepUV*vec2(-.11,.47);
   vec2 c=stepUV*vec2(.55,.78),d=stepUV*vec2(-.78,.55);
+  // Three taps for the economy pass. The triangle stays centred
+  // as the workshop varies its radius.
+  if(pressLevel<.5){
+   shadow=(texture2DCompare(shadowMap,coord.xy+a,coord.z)
+    +texture2DCompare(shadowMap,coord.xy-a*.5+b*.866,coord.z)
+    +texture2DCompare(shadowMap,coord.xy-a*.5-b*.866,coord.z))*(1./3.);
+  }else{
   float mid=2.*texture2DCompare(shadowMap,coord.xy,coord.z)
    +texture2DCompare(shadowMap,coord.xy+a,coord.z)+texture2DCompare(shadowMap,coord.xy-a,coord.z)
    +texture2DCompare(shadowMap,coord.xy+b,coord.z)+texture2DCompare(shadowMap,coord.xy-b,coord.z);
   if(pressLevel<.9)shadow=mid*(1./6.);
   else shadow=(mid+texture2DCompare(shadowMap,coord.xy+c,coord.z)+texture2DCompare(shadowMap,coord.xy-c,coord.z)
    +texture2DCompare(shadowMap,coord.xy+d,coord.z)+texture2DCompare(shadowMap,coord.xy-d,coord.z))*.1;
+  }
 `;
 // A lantern only reaches a few metres. Skip its attenuation and lighting
 // outside that radius, and over the whole scene in full daylight.

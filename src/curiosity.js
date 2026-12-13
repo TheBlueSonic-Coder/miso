@@ -1,4 +1,4 @@
-import {T,group,box,orb,wall,shade,blockShade,PI,cos,sin,move,floorAt,onLand,geo,mesh} from './engine.js';
+import {T,group,box,orb,wall,shade,blockShade,insetShade,PI,cos,sin,move,floorAt,onLand,geo,mesh} from './engine.js';
 import {slab,leaf} from './mould.js';
 import {lettering} from './lettering.js';
 import {pressBlock} from './sculpt.js';
@@ -6,6 +6,18 @@ import {imprint} from './imprint.js';
 export const piazzaBox=carton(-2.10,7.45);
 export function carton(x,z){
  return {x,y:.061,z,r:2.35,action:'hide',label:'Hide in the box'}
+}
+// The folded edge occludes the upper wall. Bake the contact into the
+// wall itself so both sides of the box read correctly from above.
+function cardboard(front){
+ const g=front?pressBlock(2.238,1.023,.208,.099,1):pressBlock(.215,1.014,2.046,.102,2);
+ return imprint(g,(i,x,y,z)=>{
+  const u=front?x:z,depth=front?z:x;
+  const lip=.95*Math.exp(-(((y-.422+.034*cos(4*u))/.136)**2));
+  const base=.79*Math.max(0,-2*y)**5;
+  const corner=.32*Math.abs(u)**6;
+  return [.18+Math.abs(y)*.39,Math.max(base,lip,corner,depth<0?.57-.53*y:0)]
+ })
 }
 // Four folded flaps surround the same clear opening as the original box.
 // Curl the tips and push in a crease where a thumb folded the front lip.
@@ -20,7 +32,7 @@ function flap(side){
   else p.setXYZ(i,x+.017*z,y+bend-.027*pinch,z+.013*sin(5*u)-.022*pinch+.046*y)
  }
  g.computeVertexNormals();
- return imprint(g,(i,x,y,z)=>[.39+.51*Math.abs(y*4),.81*Math.max(0,-y*5)])
+ return imprint(g,(i,x,y,z)=>[.39+.51*Math.abs(y*4),.98*Math.max(0,-y*6+.11)])
 }
 export function delivery(g,p){
  const a=group(g,p.x,0,p.z,.087,'wood'),card=0xda8a4d;
@@ -30,8 +42,8 @@ export function delivery(g,p){
  box(a,0xab6035,0,.03,0,2.14,.06,2.06);
  for(const s of [-1,1]){
   const side=group(a,0,0,0,s>0?0:PI);
-  slab(side,card,0,.52,1.009,2.238,1.023,.208,.099,1);
-  slab(side,0xd6884b,1.007,.515,0,.215,1.014,2.046,.102,2);
+  mesh(side,geo('folded-card',()=>cardboard(true)),card,0,.52,1.009);
+  mesh(side,geo('side-card',()=>cardboard(false)),0xd6884b,1.007,.515,0);
   // One flap is tucked back against the opening, beside the cat's tail.
   const fold=s>0;
   mesh(side,geo('limoni-lip',()=>flap(false)),0xf69c58,0,1.04,1.182).rotation.x=.116;
@@ -39,6 +51,7 @@ export function delivery(g,p){
   wing.rotation.z=fold?.286:-.111;
   const label=group(side,.024,.474,1.139,0,'prop');
   label.rotation.z=.049*s;
+  insetShade(label,0,-.027,-.002,1.35,.684);
   slab(label,0xffd7a1,0,0,0,1.316,.644,.128,.063,6);
   lettering(label,'LIMONI',0x086762,0,-.118,.06,.894,.176);
   const fruit=group(label,-.028,.121,.084,0,'petal');

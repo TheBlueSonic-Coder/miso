@@ -1,4 +1,4 @@
-import {T,mesh,geo,group,orb,ring,TAU,PI,sin,cos} from './engine.js';
+import {T,mesh,geo,group,orb,ring,TAU,PI,sin,cos,insetShade} from './engine.js';
 import {atDistance} from './distance.js';
 import {imprint} from './imprint.js';
 import {pressBlock,cord,thrown} from './sculpt.js';
@@ -70,6 +70,7 @@ export function plasterWall(g,c,w,h,d){
 export function coffeeBoard(parent,x,y,z,w){
  const a=group(parent,x,y,z,0,'wood');
  a.rotation.z=.015;
+ insetShade(a,0,-.046,-.103,w+.292,.904);
  slab(a,0x79422f,0,0,0,w+.29,.866,.246,.116,1);
  slab(a,0x9e4c28,0,0,.102,w+.13,.691,.143,.067,3);
  lettering(a,'Caffè Sole',0xffedb6,0,0,.182,w-.162,.497);

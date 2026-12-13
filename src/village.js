@@ -1,6 +1,6 @@
 import {T,scene,town,mesh,orb,rock,cyl,ring,group,box,plane,line,painted,PI,TAU,cos,sin,R,rng,pick,wall,shade,spot,buildings,v,geo} from './engine.js';
 import {atDistance} from './distance.js';
-import {overheadGroup,finishAs} from './engine.js';
+import {overheadGroup,finishAs,potShade,insetShade} from './engine.js';
 import {slab,bloom,bud,leaf,flowerpot} from './mould.js';
 import {canopy,coffeeBoard,tile,plasterWall,casement} from './set-pieces.js';
 import {cord,thrown} from './sculpt.js';
@@ -24,7 +24,7 @@ function bush(p,x,y,z,s,c=leaves){
 }
 export function pot(p,x,z,s=1,flowers=true,collide=true){
  const a=group(p,x,0,z,0,'roof');
- shade(a,0,0,1.37*s);const c=pick([0xc85a36,0xdb7040,0xe98246,0x2b91ad]);
+ potShade(a,0,0,.259*s);const c=pick([0xc85a36,0xdb7040,0xe98246,0x2b91ad]);
  flowerpot(a,c,0,0,0,s);
  if(collide)placeBlock(p,x,z,.59*s,.59*s,.78*s);
  a.userData.finish='leaf';
@@ -187,6 +187,9 @@ function sign(p,x,y,z,label,w,c){
 }
 function awning(p,x,z,w,c,y=3.14){
  p=finishAs(overheadGroup(p),'fabric');
+ // Reuse the canopy visibility group so the soft shade only appears
+ // while the cloth is actually between the sun and the shop front.
+ insetShade(p,x,y-.322,z+.082,w*.957,1.015);
  const n=Math.ceil(w/.427)|1;
  for(let j=0;j<n;j++){
   let cc=j%2?white:c,u=x-w*.5+w*(j+.5)/n;
@@ -263,7 +266,7 @@ export function flags(x,z,x2,z2,y,drop,n){
 }
 export function lamp(x,z){
  const p=group(town,x,0,z,0,'prop'),dark=0x393343;
- wall(x,z,.426,.426,3.57);shade(p,0,0,1.21);
+ wall(x,z,.426,.426,3.57);potShade(p,0,0,.241);
  const stand=geo('lamp-post',()=>thrown([[0,.005],[.207,.015],[.24,.041],[.241,.122],[.192,.153],[.177,.462],[.19,.551],[.163,.598],[.109,.628],[.109,.72],[.087,.821],[.084,1.38],[.092,1.96],[.082,2.64],[.134,2.684],[.108,2.739],[.176,2.836],[.303,2.979],[.28,3.02]],14));
  mesh(p,stand,dark,0,0,0);
  ring(p,dark,0,2.844,0,.18,.037,12);

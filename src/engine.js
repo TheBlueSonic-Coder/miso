@@ -114,16 +114,32 @@ export function plane(p,material,x,y,z,w,h){
 export const soft=new T.MeshBasicMaterial({map:painted(128,(g,n)=>{
  let gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'#4a2326ec');gr.addColorStop(.45,'#582e3590');gr.addColorStop(1,'#51392f00');g.fillStyle=gr;g.fillRect(0,0,n,n);
 }),transparent:true,depthWrite:false,opacity:.68});
+// The dark centre sits inside the supporting edge. One feathered mark
+// covers both the short contact and its wider penumbra, even in Eco.
+export const contactInk=new T.MeshBasicMaterial({map:painted(128,(g,n)=>{
+ const ramp=g.createRadialGradient(64,64,0,64,64,64);
+ for(const [r,a] of [[0,.98],[.31,.955],[.49,.74],[.57,.45],[.75,.156],[1,0]])
+  ramp.addColorStop(r,'rgba(55,24,43,'+a+')');
+ g.fillStyle=ramp;g.fillRect(0,0,n,n)
+}),transparent:true,depthWrite:false,opacity:.83});
+export function potShade(p,x,z,r){
+ const m=plane(p,contactInk,x,.018,z,r*4.23,r*4.23);
+ m.rotation.x=-PI/2;m.receiveShadow=false;return m
+}
 // Squared falloff for a broad object resting directly on the floor. This
 // remains visible in Eco and under the box or seat where the sun cannot reach.
 const footPrint=new T.MeshBasicMaterial({map:painted(128,(g,n)=>{
  for(let i=0;i<24;i++){
   const k=i+1;
-  g.beginPath();g.roundRect(k,k,n-2*k,n-2*k,18+(24-k)*.41);g.fillStyle='rgba(63,31,40,.069)';g.fill()
+  g.beginPath();g.roundRect(k,k,n-2*k,n-2*k,18+(24-k)*.41);g.fillStyle='rgba(57,25,40,'+(.014+.126*Math.exp(-(((k-13)/5.4)**2)))+')';g.fill()
  }
-}),transparent:true,depthWrite:false,opacity:.735});
+}),transparent:true,depthWrite:false,opacity:.831});
+export function insetShade(parent,x,y,z,w,h){
+ const m=plane(parent,footPrint,x,y,z,w*1.217,h*1.276);
+ m.receiveShadow=false;return m
+}
 export function blockShade(parent,x,z,w,d){
- const m=plane(parent,footPrint,x,.019,z,w*1.358,d*1.358);
+ const m=plane(parent,footPrint,x,.019,z,w*1.305,d*1.305);
  m.rotation.x=-PI/2;m.receiveShadow=false;return m
 }
 export function shade(p,x,z,w,d=w,y=.015){

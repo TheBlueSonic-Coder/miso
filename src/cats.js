@@ -1,4 +1,4 @@
-import {T,scene,camera,group,orb,cyl,mesh,ring,shade,soft,inside,geo,PI,TAU,cos,sin,v,clamp,lerp,heightAt,support} from './engine.js';
+import {T,scene,camera,group,orb,cyl,mesh,ring,shade,contactInk,inside,geo,PI,TAU,cos,sin,v,clamp,lerp,heightAt,support} from './engine.js';
 import {clayMat} from './clay.js';
 import {poseTime,blinkPose,listenPose} from './animation.js';
 import {castShadows} from './cast.js';
@@ -587,8 +587,8 @@ export class Cat{
 let pads;
 const padMatrix=new T.Matrix4();
 export function prepareCats(){
- pads=new T.InstancedMesh(new T.PlaneGeometry(),soft.clone(),all.length*4);
- pads.name='Paw contacts';pads.material.opacity=.88;pads.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ pads=new T.InstancedMesh(new T.PlaneGeometry(),contactInk,all.length*4);
+ pads.name='Paw contacts';pads.instanceMatrix.setUsage(T.DynamicDrawUsage);
  pads.frustumCulled=false;scene.add(pads);
  const list=new Map();
  for(const a of all){
@@ -626,13 +626,13 @@ function pawShadows(a){
  const {base,bodySize:size,contact,floor}=a;
  if(!a.pawsDown||!contact.visible)return;
  for(const {paw} of a.legs){
-  foot.set(0,0,-.045).applyMatrix4(paw.matrixWorld);
+  foot.set(0,0,-.064).applyMatrix4(paw.matrixWorld);
   if(base&&!inside(base,foot.x,foot.z,.02))continue;
   const ground=base?.surface?.(foot.x,foot.z)??floor;
   const reach=clamp(1-(foot.y-ground-.113*size)/(.17*size),0,1);
   if(reach<.06)continue;
   foot.y=ground+contact.position.y-floor+.002;
-  scratch.set(size*.602*reach,size*.69*reach,1);
+  scratch.set(size*.701*reach,size*.804*reach,1);
   padMatrix.compose(foot,contact.quaternion,scratch);
   pads.setMatrixAt(pads.count++,padMatrix)
  }
