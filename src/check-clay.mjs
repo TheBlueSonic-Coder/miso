@@ -18,7 +18,22 @@ export function checkClay(game){
   for(const attribute of ['normal','position'])assert.ok(g.attributes[attribute].array.every(Number.isFinite));
   assert.ok(g.index.array.every(i=>i<g.attributes.position.count))
  }
- console.log('Closed sculpted blocks, revolved profiles and raised lettering passed.');
+ const petals=game.geos.get('pressedPetals'),farFlower=game.distantShape(petals).far;
+ for(const model of [petals,farFlower]){
+  const pos=model.attributes.position,count=pos.count/5;
+  assert.ok(Number.isInteger(count)&&model.attributes.clayTouch.count===pos.count);
+  const seams=new Map();
+  for(let i=0;i<model.index.count;i+=3)for(let j=0;j<3;j++){
+   const a=model.index.getX(i+j),b=model.index.getX(i+(j+1)%3);
+   assert.equal(Math.floor(a/count),Math.floor(b/count));
+   const key=Math.min(a,b)*pos.count+Math.max(a,b);
+   seams.set(key,(seams.get(key)||0)+1)
+  }
+  assert.ok([...seams.values()].every(n=>n===2),'Open edge on petal');
+  assert.ok(model.attributes.normal.array.every(Number.isFinite))
+ }
+ assert.ok(farFlower.index.count<=petals.index.count/4);
+ console.log('Closed blocks, turned pots, raised type and five closed petals in both detail levels passed.');
  let previous=game.keyDirection(24-1/60);
  for(let m=0;m<1440;m++){
   const direction=game.keyDirection(m/60);

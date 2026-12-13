@@ -12,28 +12,32 @@ export function slab(parent,c,x,y,z,w,h,d,r,hand=0){
 // Five pinched petals, including their backs, share a single instanced
 // geometry. The rolled rim and central groove catch light even side-on.
 function petals(simple=false){
- const points=[],idx=[],n=simple?6:9;
+ const points=[],idx=[],pressure=[],n=simple?6:10;
  for(let lobe=0;lobe<5;lobe++){
   const a=lobe*TAU/5+.045*sin(lobe*7),cs=cos(a),sn=sin(a),first=points.length/3;
   function point(u,w,z){
-   const x=(.486+.536*u)*(1+.08*sin(4*a)),y=.439*w*(1+.17*u)+.059*u*u;
-   const crease=.095*Math.exp(-w*w*20)*(1-u)*.56;
-   points.push(x*cs-y*sn,x*sn+y*cs,z+.077*x*sin(7*a)+.081*w*w+.104*u*u+.067*w-crease)
+   const x=(.539+.492*u)*(1+.073*sin(4*a)),y=.366*w*(1+.24*u)+.038*u*u;
+   const groove=Math.exp(-32*w*w)*(.69-.31*u),root=Math.max(0,1-x*1.76);
+   // The thumb scoops towards the centre. Press the inner end under the
+   // yellow bead and roll up the loose outside end of each petal.
+   const cup=.112*w*w+.086*u*u+.048*w-.073*groove-.116*root;
+   points.push(x*cs-y*sn,x*sn+y*cs,z+.085*x*sin(7*a)+cup);
+   pressure.push([.19+.49*Math.abs(w),root+.25*groove+.59*Math.max(0,.34-z)])
   }
   if(simple){
-   point(0,0,.393);
+   point(0,0,.411);
    for(let i=0;i<n;i++){
     const t=TAU*i/n;
-    point(cos(t),sin(t),.041);
+    point(cos(t),sin(t),.067);
     const u=first+1+i,q=first+1+(i+1)%n;
     idx.push(first,u,q,first+n+1,q,u)
    }
    point(0,0,-.119);continue
   }
-  point(0,0,.353);
+  point(0,0,.384);
   for(let rim=0;rim<3;rim++)for(let i=0;i<n;i++){
-   const t=TAU*i/n,f=[.627,1,.78][rim];
-   point(f*cos(t),f*sin(t),[.299,.076,-.129][rim]-.04*Math.max(0,-cos(t)));
+   const t=TAU*i/n,f=[.666,1,.787][rim];
+   point(f*cos(t),f*sin(t),[.324,.097,-.117][rim]-.033*Math.max(0,-cos(t)));
    const k=first+1+rim*n+i,q=first+1+rim*n+(i+1)%n;
    if(rim===0)idx.push(first,k,q);
    else idx.push(k-n,k,q,q,q-n,k-n);
@@ -43,12 +47,12 @@ function petals(simple=false){
  }
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.setIndex(idx);g.computeVertexNormals();
- return imprint(g,(i,x,y,z)=>[z<.11?.64:.28,.81*Math.max(0,1-1.65*Math.hypot(x,y))+.37*Math.max(0,.28-z)])
+ return imprint(g,i=>pressure[i])
 }
 export function bloom(p,c,x,y,z,r,twist=0){
  const a=group(p,x,y,z,0,'petal');
- mesh(a,geo('pressedPetals',()=>atDistance(petals(),petals(true),.029)),c,0,0,0,r,r,r).rotation.z=twist;
- orb(a,0xffb035,.01*r,-.017*r,.324*r,.188*r,.186*r,.141*r,10);
+ mesh(a,geo('pressedPetals',()=>atDistance(petals(),petals(true),.026,.035)),c,0,0,0,r,r,r).rotation.z=twist;
+ orb(a,0xffb733,.017*r,-.019*r,.243*r,.192*r,.184*r,.167*r,10);
  return a
 }
 // Half-open buds fill the gaps between the large flowers. Pinch a single
@@ -76,14 +80,15 @@ export function leaf(p,c,x,y,z,r,a){
    const pos=g.attributes.position;
    for(let i=0;i<pos.count;i++){
     const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
-    const ridge=Math.exp(-x*x*85),fold=.097*sin(12*y-5*Math.abs(x))*(1-y*y);
-    pos.setXYZ(i,x*(1.044-.41*y*y-.051*y)+.093*y*y,y,
-     z*(1-.31*y*y)-.657*y*y-.617*ridge+fold+.077*x*y)
+    const ridge=Math.exp(-x*x*99),fold=.105*sin(12*y-5*Math.abs(x))*(1-y*y);
+    const roll=.89+.136*x*x;
+    pos.setXYZ(i,x*roll*(1.038-.364*y*y-.093*y)+.073*y*y,y,
+     z*(1-.29*y*y)-.496*y*y-.415*ridge*(1-y*y)+fold+.129*x*y)
    }
    g.computeVertexNormals();
-   return imprint(g,(i,x,y,z)=>[.54*Math.abs(y),.51*Math.exp(-76*x*x)+.59*Math.max(0,-y)])
+   return imprint(g,(i,x,y,z)=>[.55*Math.abs(y),.681*Math.exp(-102*x*x)+.577*Math.max(0,-y)])
   }
-  return atDistance(mould(new T.SphereGeometry(1,8,8)),mould(new T.SphereGeometry(1,5,4)),.044)
+  return atDistance(mould(new T.SphereGeometry(1,12,6)),mould(new T.SphereGeometry(1,6,3)),.039,.056)
  });
  return finishAs(mesh(p,shape,c,x,y,z,r*.546,r,r*.428),'leaf').rotateZ(a)
 }

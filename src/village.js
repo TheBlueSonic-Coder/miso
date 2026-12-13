@@ -6,8 +6,8 @@ import {canopy,coffeeBoard,tile,plasterWall,casement} from './set-pieces.js';
 import {cord,thrown} from './sculpt.js';
 import {panes,lantern,amberGlass,halo} from './summer.js';
 const milk=0xfff1cd,white=0xfff9df,blue=0x1d71a1,turq=0x159a9b,navy=0x254968,red=0xe94d43,coral=0xf57a51,wood=0x9e5932,bark=0x74503c,stone=0xeac393;
-const leaves=[0x578439,0x829b37,0x4d7e35,0x3b6b3d,0x9aad39];
-const pink=[0xec255d,0xff447a,0xce1b57,0xff6588,0xc60f4c];
+const leaves=[0x587d32,0x91a52f,0x58762d,0x446330,0x8d9d35];
+const pink=[0xe82062,0xff4a82,0xc31354,0xff6985,0xc2114c,0xfa5b59,0xec3380];
 const roof=[0xdf6740,0xda5632,0xf07e49,0xd86646,0xf48554];
 const wire=0x463b3c;
 const shades=[blue,0x257cae,turq,0x309582,0x4974a9,0x276391];
@@ -39,8 +39,8 @@ export function pot(p,x,z,s=1,flowers=true,collide=true){
   let cc=pick([pink,pink,[0xffb62f,0xfff84d,0xffae21],[0xff4d2d,0xff9972]]);
   for(let i=0;i<9;i++){
    const b=i*2.28,c=pick(cc),y=R(1.05,1.36)*s;
-   if((i%2===0||i===3||i===7)&&s>.69){
-    const o=bloom(a,c,.33*cos(b)*s,y,.33*sin(b)*s,(.228+.031*sin(5*b))*s,b);
+   if((i%2===0||i===3)&&s>.69){
+    const o=bloom(a,c,.33*cos(b)*s,y,.33*sin(b)*s,(.264+.027*sin(5*b))*s,b);
     o.rotation.order='YXZ';o.rotation.y=PI/2-b;o.rotation.x=-.54
    }else bud(a,c,.273*cos(b)*s,y,.271*sin(b)*s,.132*s,b).rotation.y=PI/2-b
   }
@@ -77,27 +77,35 @@ function vine(parent,x,y,z,w,h){
  for(let i=0;i<22;i++){
   const f=i/21,vertical=f<.38,u=vertical?0:(f-.38)/.62;
   const px=x+w*u+.127*sin(19*f),py=vertical?y-h+h*f/.38:y+.243*sin(u*6.2)+.102*cos(4*i);
-  orb(g,pick(leaves),px,py,z,.409,.434,.354,9);
+  orb(g,pick(leaves),px,py,z,.381,.429,.312,9);
   for(let l=0;l<7;l++){
    let dx=R(-.37,.37),dy=R(-.47,.42),r=R(.105,.276);
    const c=l<2?pick(leaves):pick(pink),d=z+R(.04,.43),angle=R(0,2);
    if(l<2){
-    const blade=leaf(g,c,px+dx,py+dy,d+.176,r*1.58,(l?1:-1)*angle);
+    const blade=leaf(g,c,px+dx,py+dy,d+.181,.174+r*1.247,(l?1:-1)*angle);
     blade.rotation.y=.61*cos(i+l);blade.rotation.x=-.31*sin(i*2+l);
-    const under=leaf(g,leaves[(i+2*l)%5],px+dx*.67,py+dy+.08,d+.011,r*1.47,angle+1.4);
-    under.rotation.x=.36
+    if(l===(i%2)){
+     const under=leaf(g,leaves[(i+2*l)%5],px+dx*.67,py+dy+.08,d+.011,r*1.46,angle+1.4);
+     under.rotation.x=.36
+    }
    }
-   else if(l===2||l===5||l===4&&i%3!==1){
-    const petal=bloom(g,c,px+dx,py+dy,d+.257,(.067+r*1.02)*(i%5===0?1.16:1),angle+.413*i);
-    petal.rotation.y=.568*sin(i+l);petal.rotation.x=.315*cos(l+i)
+   else if(l===2||l===5&&i%4!==1){
+    // Space the larger heads around the runner. Keep the facing petal
+    // just in front of the leaf bed so the centre stays visible.
+    const side=l===2?-1:1,phase=i*2.17;
+    const u=px+side*.289*cos(phase)+dx*.39;
+    const v=py+side*.318*sin(phase)+dy*.43;
+    const petal=bloom(g,c,u,v,z+.624+.128*cos(i+l)+.117*side,
+     (.191+r*.642)*(i%5===0?1.14:1),angle+.413*i);
+    petal.rotation.y=.446*sin(i+l);petal.rotation.x=.299*cos(l+i)
    }else if(l===6){
     const m=leaf(g,leaves[(3*i+1)%5],px+dx,py+dy,d+.137,1.52*r,angle-i);
     m.rotation.y=.53*sin(angle+i)
-   }else bud(buds,c,px+dx,py+dy,d+.06,r*.88,angle);
+   }else if(l!==4)bud(buds,c,px+dx,py+dy,d+.151,r*.783,angle);
   }
   if(i%4===1)for(let j=0;j<6;j++){
    const c=pick(pink),u=px+R(-.16,.12),v=py-.366-j*.131;
-   if(j%2===0)bloom(buds,c,u,v,z+.523,.213-j*.014,i+j).rotation.y=.68*cos(i);
+   if(j%2===0)bloom(buds,c,u,v,z+.563,.231-j*.016,i+j).rotation.y=.52*cos(i);
    else bud(buds,c,u,v,z+.389,.153-j*.012,i-j)
   }
  }

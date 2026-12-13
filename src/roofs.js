@@ -1,4 +1,5 @@
 import {moving} from './motion.js';
+import {leaf,bud,bloom} from './mould.js';
 import {town,group,box,rock,cyl,orb,line,PI,TAU,cos,sin,wall,buildings,clamp,lerp} from './engine.js';
 
 // Each route joins two actual roof edges, in a lane clear of both chimneys.
@@ -25,8 +26,11 @@ function trellis(index,side,at){
   box(g,oak,i*.638,y*.5,0,.107,y+.19,.157);
   for(let j=0;j<y;j+=.58){
    const u=i*(.647+.097*sin(2*j)),f=j+.322;
-   rock(g,j%2<1?0x488945:0x86bb3c,u,f,.085,.201,.36,.144).rotation.z=-i*.452;
-   if(j%3<1.6)for(let k=0;k<4;k++)rock(g,k%2?0xf93777:0xff6aa4,u+.148*cos(k*2),f+.153*sin(k*2),.187,.112,.128,.111)
+   leaf(g,j%2<1?0x488249:0x84a634,u,f,.096,.367,-i*(.447+.28*sin(6*j)));
+   if(j%3<1.6){
+    bloom(g,j%2<1?0xeb2867:0xff5988,u+i*.074,f,.234,.218+.031*cos(3*j),i*2+j).rotation.y=.25*i;
+    bud(g,0xfa5277,u+i*.189,f+.18,.171,.089,i+j)
+   }
   }
  }
  for(let j=.29;j<y;j+=.488)box(g,light,0,j,.026,1.373,.103,.146,.062);
