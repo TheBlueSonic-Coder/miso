@@ -2,6 +2,7 @@ import {T,scene,camera,group,orb,cyl,mesh,ring,shade,soft,inside,geo,PI,TAU,cos,
 import {clayMat} from './clay.js';
 import {castShadows} from './cast.js';
 import {cord} from './sculpt.js';
+import {muzzle,iris,tabbyMarks,earShape} from './faces.js';
 export const coats=[
  [0xff9337,0xc85324,0xfff1d1,0xffb278,0xe93838],
  [0x475678,0x273653,0xfff8e6,0x738195,0x32baaa],
@@ -12,7 +13,7 @@ export const coats=[
 ];
 import {defaults,palette,eyes} from './looks.js';
 const ink=0x271e32,vanilla=0xfff5db,pink=0xffa39c;
-const glaze=()=>new T.MeshPhongMaterial({shininess:89,specular:0x635955});
+const glaze=(vertexColors=false)=>new T.MeshPhongMaterial({shininess:93,specular:0x211b16,vertexColors});
 const others=[null,{fur:5,mark:6,eye:1,other:1},{pattern:4,fur:7,eye:3,other:3,fluff:1,tail:1},{pattern:0,fur:4,mark:5,eye:0,other:0,ear:1},{pattern:1,fur:6,eye:1,other:1,ear:2,tail:1},{pattern:3,fur:0,mark:8,eye:2,other:4}];
 const all=[],anim=[];
 const sat=n=>clamp(n,0,1),smooth=(a,b,u)=>{let t=sat((u-a)/(b-a));return t*t*(3-2*t)};
@@ -23,7 +24,7 @@ function mantle(p,x,y,z,rx,ry,rz,detail){
  g.userData.baseShape=g.attributes.position.clone();
  g.setAttribute('color',new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3));
  const m=mesh(p,g,clayMat({vertexColors:true},'coat'),x,y,z,rx,ry,rz);
- m.frustumCulled=false;return g
+ m.frustumCulled=false;return m
 }
 // Paint continuous markings in local surface coordinates, including the back of the head.
 function paint(g,head,a){
@@ -77,7 +78,7 @@ function paint(g,head,a){
   }
   const imprint=.009*sin(x*8+y*4+z)*cos(y*9-z*4)+.005*cos(10*z+7*x);
   const lift=1+imprint+(head?.039:.034)*relief;
-  const cheek=head?1+.054*Math.exp(-((y+.23)**2)*7)-.031*y:1;
+  const cheek=head?1+.086*Math.exp(-((y+.235)**2)*7)-.022*y:1;
   g.attributes.position.setXYZ(i,x*lift*cheek,y*lift,z*lift*(head?1+.029*smooth(-.12,-.58,y):1));
   tmp.multiplyScalar(.88+.12*(y*.5+.5)-.18*relief*(1-relief));
   col.setXYZ(i,tmp.r,tmp.g,tmp.b)
@@ -93,38 +94,6 @@ function paint(g,head,a){
  for(let i=0;i<=count;i++){
   normals.setXYZ(i,0,1,0);normals.setXYZ(p.count-i-1,0,-1,0)
  }
-}
-// Roll little pieces of coloured clay straight onto the face. The normal
-// gives each stamp the same gentle rise all the way around the cheeks.
-function tabbyMarks(h,material){
- const marks=group(h);
- function stamp(x,y,w,height,roll){
-  const z=-Math.sqrt(1-x*x-y*y);
-  const m=orb(marks,material,.608*x,.526*y,.516*z,w,height,.036,14);
-  m.quaternion.setFromUnitVectors(v(0,0,-1),v(x/.608,y/.526,z/.516).normalize());
-  m.rotateZ(roll)
- }
- stamp(.007,.88,.061,.112,-.07);
- for(const s of [-1,1]){
-  stamp(.252*s,.719+.018*s,.077,.05,-s*.31);
-  stamp(.535*s,.555-.026*s,.087,.049,-s*.46);
-  stamp(.826*s,.248+.018*s,.051,.089,s*.37);
-  stamp(.922*s,.039,.059,.074,s*.21)
- }
- return marks
-}
-function earShape(s){
- const pts=[],faces=[];
- for(let i=0;i<=12;i++){
-  const t=i<=10?i/10:1+(i-10)*.024;
-  const f=i<=10?Math.pow(1-.944*t,.68):i===11?.095:0;
-  for(let j=0;j<18;j++){
-   const a=j*TAU/18;
-   pts.push(.232*f*cos(a)+s*.083*t,.415*t,.167*f*sin(a)+.024*t-.022*sin(PI*t))
-  }
-  if(i)for(let j=0;j<18;j++){let a=(i-1)*18+j,b=(i-1)*18+(j+1)%18;faces.push(a,a+18,b,b,a+18,b+18)}
- }
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setIndex(faces);g.computeVertexNormals();return g
 }
 function tailMesh(p){
  const n=36,m=14,g=new T.BufferGeometry(),idx=[];
@@ -146,7 +115,7 @@ function tailMesh(p){
   const rings=[0,3,5,6].includes(a.pattern);
   for(let i=0;i<=n;i++){
    const c=new T.Color(i>26&&[2,3,5].includes(a.pattern)?cream:rings&&(i+1)%8>=4&&i<31?mark:fur);
-   if(rings&&a.pattern===0&&(i+1)%8>=4&&i<31)c.multiplyScalar(.68);
+   if(rings&&a.pattern===0&&(i+1)%8>=4&&i<31)c.multiplyScalar(.52);
    for(let j=0;j<m;j++)col.setXYZ(i*m+j,c.r,c.g,c.b)
   }
   col.needsUpdate=true
@@ -160,7 +129,7 @@ function tailMesh(p){
    point(u*l,center);point((u+.003)*l,next);
    tangent.subVectors(next,center).normalize();
    e2.crossVectors(tangent,e1).normalize();e1.crossVectors(e2,tangent).normalize();
-   const r=(typ===1?.146+.066*sin(PI*u):.139-.012*u)*(1+.024*cos(i*PI/2));
+   const r=(typ===1?.146+.066*sin(PI*u): .143-.009*u)*(1+.024*cos(i*PI/2));
    for(let j=0;j<m;j++){
     const a=TAU*j/m;
     radial.copy(e1).multiplyScalar(cos(a)*cos(k)).addScaledVector(e2,sin(a)*cos(k)).addScaledVector(tangent,sin(k));
@@ -194,7 +163,8 @@ export class Cat{
    this.materials[role]=clayMat({},recipe)
   }
   const c=this.materials;
-  this.back=mantle(p,0,0,0,.432,.415,.789,id?62:102);
+  this.body=mantle(p,0,0,0,.432,.415,.789,id?56:94);
+  this.back=this.body.geometry;
   this.fuzz=group(p);
   for(const s of [-1,1])for(let j=0;j<4;j++){
    const u=orb(this.fuzz,j===0?c.bib:c.fur,s*(.276+.023*j),.042-j*.044,-.49+.26*j,.141,.246,.265,10);
@@ -208,18 +178,20 @@ export class Cat{
    const lower=orb(p,c.fur,0,0,0,.114,.242,.12);
    const heel=orb(p,c.fur,0,0,0,.123,.135,.124);
    const paw=group(p);
-   orb(paw,c.feet,0,0,-.029,.18,.122,.193,16);
-   orb(paw,c.feet,0,.06,.019,.119,.148,.119);
+   orb(paw,c.feet,0,0,-.029,.184,.13,.199,16);
+   orb(paw,c.feet,0,.06,.019,.129,.153,.131);
    orb(paw,0xda8389,0,-.117,-.019,.076,.016,.066,10);
    for(let i=-1;i<=1;i++){
-    orb(paw,c.feet,i*.101,-.017,-.139+.023*Math.abs(i),.079,.097,.1,12);
+    const toe=orb(paw,c.feet,i*.103,-.018,-.138+.018*Math.abs(i),.087,.105,.107-i*a*.004,12);
+    toe.rotation.y=-i*.151;
     orb(paw,0xf5a9a0,i*.091,-.109,-.152+.016*Math.abs(i),.032,.015,.032,8)
    }
    this.legs.push({upper,lower,heel,paw,a,b})
   }
   this.head=group(p,0,.434,-.572);
   const h=this.head;
-  this.face=mantle(h,0,0,0,.604,.526,.516,id?72:114);
+  this.face=mantle(h,0,0,0,.604,.526,.516,id?66:108).geometry;
+  muzzle(h,c.muzzle,c.footDot);
   this.marks=tabbyMarks(h,c.mark);
   this.ears=[];this.eyes=[];this.earTufts=[];this.cheeks=group(h);
   for(let s of [-1,1]){
@@ -233,30 +205,28 @@ export class Cat{
     orb(this.cheeks,c.patch,s*(.467-i*.022),-.055-i*.09,-.054,.186,.13,.227,12).rotation.z=s*(.23+.314*i)
    }
    // Rounded irises, shaded rims, separate pupils and two catchlights.
-   const eye=group(h,.246*s,.004,-.47,-s*.39),pupil=group(eye);
+   const eye=group(h,.257*s,.013,-.466,-s*.41),pupil=group(eye);
    const lid=cord(h,'lid',c.line,[[-.103,-.013,-.004],[0,.025,-.021],[.103,-.013,-.004]],u=>.012+.007*sin(PI*u),8);
    lid.position.copy(eye.position);lid.rotation.copy(eye.rotation);
    this.eyes.push({eye,pupil,lid});
-   orb(eye,ink,0,0,0,.121,.146,.052,18);
-   orb(eye,s===1?c.eye:c.other,0,-.009,-.012,.113,.136,.052,18);
-   orb(pupil,0x211722,0,.009,-.048,.078,.102,.029,18);
-   orb(pupil,0xfff6e8,.029,.065,-.073,.03,.035,.015,10);
-   orb(pupil,0xfffeef,-.019,-.044,-.073,.012,.015,.01,8);
+   orb(eye,ink,0,0,0,.121,.142,.052,18);
+   iris(eye,s===1?c.eye:c.other);
+   orb(pupil,0x231924,0,.016,-.046,.078,.096,.031,18);
+   orb(pupil,0xffe1a8,.024,.059,-.073,.027,.031,.012,10);
+   orb(pupil,0xffedcb,-.014,-.027,-.076,.01,.013,.009,8);
    eye.traverse(part=>{
     if(!part.isMesh)return;
     const tint=part.material.color;
-    part.material=glaze();part.material.color=tint;
+    part.material=glaze(!!part.geometry.attributes.color);part.material.color=tint;
    });
-   orb(h,c.muzzle,s*.118,-.204,-.435,.22,.161,.131,24);
-   orb(h,0xf78771,s*.38,-.144,-.388,.049,.023,.014).rotation.y=-s*.748;
+   orb(h,0xf78771,s*.368,-.122,-.408,.036,.019,.012).rotation.y=-s*.748;
    for(let j=0;j<3;j++){
-    const y=-.178-j*.028;
-    cord(h,'whisker'+s+j,c.whisker,[[s*.274,y,-.495],[s*.492,y+.042-.033*j,-.479],[s*(.714-.019*j),y+.068-.074*j,-.423]],u=>.014-.006*u,6,7);
-    orb(h,c.footDot,s*(.163+.044*(j%2)),-.161-j*.035,-.564+.005*(j%2),.013)
+    const y=-.177-j*.029;
+    cord(h,'whisker'+s+j,c.whisker,[[s*.257,y,-.479],[s*.492,y+.039-.028*j,-.468],[s*(.717-.027*j),y+.07-.068*j,-.411]],u=>.012-.005*u,6,7);
    }
-   cord(h,'smile'+s,c.line,[[0,-.174,-.584],[s*.041,-.21,-.576],[s*.082,-.214,-.571],[s*.117,-.195,-.568]],.011,7)
+   cord(h,'smile'+s,c.line,[[0,-.17,-.57],[s*.036,-.195,-.564],[s*.079,-.202,-.563],[s*.116,-.18,-.551]],.0105,7)
   }
-  this.jaw=group(h,0,-.222,-.562);
+  this.jaw=group(h,0,-.21,-.558);
   orb(this.jaw,0x542639,0,0,0,.061,.049,.023);
   orb(this.jaw,0xfc8991,0,-.017,-.018,.041,.028,.02);
   const nose=geo('button-nose',()=>{
@@ -264,8 +234,8 @@ export class Cat{
    for(let i=0;i<p.count;i++)p.setX(i,p.getX(i)*(.95+.36*p.getY(i)));
    g.computeVertexNormals();return g
   });
-  mesh(h,nose,clayMat({color:0xe74c5f},'glaze'),0,-.132,-.576,.076,.054,.046);
-  orb(h,0xffaa92,.011,-.113,-.616,.024,.01,.006);
+  mesh(h,nose,clayMat({color:0xe74c5f},'glaze'),0,-.133,-.559,.073,.051,.044);
+  orb(h,0xffaa92,.011,-.115,-.596,.018,.009,.006);
   const neck=group(p,0,.209,-.338);this.neck=neck;
   this.collar=ring(neck,c.trim,0,0,0,.423,.078,38);
   this.collar.rotation.x=PI/2-.36;
@@ -297,14 +267,14 @@ export class Cat{
   this.look={...a};
   const pal=palette(a),c=this.materials;
   const colours={...pal,left:a.pattern===3?pal.mark:pal.fur,right:pal.fur,
-   muzzle:a.pattern===4?0xffe5c6:pal.bib,patch:pal.base,line:ink,whisker:0xfff7e5,footDot:0xac6b5f};
+   muzzle:a.pattern===4?0xffe5c6:pal.bib,patch:pal.base,line:ink,whisker:0xffefd1,footDot:0x754132};
   if([1,6].includes(a.pattern)&&[5,6,7,8].includes(a.fur)){
    colours.muzzle=0x795866;colours.line=0xffd6b8;colours.footDot=0xffc6b0
   }
   if(a.pattern===1&&a.fur===3)colours.whisker=0x917570;
   for(const key of Object.keys(c))c[key].color.setHex(colours[key]);
   this.marks.visible=a.pattern===0;
-  c.mark.color.multiplyScalar(.63);
+  c.mark.color.multiplyScalar(.57);
   paint(this.face,true,a);paint(this.back,false,a);this.tail.colour(a);
   this.bodySize=this.size*[.803,1,1.102][a.build];
   this.root.scale.setScalar(this.bodySize);
@@ -352,9 +322,13 @@ export class Cat{
   const hop=this.hop>0?sin(PI*this.hop/.58)*.287:0;
   this.hop=Math.max(0,this.hop-dt);this.call=Math.max(0,(this.call||0)-dt);
   const lift=airborne?0:(.066+.056*fast)*Math.abs(sin(beat))*(1-.79*creep)*pace;
-  const y0=.716-.09*sniff-peek*(.166+.126*cos(t*2.7))+lift+.013*sin(3.05*t+this.id)-squash*.19+climb*.38-nap*.284-.135*stretch-.189*sit-.191*roll+claw*.141-.066*knead;
+  const y0=.716-.09*sniff-peek*(.166+.126*cos(t*2.7))+lift+.013*sin(3.05*t+this.id)-squash*.19+climb*.38-nap*.284-.135*stretch-.209*sit-.191*roll+claw*.141-.066*knead;
   this.root.position.set(this.x,this.y+hop,this.z);this.root.rotation.y=this.yaw;
   const p=this.torso;
+  // Soft tissue settles around planted limbs. Keep the skeleton, camera
+  // and collision volume independent of this short change of shape.
+  const load=sat(.75*squash+.42*sit+.48*nap);
+  this.body.scale.set(.432*(1+.109*load),.415*(1-.165*load),.789*(1+.074*load));
   p.position.set(roll*.382,y0,sit*.018);
   p.rotation.x=(airborne?clamp(this.vy*.051,-.407,.394):.041*pace*sin(beat*2)-squash*.107+climb*1.054)+.417*sit-.437*stretch+.938*claw-.118*knead;
   p.rotation.y=.041*pace*cos(beat)*(1-fast);
@@ -381,7 +355,7 @@ export class Cat{
    if(fore){
     z-=stretch*.64+knead*.149;
     y+=knead*(.099+.098*sin(t*8*a));
-    z+=.035*knead*cos(t*8*a)-.027*sit+.157*nap;x-=a*.012*sit;
+    z+=.035*knead*cos(t*8*a)-.027*sit+.157*nap;x-=a*.016*sit;
    }else{
     z-=.307*sit+.224*nap+.215*claw;
     x+=.119*a*sit
@@ -409,8 +383,11 @@ export class Cat{
    const dy=foot.y-hip.y,dz=foot.z-hip.z,length=Math.max(.01,Math.hypot(dy,dz));
    const bend=clamp(Math.sqrt(Math.max(0,.36*.36-.25*length*length)),.031,.216);
    joint.lerpVectors(hip,foot,.518);joint.z+=b*dy*bend/length;joint.y-=b*dz*bend/length;
-   muscle(upper,hip,joint,fore?.144:.176);
-   muscle(lower,joint,foot,.111);heel.position.copy(joint);paw.position.copy(foot);
+   muscle(upper,hip,joint,fore?.15:.176+.047*sit);
+   const weight=this.pawsDown?sat(1-(y-.112)*8)*(1-roll)*(1-claw)*(fore&&a===1?1-Math.max(wave,cleaning):1):0;
+   const squeeze=weight*(.062+.037*load);
+   paw.scale.set(1+.8*squeeze,1-squeeze,1+.39*squeeze);
+   muscle(lower,joint,foot,.122);heel.position.copy(joint);paw.position.copy(foot);
    paw.quaternion.copy(invert);
    if(airborne)paw.rotation.x+=b*.64;
    if(fore&&a===1)paw.rotation.x+=1.12*cleaning+1.81*wave;
@@ -434,7 +411,7 @@ export class Cat{
   this.lookYaw=turn(this.lookYaw,ly*(1-.71*pace),1-Math.exp(-dt*5.3));
   this.lookPitch=lerp(this.lookPitch,lx,1-Math.exp(-dt*5.1));
   const look=(1-nap)*(1-cleaning)*(1-roll)*(1-eat)*(1-claw);
-  head.position.set(.019*pace*sin(beat),.427-.435*roll-.177*nap-.339*eat+.071*stretch-.05*cleaning-.11*sit,-.549-.189*eat-.095*stretch+.142*nap+.05*sit);
+  head.position.set(.019*pace*sin(beat),.435-.435*roll-.177*nap-.339*eat+.071*stretch-.05*cleaning-.085*sit,-.549-.189*eat-.095*stretch+.142*nap+.05*sit);
   head.position.z-=.165*sniff+.042*breathe-.235*peek;
   head.position.y+=.11*peek+.022*breathe-.096*sniff;
   head.rotation.y=look*(this.lookYaw+(1-pace)*(.109*sin(t*1.61+this.id)+.049*sin(2*t)))-cleaning*.44+nap*.89+.316*roll;
@@ -467,9 +444,9 @@ export class Cat{
    const curl=sit*(1-cleaning)*(1-peek)*(1-nap)*(1-roll);
    if(curl){
     const q=1-u,b=3*u*q*q,c=3*u*u*q,d=u*u*u;
-    pos.lerp(scratch.set(.961*b+.542*c+(.954+.065*sway)*d,
-     .019*q*q*q-.166*b+.68*c+(1.119+.032*sway)*d,
-     .557*q*q*q+.826*b+.28*c+.091*d),curl)
+    pos.lerp(scratch.set(.904*b+.571*c+(1.058+.083*sway)*d,
+     .019*q*q*q-.193*b+.741*c+(1.276+.051*sway)*d,
+     .557*q*q*q+.826*b+.404*c+.126*d),curl)
    }
   })
  }
@@ -494,7 +471,7 @@ export function prepareCats(){
  }
  for(const arr of list.values()){
   const g=arr[0].geometry;
-  const obj=new T.InstancedMesh(g,arr[0].material.isMeshPhongMaterial?glaze():clayMat({side:arr[0].material.side,vertexColors:!!g.attributes.color},arr[0].material.userData.pressed),arr.length);
+  const obj=new T.InstancedMesh(g,arr[0].material.isMeshPhongMaterial?glaze(!!g.attributes.color):clayMat({side:arr[0].material.side,vertexColors:!!g.attributes.color},arr[0].material.userData.pressed),arr.length);
   // The cat often fills the foreground. Draw the opaque parts early so
   // they can mask expensive lighting on the courtyard behind them.
   obj.renderOrder=-1;
@@ -522,7 +499,7 @@ function pawShadows(a){
   const reach=clamp(1-(foot.y-ground-.113*size)/(.17*size),0,1);
   if(reach<.06)continue;
   foot.y=ground+contact.position.y-floor+.002;
-  scratch.set(size*.54*reach,size*.67*reach,1);
+  scratch.set(size*.602*reach,size*.69*reach,1);
   padMatrix.compose(foot,contact.quaternion,scratch);
   pads.setMatrixAt(pads.count++,padMatrix)
  }

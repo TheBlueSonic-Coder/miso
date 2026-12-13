@@ -197,9 +197,12 @@ for(let i=0;i<presets.length;i++){
    else assert.ok(tip.x>.76*pet.bodySize&&tip.y>head.y+.32*pet.bodySize,'Missing raised tail');
    for(const {paw} of pet.legs){
     const height=paw.getWorldPosition(mod.exports.v()).y/pet.bodySize;
-    assert.ok(Math.abs(height-.112)<.005,'Sitting paw drifted off the ground')
+    assert.ok(Math.abs(height-.112)<.005,'Sitting paw drifted off the ground');
+    assert.ok(paw.scale.x>1.04&&paw.scale.y<.947,'A planted paw should carry weight')
    }
   }
+  if(trick==='sit')assert.ok(pet.body.scale.x>.44&&pet.body.scale.y<.4,'Haunches did not settle');
+  if(trick==='jump')assert.ok(pet.legs.every(({paw})=>paw.scale.equals(mod.exports.v(1,1,1))));
   if(trick==='blink'||trick==='sleep')assert.ok(pet.eyes.every(e=>e.lid.visible&&!e.eye.visible));
   if(trick==='run')assert.ok(pet.eyes.every(e=>!e.lid.visible&&e.eye.visible))
  }
