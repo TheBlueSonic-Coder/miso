@@ -25,12 +25,16 @@ export function daylight(h){
  const warm=ramp(4.84,5.82,h)*ramp(8.14,5.97,h)+ramp(16.28,19.98,h)*ramp(21.62,20.16,h);
  const night=1-ramp(5,6.35,h)*ramp(21.05,19.22,h);
  const a=(h<12?h+24:h)-20.5;
- return {day,warm,night,sun:v(.228*cos(angle),sin(angle)*.95,-.88+.53*sin(angle)).normalize(),
+ const sun=v(.228*cos(angle),sin(angle)*.95,-.88+.53*sin(angle)).normalize();
+ // The bright solar disc has radius .066 in sky space. Let twilight
+ // and the first stars begin before its rim sets, then reveal the moon.
+ const moonlight=night*ramp(-.08,-.158,sun.y);
+ return {day,warm,night,sun,moonlight,
   moon:v(.122*cos(a*PI/9),.265*sin(a*PI/9)+.015,-.98).normalize()}
 }
-const uni={palm:{value:surface},pressure:{value:1},uDay:{value:1},uGold:{value:0},uNight:{value:0},uSun:{value:v()},uMoon:{value:v()},time:{value:0},uWarm:{value:0}};
+const uni={palm:{value:surface},pressure:{value:1},uDay:{value:1},uGold:{value:0},uNight:{value:0},uMoonlight:{value:0},uSun:{value:v()},uMoon:{value:v()},time:{value:0},uWarm:{value:0}};
 const header=`varying vec3 wp;
- uniform float uDay,uGold,uNight,time,uWarm;
+ uniform float uDay,uGold,uNight,uMoonlight,time,uWarm;
  uniform vec3 uSun,uMoon;
  uniform sampler2D palm;
  uniform float pressure;
@@ -70,12 +74,12 @@ const skySource=header+`
      vec2 off=fract(uv)-vec2(.21+.57*hash(cell+1.),.2+.56*hash(cell-2.));
      float s=1.-smoothstep(.01,.078+.105*hash(cell+4.),length(off));
      col+=vec3(.98,.96,.82)*s*step(.934,key)*(.69+.26*sin(time*1.6+key*605.))*smoothstep(.025,.22,h)*uNight;
-     col+=vec3(.32,.413,.62)*exp(-10.*m)*uNight;
-     col=mix(col,vec3(1.,.97,.846),uNight*(1.-smoothstep(.046,.048,m)));
+     col+=vec3(.32,.413,.62)*exp(-10.*m)*uMoonlight;
+     col=mix(col,vec3(1.,.97,.846),uMoonlight*(1.-smoothstep(.046,.048,m)));
      vec2 q=p.xy-uMoon.xy;
      float crater=1.-smoothstep(.007,.009,length(q-vec2(.019,.013)));
      crater+=1.-smoothstep(.004,.006,length(q+vec2(.016,.019)));
-     col-=.069*crater*step(m,.046)*uNight;
+     col-=.069*crater*step(m,.046)*uMoonlight;
    }
    col+=uWarm*vec3(.11,.019,-.09);
    gl_FragColor=vec4(pow(max(col,vec3(0.)),vec3(2.2)),1.);
@@ -107,7 +111,7 @@ const seaSource=header+`
   col+=rippleEdge*mix(vec3(.118,.192,.179),vec3(.253,.092,.119),uGold);
   vec2 eye=normalize(delta);
   float b=pow(max(dot(eye,normalize(uSun.xz)),0.),43.)*uGold;
-  float m=pow(max(dot(eye,normalize(uMoon.xz)),0.),92.)*uNight;
+  float m=pow(max(dot(eye,normalize(uMoon.xz)),0.),92.)*uMoonlight;
   float streak=.09+.092*rip+.493*smoothstep(.299,.78,rip)+.144*rippleEdge;
   col+=(b*vec3(.978,.545,.183)+m*vec3(.54,.69,.846))*streak;
   col+=uWarm*vec3(.09,.022,-.058);
@@ -227,9 +231,9 @@ export function keyDirection(h){
 }
 let lastSun=-1;
 export function updateSky(h,t){
- const {day,warm,night,sun:dir,moon}=daylight(h);
+ const {day,warm,night,sun:dir,moon,moonlight}=daylight(h);
  uni.time.value=t;uni.uSun.value.copy(dir);uni.uMoon.value.copy(moon);
- uni.uDay.value=day;uni.uGold.value=warm;uni.uNight.value=night;
+ uni.uDay.value=day;uni.uGold.value=warm;uni.uNight.value=night;uni.uMoonlight.value=moonlight;
  sky.position.copy(camera.position);
  const mix=(c,[d,w,n])=>c.copy(n).lerp(d,day).lerp(w,warm);
  mix(scene.fog.color,palette[0]);mix(hemisphere.color,palette[1]);mix(hemisphere.groundColor,palette[2]);mix(sun.color,palette[3]);

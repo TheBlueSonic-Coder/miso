@@ -127,9 +127,13 @@ assert.equal(town.home,1);assert.equal(town.scarf,1);assert.equal(town.hour,16.5
 assert.equal(timeText(town.hour),'16:30');assert.equal(period(town.hour),'Afternoon');
 assert.equal(daylight(0).night,1);assert.equal(daylight(13).day,1);assert.ok(daylight(20).warm>.9);
 for(let minute=0;minute<1440;minute++){
- const h=minute/60,{moon,sun,day,warm,night}=daylight(h);
+ const h=minute/60,{moon,sun,day,warm,night,moonlight}=daylight(h);
  assert.ok(Math.abs(moon.length()-1)<.0001&&Math.abs(sun.length()-1)<.0001);
- assert.ok([day,warm,night].every(n=>Number.isFinite(n)&&n>=0&&n<=1));
+ assert.ok([day,warm,night,moonlight].every(n=>Number.isFinite(n)&&n>=0&&n<=1));
+ assert.ok(moonlight<=night);
+ if(sun.y>=-.08)assert.equal(moonlight,0,'Two bright discs above the harbour at '+timeText(h));
+ if(h<4.75||h>=21.25)assert.equal(moonlight,1);
+ if(minute)assert.ok(Math.abs(moonlight-daylight((minute-1)/60).moonlight)<.08)
  if(minute%12===0)updateSky(h,minute)
 }
 const sample=restore({});

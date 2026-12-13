@@ -133,6 +133,10 @@ try{
    await tick(220);await tick(180);await shot('skyline');
    await walk('w',5610);await tick(330);await tick(320);
    await shot('quay');
+   // At the quay the two discs used to overlap the same sunset.
+   await p.keyboard.press('t');await p.locator('[data-hour="22.25"]').dispatchEvent('click');
+   for(let i=0;i<16&&(i<6||await p.locator('#toast').isVisible());i++)await tick(280);
+   await shot('moon-sea');
    await p.keyboard.press('t');await p.locator('[data-hour="8"]').dispatchEvent('click');
    await tick(340);await tick(290);await shot('sea')
   }
