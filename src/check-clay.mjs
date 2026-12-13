@@ -123,6 +123,16 @@ export function checkClay(game){
  const batches=new Set();
  moving.traverse(m=>{if(m.isMesh)batches.add(m.userData.batch)});
  assert.ok(batches.size>0&&batches.size<45);
+ const surfaces=new Set();
+ for(const group of [moving,scene])group.traverse(m=>{
+  const g=m.geometry;
+  if(!g||surfaces.has(g))return;
+  surfaces.add(g);
+  assert.ok(g.attributes.position.array.every(Number.isFinite),'Invalid mesh '+g.name);
+  if(g.attributes.normal)assert.ok(g.attributes.normal.array.every(Number.isFinite),'Invalid normals '+g.name)
+ });
+ assert.ok([...batches].some(m=>m.material.userData.pressed==='fabric'&&m.count>0),'Sails missing');
+ console.log('Finite geometry across',surfaces.size,'buffers and',batches.size,'moving batches passed.');
  const submitted=()=>[...batches].reduce((sum,m)=>sum+m.count,0);
  assert.ok(submitted()>0);
  // Aim at a feather, then collect it. Its entire animated hierarchy must vanish.

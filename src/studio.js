@@ -1,4 +1,5 @@
-import {bloom,leaf} from './mould.js';
+import {bloom,leaf,flowerpot} from './mould.js';
+import {boatModel,cloud} from './harbour.js';
 import {look,temperature} from './clay-settings.js';
 import {T,renderer,box,group,orb,rock,cyl,line,ring,mesh,shade,PI,TAU,sin,cos,lerp,v,clamp} from './engine.js';
 import {Cat} from './cats.js';
@@ -19,20 +20,12 @@ function houses(stage,x,z,w){
  }
 }
 function sail(stage,x,z,k){
- const g=group(stage,x,-2.018,z);g.scale.setScalar(k);
- const hull=cyl(g,cream,0,0,0,1.22,.998,.377,12);hull.scale.z*=.49;
- box(g,coral,0,.093,.586,1.95,.096,.05);
- cyl(g,0xad7956,0,1.331,0,.03,.046,2.437);
- const geom=new T.BufferGeometry();
- geom.setAttribute('position',new T.Float32BufferAttribute([-.08,.38,0,-1.155,.38,0,-.08,2.08,0,.07,.38,0,.97,.38,0,.07,2.409,0],3));
- geom.computeVertexNormals();mesh(g,geom,new T.MeshBasicMaterial({side:T.DoubleSide,color:0xfffee8}),0,0,0);
- box(g,coral,.208,2.443,0,.38,.189,.056);
- return g
+ const g=group(stage,x,-2.018,z,.18);
+ g.scale.setScalar(k*.543);boatModel(g,coral);return g
 }
 function planters(g,x,y,z,s){
  const f=group(g,x,y,z);f.scale.setScalar(s);
- cyl(f,0xc45b3b,0,.42,0,.513,.351,.814,18);
- cyl(f,0xe27945,0,.812,0,.562,.562,.165,22);
+ flowerpot(f,0xdf7141,0,0,0,1.458);
  ring(f,cream,0,.577,0,.465,.027);
  for(let j=0;j<25;j++){
   const a=2.39*j,u=.69*rand(),h=.972+rand()*.74;
@@ -81,7 +74,11 @@ export function createStudio(){
  stage.add(ambient);
  const sun=new T.DirectionalLight(0xffeed3,2.04);sun.position.set(-4,7,4);stage.add(sun);
  const rim=new T.DirectionalLight(0xffc787,1.27);rim.position.set(4,4,-4);stage.add(rim);
- for(let i=0;i<8;i++)for(let j=0;j<5;j++)orb(stage,0xfffff5,-37+i*10+j*1.83,2.1+3*sin(i*2)+rand()*1.5,-37,3.432,1.275+rand(),2,11);
+ const clouds=group(stage,0,0,0,0,'cloud');
+ for(let i=0;i<8;i++){
+  let w=0;for(let j=0;j<5;j++)w+=rand()+rand();
+  cloud(clouds,-36+i*10,2.88+1.7*sin(i*1.53),-37,0,3.452+w*.34,i%3)
+ }
  houses(stage,-13,-28,10.9);houses(stage,13,-25,10.4);
  const light=group(stage,6.22,-2,-18.28);
  rock(light,0x498774,0,0,0,3.54,1.12,2.47);

@@ -1,4 +1,5 @@
 import {moving} from './motion.js';
+import {boatModel,cloud,wing} from './harbour.js';
 import {geo,town,mesh,orb,rock,cyl,group,box,plane,line,painted,T,PI,cos,sin,R,rng,pick,wall,zones,shade,spot,TAU,v} from './engine.js';
 import {makeSky,beacon,halo} from './summer.js';
 import {cobbledSquare} from './mould.js';
@@ -38,47 +39,42 @@ export function paving(){
  }
 }
 const boats=[],gulls=[],flashes=[];
-const sails=[0xffedc9,0xfffef4].map(color=>new T.MeshLambertMaterial({color,side:T.DoubleSide}));
 function sailBoat(x,z,scale,angle,color){
  const o=group(moving,x,-.8,z,angle);o.scale.setScalar(scale);
  boats.push({o,angle,phase:rng()*8});
- let body=cyl(o,0xfff5d6,0,.12,0,1,.76,.66,12);body.scale.x*=2.24;
- const band=cyl(o,color,0,.33,0,.99,.953,.125,12);band.scale.x*=2.25;
- let deck=cyl(o,0xb77851,0,.474,0,.918,.918,.07,12);deck.scale.x*=2.28;
- cyl(o,0x8c5f43,0,2.633,0,.043,.075,4.62);
- box(o,0xfff3e9,-.63,.717,0,1.21,.414,1.18,.12);
- box(o,color,-.63,.935,0,1.28,.084,1.23,.09);
- for(let k of [-1,1])for(let j=0;j<2;j++)box(o,0x47768b,-.4-j*.46,.74,k*.59,.326,.221,.046);
- for(let dir of [-1,1]){
-  const w=dir*1.78,top=dir===1?4.38:4.83;
-  const sail=geo('sail'+dir,()=>{
-   const g=new T.BufferGeometry();
-   g.setAttribute('position',new T.Float32BufferAttribute([dir*.1,1.32,0,w,1.32,0,dir*.1,top,0,dir*.68,2.12,.36],3));
-   g.setIndex([0,1,3,1,2,3,2,0,3]);g.computeVertexNormals();return g
-  });
-  mesh(o,sail,sails[dir===1?1:0],0,0,0);
-  line(o,0xb17850,[0,1.25,0],[w,1.25,0],.035);
- }
- const flag=cyl(o,color,-.37,4.939,0,0,.226,.78,3);flag.rotation.z=PI/2;
+ boatModel(o,color)
+}
+// Silhouettes for the far shore. Only the seaward faces need windows.
+function farRoof(){
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute([
+  -.58,0,.57,.58,0,.57,.52,.31,0,-.52,.31,0,-.58,0,-.57,.58,0,-.57
+ ],3));
+ g.setIndex([0,1,2,0,2,3,3,2,5,5,4,3,0,3,4,1,5,2,4,5,1,1,0,4]);
+ g.computeVertexNormals();return g
 }
 function makeIsland(x,z,w,height,d,light=false){
  const angle=Math.atan2(-x,12-z),g=group(town,x,-1.41,z,angle);
  for(let j=0;j<9;j++){
   const f=(j-4)/4;
   let r=R(.24,.55)*w,h=R(.5,1)*height*(1-Math.abs(f)*.67);
-  rock(g,pick([0x559b97,0x609b91,0x4e958e,0x528a89]),f*w*.8,0,R(-d*.32,d*.2),r,h,d*.6,1).castShadow=false;
+  orb(g,pick([0x559b97,0x609b91,0x4e958e,0x528a89]),f*w*.8,0,R(-d*.32,d*.2),r,h,d*.6,12).castShadow=false;
   rock(g,0xbbab90,f*w*.8,.1,d*.34,r,h*.4,d*.48).castShadow=false;
  }
  for(let j=0;j<26;j++){
   const f=R(-.81,.81),u=R(.9,2.5),y=R(.17,.6)*height*(1-Math.abs(f));
-  box(g,pick([0xfff6db,0xffecce,0xffd695]),f*w,y*.55,d*.63,u,y,u).castShadow=false;
-  box(g,0xcb6e4e,f*w,y*1.055,d*.63,u*1.06,.33,u*1.06).castShadow=false;
-  orb(g,0x478579,f*w+u*.5,y,d*.55,.57,R(.92,2.2),.57,7).castShadow=false;
+  const front=d*.638+.62*cos(j*3.359);
+  const home=group(g,f*w,y*.05,front,.063*sin(j*12));
+  box(home,pick([0xfff6db,0xffd1ab,0xffd695]),0,y*.5,0,u,y,u,.084).castShadow=false;
+  mesh(home,geo('farRoof',farRoof),j%3?0xcd5b3e:0xe47948,0,y-.046,0,u,u,u).castShadow=false;
+  if(y>1.68)for(const k of [-1,1])box(home,0x1d5964,k*u*.22,y-.631,u*.502,.185*u,.568,.09).castShadow=false;
+  orb(g,0x407b58,f*w+u*.5,y*.581,front+.39,.603,R(.92,2.2),.57,7).castShadow=false;
  }
  if(light){
   const p=group(g,1,0,d*.62);
   cyl(p,0xfff7d9,0,6,0,1.34,2.23,12);
-  cyl(p,0xd94737,0,8.42,0,1.51,1.684,2.21);
+  cyl(p,0xd94737,0,8.42,0,1.57,1.814,2.21);
+  for(const y of [6.01,10.784])box(p,0x24476e,0,y,y<7?1.73:1.384,.534,.907,.231,.22).castShadow=false;
   cyl(p,0x3b596e,0,12,0,1.923,1.812,.52);
   cyl(p,beacon,0,13,0,1.15,1.23,1.72);
   const bulb=p.localToWorld(v(0,13,0));halo(bulb.x,bulb.y,bulb.z,10);
@@ -89,10 +85,17 @@ export function scenery(){
  makeSky();
  const clouds=group(town,0,0,0,0,'cloud');
  for(let i=0;i<24;i++){
-  let a=TAU*i/24,dx=sin(a)*90,dz=cos(a)*90,y=R(10,27);
+  const a=TAU*i/24,dx=sin(a)*90,dz=cos(a)*90,y=R(10,27);
+  // Each bank uses the same 24 samples as the old eight puffs. Keep the
+  // remaining coastline, foliage and roof generation in their original sequence.
+  let mass=0,squash=0;
   for(let j=0;j<8;j++){
-   const m=orb(clouds,0xfffdf2,dx+cos(a)*(j-4)*3.3,y+R(.2,3),dz-sin(a)*(j-4)*3.3,R(3,6.2),R(1.2,4),4,14);m.castShadow=false
+   mass+=R(.2,3)+R(3,6.2);squash+=R(1.2,4)
   }
+  const hero=i===12,r=hero?16.13:mass*.182;
+  const m=cloud(clouds,dx+(hero?11:0),hero?22.475:y+1.73,dz,a,r,i%3);
+  if(!hero)m.scale.y*=squash/24;
+  if(i%4===1)cloud(clouds,dx+10.5*cos(a),y-.28,dz-10.5*sin(a),a,4.017,2)
  }
  makeIsland(-47,-77,28,17,19);makeIsland(33,-75,19,11,16,true);makeIsland(88,-37,32,16,27);makeIsland(-80,23,23,14,13);makeIsland(-46,84,32,21,22);
  makeIsland(34,96,28,12,17);makeIsland(95,48,33,17,19);
@@ -101,10 +104,15 @@ export function scenery(){
   const g=group(moving),wings=[];
   for(let k of [-1,1]){
    let a=group(g);wings.push(a);
-   line(a,0xfff8e6,[0,0,0],[k*.35,.126,0],.056,.036);
-   line(a,0xfff8e6,[k*.35,.126,0],[k*.72,.047,0],.039,.008)
+   wing(a,k)
   }
-  gulls.push({g,wings,h:R(5,13),x:R(-27,25),z:j<6?-27:R(5,42),f:R(0,7)});
+  orb(g,0xffe9bd,0,-.004,0,.096,.074,.173,8);
+  const b={g,wings,h:R(5,13),x:R(-27,25),z:j<6?-27:R(5,42),f:R(0,7)};
+  if(j<3){
+   b.x=-2+j*4.28;b.z=-37-j*2.87;b.h=6.16+j*1.18;
+   g.scale.setScalar(1.08+.12*j)
+  }
+  gulls.push(b);
  }
  for(let i=0;i<600;i++){
   let x=R(-66,66),z=R(-60,64);if(Math.abs(x)<34&&z>-16&&z<40)continue;
@@ -112,7 +120,8 @@ export function scenery(){
   m.castShadow=false;
  }
  for(let j=0;j<55;j++){
-  const m=orb(moving,0xffffff,R(-32,32),-.77,R(-44,-17),.32,.04,.064,6);flashes.push(m)
+  const m=orb(moving,0xffefc1,R(-32,32),-.781,R(-44,-17),.32,.04,.064,6);
+  flashes.push({m,x:m.position.x,z:m.position.z})
  }
  for(let [x1,x2,z1,z2] of zones.slice(1)){
   const x=(x1+x2)*.5,z=(z1+z2)*.5,rot=x2-x1>5?PI/2:0,d=Math.max(x2-x1,z2-z1);
@@ -134,5 +143,8 @@ export function coastTick(t){
   wings.forEach((b,i)=>b.rotation.z=(i?1:-1)*(.18+.39*sin(t*4+f)*Math.pow(cos(a*4),4)))
  }
  for(let {o,phase} of boats){o.position.y=-.801+sin(phase+t*1.3)*.094;o.rotation.z=.064*sin(t+phase);o.rotation.x=.046*cos(t+phase)}
- flashes.forEach((m,i)=>{let s=Math.max(0,sin(t*2.81+i*4));m.scale.set(.42*s,.059*s,.074*s)})
+ flashes.forEach(({m,x,z},i)=>{
+  const a=t*1.47+i*4,s=Math.max(0,sin(a));
+  m.position.set(x+.36*cos(a),-.785+.031*s,z+.145*sin(.79*a));m.scale.set(.512*s,.038*s,.119*s)
+ })
 }

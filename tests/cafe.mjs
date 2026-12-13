@@ -95,6 +95,14 @@ try{
   // Allow the ordinary time-change notification to expire while posing.
   for(let i=0;i<18&&await p.locator('#toast').isVisible();i++)await tick(135);
   await shot('miso');
+  if(process.argv.includes('--harbour')){
+   await p.mouse.move(585,406);await p.mouse.down();await p.mouse.move(585,364);await p.mouse.up();
+   await tick(220);await tick(180);await shot('skyline');
+   await walk('w',5610);await tick(330);await tick(320);
+   await shot('quay');
+   await p.keyboard.press('t');await p.locator('[data-hour="8"]').dispatchEvent('click');
+   await tick(340);await tick(290);await shot('sea')
+  }
   if(process.argv.includes('--lighting')){
    for(const [hour,name] of [[22.25,'moonlight'],[8,'morning'],[12,'noon']]){
     await p.keyboard.press('t');await p.locator('[data-hour="'+hour+'"]').dispatchEvent('click');

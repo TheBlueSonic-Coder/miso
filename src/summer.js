@@ -1,5 +1,6 @@
 import {T,scene,town,renderer,camera,sun,hemisphere,group,cyl,orb,plane,line,painted,v,PI,TAU,sin,cos,lerp,clamp} from './engine.js';
 import {look,temperature} from './clay-settings.js';
+import {surface} from './clay.js';
 
 // Values are in simulated hours. Midnight wraps without a jump in the sky.
 export const dayLength=720;
@@ -27,10 +28,12 @@ export function daylight(h){
  return {day,warm,night,sun:v(.228*cos(angle),sin(angle)*.95,-.88+.53*sin(angle)).normalize(),
   moon:v(.122*cos(a*PI/9),.265*sin(a*PI/9)+.015,-.98).normalize()}
 }
-const uni={uDay:{value:1},uGold:{value:0},uNight:{value:0},uSun:{value:v()},uMoon:{value:v()},time:{value:0},uWarm:{value:0}};
+const uni={palm:{value:surface},pressure:{value:1},uDay:{value:1},uGold:{value:0},uNight:{value:0},uSun:{value:v()},uMoon:{value:v()},time:{value:0},uWarm:{value:0}};
 const header=`varying vec3 wp;
  uniform float uDay,uGold,uNight,time,uWarm;
  uniform vec3 uSun,uMoon;
+ uniform sampler2D palm;
+ uniform float pressure;
  vec3 blendSky(vec3 morning,vec3 dusk,vec3 night){
    return mix(mix(night,morning,uDay),dusk,uGold);
  }
@@ -46,11 +49,18 @@ const skySource=header+`
    vec3 col=mix(mix(haze(),low,smoothstep(-.04,.21,h)),high,smoothstep(.1,.58,h));
    float d=distance(p,uSun);
    float m=distance(p,uMoon);
-   vec3 rose=mix(vec3(.998,.68,.276),vec3(.846,.259,.414),smoothstep(-.035,.276,h));
-   col=mix(col,rose,uGold*.9);
-   col+=vec3(.235,.197,.014)*uGold*exp(-4.*d);
-   vec2 brush=p.xy*vec2(980.,1300.)+p.z*500.;
-   col+=(hash(floor(brush))-.5)*.022+.012*sin(p.y*248.+sin(p.x*63.)+p.z*145.);
+   // Broad pigment bands blend into a textured, gently rubbed sky.
+   vec2 uv=vec2(p.x-.507*p.z,h+.149*p.z);
+   vec4 clay=texture2D(palm,uv*vec2(2.115,3.445))-.5;
+   vec4 drag=texture2D(palm,uv*vec2(1.633,3.691)+clay.bb*.052)-.5;
+   float horizon=h+.042*drag.b+.023*clay.b+.014*sin(9.*p.x+5.*p.z);
+   vec3 rose=mix(vec3(1.,.723,.337),vec3(.928,.375,.497),smoothstep(.015,.258,horizon));
+   rose=mix(rose,vec3(.479,.352,.681),smoothstep(.211,.488,horizon));
+   col=mix(col,rose,uGold*.934);
+   col+=vec3(.22,.173,.048)*uGold*exp(-4.*d);
+   float fleck=hash(floor(uv*vec2(1500.,1600.)))-.5;
+   float thumb=dot(clay.rg,vec2(-.055,.092))+dot(drag.rg,vec2(.037,.068));
+   col+=(thumb*pressure*.318+.112*clay.b+.097*drag.b+.018*fleck)*(.4+.6*max(uGold,uDay));
    col+=vec3(1.,.87,.52)*exp(-12.*d)*.34;
    col=mix(col,vec3(1.,1.,.834),1.-smoothstep(.064,.066,d));
    if(uNight>.001){
@@ -76,16 +86,24 @@ const seaSource=header+`
   vec2 delta=wp.xz-cameraPosition.xz;
   float f=distance(wp.xz,vec2(0.,12.));
   float d=length(delta);
-  float rip=sin(wp.z*4.+sin(wp.x*2.+time*.8)+time)*sin(wp.x*.4+wp.z*1.3+time*.7);
-  vec3 nearC=blendSky(vec3(.12,.83,.83),vec3(.392,.496,.624),vec3(.037,.32,.423));
-  vec3 farC=blendSky(vec3(.025,.48,.797),vec3(.37,.29,.539),vec3(.048,.104,.302));
-  vec3 col=mix(nearC,farC,smoothstep(27.,66.,f+rip*2.));
-  col+=(vec3(.044,.066,.047)*rip+smoothstep(.87,1.,rip)*.26)*(.53+.47*uDay);
+  // The surface consists of broad, rolled blue strips. Fade the crests
+  // at grazing angles before they become a flashing one-pixel line.
+  vec4 stamp=texture2D(palm,wp.xz*vec2(.098,.287)+time*vec2(.003,-.013))-.5;
+  float row=wp.z*4.38+.717*sin(wp.x*.957+time*.71)+time*.846;
+  float lip=cos(row+stamp.b*.86);
+  float ripple=sin(wp.x*2.143+wp.z*1.183-time*.73);
+  float detail=1.-smoothstep(.585,4.18,fwidth(row));
+  float rip=detail*(lip*.59+ripple*.21+stamp.b*1.34)+.197*cos(wp.z*1.73+time*.464);
+  vec3 nearC=blendSky(vec3(.084,.794,.794),vec3(.203,.474,.714),vec3(.052,.32,.421));
+  vec3 farC=blendSky(vec3(.041,.477,.819),vec3(.323,.297,.617),vec3(.067,.119,.321));
+  vec3 col=mix(nearC,farC,smoothstep(27.,67.,f+rip*2.));
+  col+=(vec3(.087,.126,.121)*rip+detail*smoothstep(.61,.976,rip)*.124)*(.621+.379*uDay);
+  col+=pressure*vec3(.041,.073,.084)*stamp.g;
   vec2 eye=normalize(delta);
   float b=pow(max(dot(eye,normalize(uSun.xz)),0.),43.)*uGold;
   float m=pow(max(dot(eye,normalize(uMoon.xz)),0.),92.)*uNight;
-  float streak=.27+.22*rip+.63*smoothstep(.412,.84,rip);
-  col+=(b*vec3(1.,.598,.212)+m*vec3(.54,.69,.846))*streak;
+  float streak=.134+.135*rip+.492*smoothstep(.362,.81,rip);
+  col+=(b*vec3(.978,.545,.183)+m*vec3(.54,.69,.846))*streak;
   col+=uWarm*vec3(.09,.022,-.058);
   gl_FragColor=vec4(pow(max(mix(col,haze(),smoothstep(50.,170.,d)),vec3(0.)),vec3(2.2)),1.);
   #include <colorspace_fragment>
@@ -95,7 +113,21 @@ export function makeSky(){
  const end='gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
  const start='varying vec3 wp;void main(){wp=';
  sky=new T.Mesh(new T.SphereGeometry(265,40,32),new T.ShaderMaterial({uniforms:uni,side:T.BackSide,depthWrite:false,vertexShader:start+'position;'+end,fragmentShader:skySource}));
- const water=new T.Mesh(new T.PlaneGeometry(430,430),new T.ShaderMaterial({uniforms:uni,vertexShader:start+'(modelMatrix*vec4(position,1.)).xyz;'+end,fragmentShader:seaSource}));
+ // Concentrate vertices near the four jetties. The swell moves the
+ // silhouette while the smaller grooves are shaded in the fragment pass.
+ const sheet=new T.PlaneGeometry(430,430,62,76),points=sheet.attributes.position;
+ for(let i=0;i<points.count;i++){
+  const x=points.getX(i)/215,y=points.getY(i)/215;
+  points.setXY(i,215*(.223*x+.777*x**3),215*(.175*y+.825*y**3))
+ }
+ const waves=`varying vec3 wp; uniform float time;
+ void main(){
+  vec3 p=position;
+  p.z=.081*sin(p.y*1.04+.627*sin(p.x*.36+time*.673)-time*.717)+.042*sin(p.x*.814+p.y*.41+time*.741);
+  wp=(modelMatrix*vec4(p,1.)).xyz;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+ }`;
+ const water=new T.Mesh(sheet,new T.ShaderMaterial({uniforms:uni,vertexShader:waves,fragmentShader:seaSource}));
  water.rotation.x=-PI/2;water.position.y=-.86;
  // Let the depth buffer reject sky and waves hidden behind opaque scenery.
  water.renderOrder=900;sky.renderOrder=1000;
@@ -175,7 +207,7 @@ export function updateSky(h,t){
  const mix=(c,[d,w,n])=>c.copy(n).lerp(d,day).lerp(w,warm);
  mix(scene.fog.color,palette[0]);mix(hemisphere.color,palette[1]);mix(hemisphere.groundColor,palette[2]);mix(sun.color,palette[3]);
  const brightness=look.sun/100;
- uni.uWarm.value=look.warm/100;
+ uni.uWarm.value=look.warm/100;uni.pressure.value=look.depth/100;
  temperature(hemisphere.color,.85);temperature(hemisphere.groundColor,.67);
  temperature(sun.color);temperature(scene.fog.color,.49);
  hemisphere.intensity=lerp(.956,1.398,day)+warm*.237;

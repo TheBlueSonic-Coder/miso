@@ -70,7 +70,7 @@ export function clayField(){
  }
  return pixels
 }
-const surface=new T.DataTexture(clayField(),size,size);
+export const surface=new T.DataTexture(clayField(),size,size);
 surface.wrapS=surface.wrapT=T.RepeatWrapping;
 surface.minFilter=T.LinearMipmapLinearFilter;surface.magFilter=T.LinearFilter;
 surface.generateMipmaps=true;surface.needsUpdate=true;
@@ -90,7 +90,7 @@ export const recipes={
  wood:    [.63,.93,.36,.09],
  glaze:   [.58,.39,1.26,.12],
  glass:   [.74,.12,1.46,.3],
- cloud:   [.11,1.29,.16,.65]
+ cloud:   [.116,1.59,.22,.61]
 };
 const detail={value:1},settings={value:new T.Vector4()};
 export function tuneClay(){
