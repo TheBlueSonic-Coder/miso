@@ -94,24 +94,35 @@ export function scenery(){
   for(let j=0;j<8;j++){
    mass+=R(.2,3)+R(3,6.2);squash+=R(1.2,4)
   }
-  const hero=i===12,r=hero?16.13:mass*.182;
-  const m=cloud(clouds,dx+(hero?11:0),hero?22.475:y+1.73,dz,a,r,i%3);
+  const hero=i===12,r=hero?15.04:mass*.182;
+  const m=cloud(clouds,dx+(hero?9.21:0),hero?21.98:y+1.73,dz,a,r,i%3);
   if(!hero)m.scale.y*=squash/24;
   if(i%4===1)cloud(clouds,dx+10.5*cos(a),y-.28,dz-10.5*sin(a),a,4.017,2)
  }
+ // Overlap two receding headlands. Use the existing soft sphere batch
+ // and material fog, leaving an open channel behind the main sail.
+ for(const [side,tint] of [[-1,0x677e99],[1,0x7d779c]]){
+  for(let i=0;i<7;i++){
+   const rise=3.6+i*2.4+2.45*sin(i*4.19+side);
+   const ridge=orb(town,tint,side*(19+i*7.9),-1.72,-103+7.1*sin(i*7.9),
+     8.62+1.96*cos(i*4.63),rise,7.25,12);
+   ridge.rotation.z=side*.22*cos(i*6.3);ridge.castShadow=false
+  }
+ }
  makeIsland(-47,-77,28,17,19);makeIsland(33,-75,19,11,16,true);makeIsland(88,-37,32,16,27);makeIsland(-80,23,23,14,13);makeIsland(-46,84,32,21,22);
  makeIsland(34,96,28,12,17);makeIsland(95,48,33,17,19);
- for(let [x,z,s,a,c] of [[3.8,-31,1.6,-.47,0xe34b38],[-11,-43,1.19,.59,0x19899e],[18,-51,1.3,.6,0xea9747],[-25,-22,.84,1.57,0xef5738],[15.8,-20,.89,1.56,0x116aa1],[45,8,1.4,1.02,0xed5947],[-46,25,1.14,.12,0x2386c1],[6,49,1.3,.28,0xee8651]])sailBoat(x,z,s,a,c);
+ for(let [x,z,s,a,c] of [[2.99,-31,1.48,-.41,0xba4436],[-11,-43,1.19,.59,0x19899e],[18,-51,1.3,.6,0xea9747],[-25,-22,.84,1.57,0xef5738],[15.8,-20,.89,1.56,0x116aa1],[45,8,1.4,1.02,0xed5947],[-46,25,1.14,.12,0x2386c1],[6,49,1.3,.28,0xee8651]])sailBoat(x,z,s,a,c);
  for(let j=0;j<11;j++){
   const g=group(moving),wings=[];
   for(let k of [-1,1]){
    let a=group(g);wings.push(a);
    wing(a,k)
   }
-  orb(g,0xffe9bd,0,-.004,0,.096,.074,.173,8);
+  orb(g,0xffebcb,0,-.004,0,.116,.091,.192,8);
+  orb(g,0xe99043,0,.011,-.167,.052,.037,.071,6);
   const b={g,wings,h:R(5,13),x:R(-27,25),z:j<6?-27:R(5,42),f:R(0,7)};
   if(j<3){
-   b.x=-2+j*4.28;b.z=-37-j*2.87;b.h=6.16+j*1.18;
+   b.x=-2+j*4.28;b.z=-37-j*2.87;b.h=7.95+j*1.49;
    g.scale.setScalar(1.08+.12*j)
   }
   gulls.push(b);
@@ -122,7 +133,7 @@ export function scenery(){
   m.castShadow=false;
  }
  for(let j=0;j<55;j++){
-  const m=orb(moving,0xffefc1,R(-32,32),-.781,R(-44,-17),.32,.04,.064,6);
+  const m=orb(moving,j%3?0xffd497:0xffaec1,R(-32,32),-.781,R(-44,-17),.32,.04,.064,6);
   flashes.push({m,x:m.position.x,z:m.position.z})
  }
  for(let [x1,x2,z1,z2] of zones.slice(1)){
@@ -147,6 +158,6 @@ export function coastTick(t){
  for(let {o,phase} of boats){o.position.y=-.801+sin(phase+t*1.3)*.094;o.rotation.z=.064*sin(t+phase);o.rotation.x=.046*cos(t+phase)}
  flashes.forEach(({m,x,z},i)=>{
   const a=t*1.47+i*4,s=Math.max(0,sin(a));
-  m.position.set(x+.36*cos(a),-.785+.031*s,z+.145*sin(.79*a));m.scale.set(.512*s,.038*s,.119*s)
+  m.position.set(x+.36*cos(a),-.785+.031*s,z+.145*sin(.79*a));m.scale.set(.681*s,.041*s,.157*s)
  })
 }
