@@ -5,7 +5,7 @@ import {pressBlock,thrown} from './sculpt.js';
 
 // Model a physical rolled edge in world units, even on long thin pieces.
 export function slab(parent,c,x,y,z,w,h,d,r,hand=0){
- const geometry=geo(['slab',w,h,d,r,hand].join(':'),()=>pressBlock(w,h,d,r,hand,!hand));
+ const geometry=geo(['slab',w,h,d,r,hand].join(':'),()=>atDistance(pressBlock(w,h,d,r,hand,!hand),new T.BoxGeometry(w,h,d),.047,.083));
  return mesh(parent,geometry,c,x,y,z)
 }
 
@@ -89,22 +89,22 @@ export function leaf(p,c,x,y,z,r,a){
 }
 
 export function flowerpot(parent,c,x,y,z,s){
- const body=geo('planter',()=>thrown([
+ const body=geo('planter',()=>atDistance(thrown([
   [0,.012],[.22,.012],[.252,.027],[.263,.066],[.319,.39],
   [.329,.444],[.392,.474],[.414,.538],[.408,.591],
   [.382,.623],[.353,.636],[.325,.615],[.311,.576],[.309,.51]
- ],17,1.6));
+ ],17,1.6),thrown([[0,.012],[.252,.026],[.33,.452],[.414,.49],[.395,.61],[.315,.605],[.31,.51]],9,1.6),.038,.061));
  mesh(parent,body,c,x,y,z,s,s,s).rotation.y=4.51*(x+z)+s*8.39;
  orb(parent,0x69362a,x,y+.555*s,z,.326*s,.046*s,.326*s,12)
 }
 // Each stone has four independently rolled corners. Between them a worn
 // notch dips towards the grout, safely below the cats' contact shadows.
 function cobble(kind,simple=false){
- const p=[],idx=[],q=simple?3:4,n=4*q,layers=simple?2:3;
+ const p=[],idx=[],q=simple?2:4,n=4*q,layers=simple?2:3;
  for(let j=0;j<layers;j++){
   const margin=simple?[.003,.071][j]:[0,.027,.103][j];
   for(let i=0;i<n;i++){
-   const k=Math.floor(i/q),side=i%q===q-1,angle=(k+(i%q)/(q-2))*PI/2;
+   const k=Math.floor(i/q),side=!simple&&i%q===q-1,angle=(k+(i%q)/(simple?1:q-2))*PI/2;
    const key=k*5.4+kind*3,rx=.141-.7*margin+.035*cos(key),rz=rx*1.17;
    let x=(k===0||k===3?1:-1)*(.5-margin-rx)+rx*cos(angle);
    let z=(k<2?1:-1)*(.5-margin-rz)+rz*sin(angle);
@@ -131,7 +131,7 @@ export function cobbledSquare(){
  const roll=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
  const colors=[0xdfb294,0xf1c7a8,0xf6cbaa,0xf3c198,0xe9b799,0xe7b494,0xd7aa89,0xf6c9a6,0xeec4a1];
  const square=group(town,0,0,0,0,'paving');
- const stones=Array.from({length:5},(_,i)=>atDistance(cobble(i),cobble(i,true),.061));
+ const stones=Array.from({length:5},(_,i)=>atDistance(cobble(i),cobble(i,true),.041,.071));
  // Let the depth buffer reject the hidden areas of the clay backing.
  // Props go first, then the stones, then the small gaps between them.
  const bed=box(square,0xda9c7a,0,-.038,-.76,11.75,.039,29.86);

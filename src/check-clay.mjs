@@ -172,6 +172,13 @@ export function checkClay(game){
  const total=()=>fixed.reduce((sum,m)=>sum+m.count,0),before=total();
  assert.ok(before>1000);
  const target={x:0,y:0,z:9};
+ const wall={x:0,z:5,w:5,d:5,h:6.5};
+ game.streetScreens(camera,[wall]);
+ assert.ok(game.screened(0,1,2,.37),'Solid wall should hide a flower behind it');
+ assert.ok(!game.screened(0,1,8,.1),'Hidden in front of the wall');
+ assert.ok(!game.screened(4.1,1,2,.51),'Sphere crosses the side of the wall');
+ assert.ok(!game.screened(0,9.9,2,.58),'Sphere crosses the skyline');
+ game.streetScreens(camera,[]);assert.ok(!game.screened(0,1,2,.37));
  visibility(target);renderer.shadowMap.needsUpdate=false;
  for(const x of [0,11,-10]){
   camera.lookAt(x,1,9);camera.updateMatrixWorld();visibility(target);
@@ -196,6 +203,19 @@ export function checkClay(game){
  }
  assert.ok(hi>0&&lo>0);
  console.log(twins.length+' paired detail batches, '+hi+' close and '+lo+' distant instances.');
+ // Switch quality with a stationary camera. The cache must include
+ // quality, and switching back may not leave holes or move any pigment.
+ const triangles=()=>fixed.reduce((n,m)=>n+m.count*(m.geometry.index||m.geometry.attributes.position).count/3,0);
+ const normal=triangles();
+ visibility(target,true);
+ const economy=triangles();
+ assert.ok(economy<normal*.94,'No useful distance saving on Eco');
+ fixed.forEach((m,k)=>{
+  for(let i=0;i<m.count;i++)assert.ok(original[k].has(item(m,i)),'Eco colour lost its location')
+ });
+ renderer.shadowMap.needsUpdate=true;visibility(target,true);assert.equal(triangles(),economy);
+ renderer.shadowMap.needsUpdate=false;visibility(target,false);assert.equal(triangles(),normal);
+ console.log('Wall edges, skyline and fixed camera quality switch passed.',normal,'to',economy,'static triangles.');
  const visible=total();
  renderer.shadowMap.needsUpdate=true;visibility(target);assert.equal(total(),visible);
  casters.forEach((m,i)=>{

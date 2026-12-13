@@ -7,8 +7,8 @@ import {lettering} from './lettering.js';
 
 // Bend a thick strip over the front rail. The cloth, rolled lip and
 // scallop are continuous so there is no seam where they turn down.
-function stripe(){
- const g=pressBlock(.431,.219,2.194,.108,3),p=g.attributes.position;
+function stripe(simple=false){
+ const g=pressBlock(.431,.219,2.194,.108,3,simple),p=g.attributes.position;
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),u=p.getZ(i)+1.097;
   const s=Math.min(1,u/1.798);
@@ -22,7 +22,7 @@ function stripe(){
  g.computeVertexNormals();return g
 }
 export function canopy(p,c,x,y,z,w,length,j){
- const m=mesh(p,geo('awning-rib',stripe),c,x,y-.035*sin(j*2.57),z,w/.431,1+.018*cos(5*j),length);
+ const m=mesh(p,geo('awning-rib',()=>atDistance(stripe(),stripe(true),.051,.085)),c,x,y-.035*sin(j*2.57),z,w/.431,1+.018*cos(5*j),length);
  return m
 }
 
@@ -97,7 +97,7 @@ function roofTile(simple=false){
  return g
 }
 export function tile(parent,c,x,y,z,length,side,index){
- const m=mesh(parent,geo('terracotta-ridge',()=>atDistance(roofTile(),roofTile(true),.122)),c,x,y+.012*sin(index*2.3),z,1,1,length*(1+.007*cos(index*8)));
+ const m=mesh(parent,geo('terracotta-ridge',()=>atDistance(roofTile(),roofTile(true),.131,.257)),c,x,y+.012*sin(index*2.3),z,1,1,length*(1+.007*cos(index*8)));
  if(side<0)m.rotation.y=PI;
  return m
 }

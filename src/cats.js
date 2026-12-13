@@ -2,6 +2,7 @@ import {T,scene,camera,group,orb,cyl,mesh,ring,shade,soft,inside,geo,PI,TAU,cos,
 import {clayMat} from './clay.js';
 import {poseTime,blinkPose,listenPose} from './animation.js';
 import {castShadows} from './cast.js';
+import {screened} from './distance.js';
 import {cord} from './sculpt.js';
 import {muzzle,iris,tabbyMarks,earShape} from './faces.js';
 export const coats=[
@@ -19,6 +20,19 @@ const others=[null,{fur:5,mark:6,eye:1,other:1},{pattern:4,fur:7,eye:3,other:3,f
 const all=[],anim=[];
 const sat=n=>clamp(n,0,1),smooth=(a,b,u)=>{let t=sat((u-a)/(b-a));return t*t*(3-2*t)};
 const turn=(a,b,w)=>a+Math.atan2(sin(b-a),cos(b-a))*w;
+// Far companions keep the painted coat vertices, with a coarser index
+// over the same surface. Their markings still update when restyled.
+function farCoat(g){
+ const {widthSegments:w,heightSegments:h}=g.parameters;
+ const far=new T.BufferGeometry(),idx=[];
+ for(const [name,attr] of Object.entries(g.attributes))far.setAttribute(name,attr);
+ for(let row=0;row<h;row+=2)for(let col=0;col<w;col+=2){
+  const a=row*(w+1)+col,b=a+2,c=Math.min(row+2,h)*(w+1)+col,d=c+2;
+  if(row)idx.push(b,a,d);
+  if(row+2<h)idx.push(a,c,d)
+ }
+ far.setIndex(idx);return far
+}
 function mantle(p,x,y,z,rx,ry,rz,detail){
  const g=new T.SphereGeometry(1,detail,Math.round(detail*.68));
  // Keep the original sphere so editing a coat never builds up displacement.
@@ -593,7 +607,9 @@ export function prepareCats(){
   // they can mask expensive lighting on the courtyard behind them.
   obj.renderOrder=-1;
   obj.instanceMatrix.setUsage(T.DynamicDrawUsage);obj.frustumCulled=false;obj.receiveShadow=true;
-  arr.forEach((m,i)=>obj.setColorAt(i,m.material.color));scene.add(obj);anim.push([obj,arr])
+  arr.forEach((m,i)=>obj.setColorAt(i,m.material.color));scene.add(obj);
+  const far=arr[0].userData.cat.id&&g.userData.baseShape?farCoat(g):null;
+  anim.push([obj,arr,far])
  }
 }
 export function setCatStage(destination,friend){
@@ -625,15 +641,19 @@ export function drawCats(stage=scene,state){
  pads.count=0;
  for(const a of all){
   if(a.blob.parent!==stage){a.visible=false;continue}
-  a.visible=inShot(a);
+  a.visible=inShot(a)&&(!a.id||stage!==scene||!screened(a.x,a.y+1,a.z,2.5));
   if(a.visible){a.root.updateMatrixWorld();pawShadows(a)}
  }
  if(state&&stage===scene)castShadows(all,state.people,state.customers);
  pads.visible=pads.count>0;pads.instanceMatrix.needsUpdate=true;
- for(const [obj,arr]of anim){
+ for(const [obj,arr,far]of anim){
   let n=0;
   for(const m of arr)if(m.userData.cat.visible&&m.visible&&m.parent.visible&&m.parent.parent?.visible!==false){
    obj.setMatrixAt(n,m.matrixWorld);obj.setColorAt(n++,m.material.color)
+  }
+  if(far&&n){
+   const c=arr[0].userData.cat,dist=c.root.position.distanceToSquared(camera.position);
+   obj.geometry=dist>(obj.geometry===far?121:144)?far:arr[0].geometry
   }
   obj.count=n;obj.visible=n>0;
   if(n){obj.instanceMatrix.needsUpdate=true;obj.instanceColor.needsUpdate=true}

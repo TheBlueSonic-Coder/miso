@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {clayTouch} from './imprint.js';
-import {distantShape,softSphere,instancePool,startPool,submitInstance,endPool} from './distance.js';
+import {atDistance,streetScreens,screened,distantShape,softSphere,instancePool,startPool,submitInstance,endPool} from './distance.js';
 import {clay,clayMat,recipes} from './clay.js';
 import {mergeVertices} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -87,7 +87,7 @@ export function mesh(p,geometry,c,x,y,z,w=1,h=1,d=1){
  const m=new T.Mesh(geometry,mat(c,p.userData.finish));m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=m.receiveShadow=true;p.add(m);return m
 }
 export function box(p,c,x,y,z,w,h,d,r=0){
- return mesh(p,r?geo('round'+r,()=>mergeVertices(new RoundedBoxGeometry(1,1,1,1,r),1e-6)):geo('b',()=>new T.BoxGeometry()),c,x,y,z,w,h,d)
+ return mesh(p,r?geo('round'+r,()=>atDistance(mergeVertices(new RoundedBoxGeometry(1,1,1,1,r),1e-6),new T.BoxGeometry(),.037,.063)):geo('b',()=>new T.BoxGeometry()),c,x,y,z,w,h,d)
 }
 export function orb(p,c,x,y,z,w,h=w,d=w,n=12){
  if(n===12&&Math.max(w,h,d)<.078)n=8;
@@ -177,9 +177,16 @@ export function batch(root,destination=scene){
   if(destination===scene&&(list.length>1||first.userData.cover)){
    const source=first.geometry;
    if(!source.boundingSphere)source.computeBoundingSphere();
+   if(!source.boundingBox)source.computeBoundingBox();
+   const half=source.boundingBox.getSize(v()).multiplyScalar(.5),mid=source.boundingBox.getCenter(v());
+   const diagonal=v(),center=v();
    const bounds=new Float32Array(4*list.length);
    list.forEach((m,i)=>{
     const s=source.boundingSphere.clone().applyMatrix4(m.matrixWorld);
+    // An upright unit scale on a nearly flat stone otherwise makes its
+    // vertical extent dominate the radius even when its width is tiny.
+    const radius=diagonal.setFromMatrixScale(m.matrixWorld).multiply(half).length();
+    if(radius<s.radius)s.set(center.copy(mid).applyMatrix4(m.matrixWorld),radius);
     bounds.set([s.center.x,s.center.y,s.center.z,s.radius],i*4);
    });
    const data=a.instanceMatrix.array.slice(),cols=a.instanceColor?.array.slice();
@@ -187,7 +194,7 @@ export function batch(root,destination=scene){
    const original=a.geometry.attributes.clayRecipe?.array.slice();
    const close=shape?instancePool(make(source)):null;
    if(close)close.mesh.userData.distantTwin=a.id;
-   batchesToCull.push({base:instancePool(a),close,threshold:shape?shape.ratio**2:0,bounds,data,cols,ids,original});
+   batchesToCull.push({base:instancePool(a),close,near:shape?shape.ratio**2:0,eco:shape?shape.ecoRatio**2:0,bounds,data,cols,ids,original});
    if(a.castShadow){
     let visible=0;
     a.onBeforeShadow=()=>{visible=a.count;a.count=data.length/16};
@@ -198,15 +205,15 @@ export function batch(root,destination=scene){
  root.removeFromParent();root.clear();
 }
 const batchesToCull=[],frustum=new T.Frustum(),clip=new T.Matrix4(),lastEye=v(1e3,1e3,1e3),lastQuat=new T.Quaternion();
-let savedAspect=-1;
+let savedAspect=-1,savedEco=false;
 // On a sun refresh the shadow pass sees every caster. Keep the camera's
 // visible instances at the front so the colour pass still draws just those.
-export function visibility(target){
+export function visibility(target,economy=false){
  const refresh=renderer.shadowMap.needsUpdate,eye=camera.position;
- if(!refresh&&savedAspect===camera.aspect&&lastEye.distanceToSquared(eye)<.004&&lastQuat.angleTo(camera.quaternion)<.014)return;
- lastEye.copy(eye);lastQuat.copy(camera.quaternion);savedAspect=refresh?-1:camera.aspect;
+ if(!refresh&&savedEco===economy&&savedAspect===camera.aspect&&lastEye.distanceToSquared(eye)<.004&&lastQuat.angleTo(camera.quaternion)<.014)return;
+ savedEco=economy;lastEye.copy(eye);lastQuat.copy(camera.quaternion);savedAspect=refresh?-1:camera.aspect;
  frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
- const near=buildings.filter(b=>Math.abs(b.x-eye.x)+Math.abs(b.z-eye.z)<27);
+ streetScreens(camera,buildings);
  const end=v(target.x,target.y+1.14,target.z);
  const arm=new T.Ray(eye,end.clone().sub(eye).normalize()),contact=v();
  for(const obj of overhead){
@@ -214,7 +221,8 @@ export function visibility(target){
  }
  const zoom=(camera.projectionMatrix.elements[5]*.5)**2;
  for(const source of batchesToCull){
-  const {base,close,bounds,data,ids,threshold}=source;
+  const {base,close,bounds,data,ids}=source;
+  const threshold=economy?source.eco:source.near;
   const full=refresh&&base.mesh.castShadow;
   startPool(base,full?data:null);
   if(close)startPool(close);
@@ -224,17 +232,11 @@ export function visibility(target){
    const dx=x-eye.x,dy=y-eye.y,dz=z-eye.z,dist2=dx*dx+dy*dy+dz*dz;
    if(dist2>640&&r<.295&&dist2<2900)continue;
    if(r<.12&&dist2>319&&dist2<2600)continue;
+   if(economy&&close&&dist2>81&&r*r*zoom<dist2*.0058**2)continue;
    for(const p of frustum.planes){
     if(p.normal.x*x+p.normal.y*y+p.normal.z*z+p.constant< -r-.16)continue outer
    }
-   if(r<2.55&&dist2>36){
-    for(let k=0;k<near.length;k++){
-     const h=near[k];
-     const f=Math.min(.96,((h.x-eye.x)*dx+(h.z-eye.z)*dz)/(dx*dx+dz*dz));
-     if(f<=0||f>=.96||eye.y+f*(dy+r)>6.22)continue;
-     if(Math.abs(eye.x+dx*f-h.x)+r*f+.18<h.w*.5&&Math.abs(eye.z+dz*f-h.z)+r*f+.18<h.d*.5)continue outer
-    }
-   }
+   if(dist2>16&&r<4.2&&screened(x,y,z,r))continue;
    if(close&&r*r*zoom>dist2*threshold)submitInstance(close,i/4,source,false);
    else submitInstance(base,i/4,source,full)
   }

@@ -890,6 +890,7 @@ function animate(dt,t){
   // The lead cat is first. Use this frame’s camera to cull the others.
   if(a===cat)view(dt)
  }
+ if(!S.insideCafe){updateSky(S.hour,t);visibility(cat,graphics()==='Eco')}
  animateResidents(S,t,stage);
  if(S.insideCafe)cafeRoom().update(S.hour,camera,cat);
  else{
@@ -898,7 +899,7 @@ function animate(dt,t){
    a.o.rotation.y=.497*sin(t*2+a.i);a.o.rotation.z=.184+.133*sin(2.45*t);
    a.glow.position.copy(a.o.position)
   }
-  flock.draw(S,t);updateSky(S.hour,t);visibility(cat);drawLights();drawMotion()
+  flock.draw(S,t);drawLights();drawMotion()
  }
  drawCats(stage,S);
  for(let i=flecks.length-1;i>=0;i--){
