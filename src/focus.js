@@ -18,7 +18,7 @@ export function portraitFrame(aspect,seated,size=1){
  return {
   zoom:scale*(seated?(tall?Math.max(4.23,room):6.75):room),
   pitch:seated?(tall?.104:.098):tall?.102:.087,
-  turn:seated?(tall?.073:-.147):tall?-.127:-.228,
+  turn:seated?(tall?.004:-.147):tall?-.127:-.228,
   offset:seated&&!tall?.134*Math.min(1,2*(aspect-1)):0,
   lift:scale*(seated?(tall?1.03:1.633):tall?.857:.852)
  }

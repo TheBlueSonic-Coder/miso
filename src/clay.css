@@ -1,7 +1,7 @@
 /* Made from the same thumbprint tile as the piazza. Keep the existing
    breakpoints and hit areas, including the compact touch controller. */
 :root{
- --paper:#ffdfac;--ink:#283946;--aqua:#096c6b;
+ --grain:none;--paper:#ffdfac;--ink:#283946;--aqua:#096c6b;
  --pressed:var(--grain),linear-gradient(172deg,#fff0c6 0%,#ffdbab 52%,#f2b985);
  --shadow:inset 0 2px 2px #fff4c8ba,inset 0 -3px 4px #b352234a,
    0 2px 0 #cf8857,0 4px 1px #85442e,0 7px 9px #45170e69;
@@ -26,7 +26,7 @@
 #acts.inUse{background-image:var(--grain),linear-gradient(#ffda7f,#f7a841)}
 #place{color:#ffdda4;filter:drop-shadow(0 2px 0 #954224) drop-shadow(0 3px 2px #4c1c1ae0);text-shadow:0 1px 0 #ffb76e,0 -1px .5px #fff4c7}
 #place:before,#place:after{width:1.18em;height:.19em;background:#ffd598;box-shadow:inset 0 1px 1px #fffaca,0 1px 1px #e58955}
-@media(min-width:1000px){#place{font-size:clamp(26px,2.12vw,36px)}}
+@media(min-width:1000px){#place{top:clamp(10px,2.4vh,32px);font-size:clamp(26px,2.12vw,36px)}}
 #keys,.try button{
  color:#ffe2b7;background-image:var(--grain),linear-gradient(175deg,#504749,#342d33);
  background-size:240px 240px,100% 100%;box-shadow:inset 0 3px 3px #ffeac345,inset 0 -4px 4px #1c1417b3,0 3px 0 #291f21,0 7px 10px #50261580;

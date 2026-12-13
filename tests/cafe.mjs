@@ -10,8 +10,10 @@ if(shots)mkdirSync(shots,{recursive:true});
 try{
  const study=process.argv.includes('--study'),sculpt=process.argv.includes('--sculpt');
  const clay=process.argv.includes('--clay'),workshop=process.argv.includes('--workshop');
- const p=await browser.newPage({offline:true,hasTouch:(workshop||process.argv.includes('--poses'))?process.argv.includes('--touch'):!clay,
-  viewport:clay||workshop?{width:1280,height:764}:{width:960,height:600}});
+ const sunset=process.argv.includes('--sunset'),phone=sunset&&process.argv.includes('--touch');
+ const p=await browser.newPage({offline:true,hasTouch:(sunset||workshop||process.argv.includes('--poses'))?process.argv.includes('--touch'):!clay,
+  deviceScaleFactor:phone?3:1,isMobile:phone,
+  viewport:phone?{width:430,height:745}:sunset&&process.argv.includes('--large')?{width:1670,height:942}:clay||workshop?{width:1280,height:764}:{width:960,height:600}});
  const errors=[];
  p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)});
  p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
@@ -80,7 +82,10 @@ try{
   await p.keyboard.press('Escape')
  };
  if(study&&!clay)await graphics('Auto');
- if(process.argv.includes('--groom')){
+ if(sunset){
+  const {sunset:play}=await import('./sunset.mjs');
+  await play({p,tick,shot});assert.deepEqual(errors,[])
+ }else if(process.argv.includes('--groom')){
   const {groom}=await import('./groom.mjs');
   await groom({p,tick,shot,walk});assert.deepEqual(errors,[])
  }else if(process.argv.includes('--reel')){

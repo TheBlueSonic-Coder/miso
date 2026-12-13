@@ -773,8 +773,13 @@ function view(dt){
  camera.rotation.set(-lerp(pitch,Math.atan2(h-cat.y-.718,camDist*flat),nearWall),S.yaw+compose,0,'YXZ');
  camera.updateMatrixWorld()
 }
+const bubblePoint=v();
+let viewW,viewH;
+function hide(el,value=true){
+ if(el.hidden!==value)el.hidden=value
+}
 function bubble(el,c,h){
- let pos=v(c.x,c.y+h,c.z).project(camera);
+ const pos=bubblePoint.set(c.x,c.y+h,c.z).project(camera);
  let hidden=pos.z>1||pos.z<0||Math.abs(pos.x)>.94||Math.abs(pos.y)>.9;
  if(!hidden){
   for(const b of blocks){
@@ -784,8 +789,12 @@ function bubble(el,c,h){
    if(hidden)break
   }
  }
- el.hidden=hidden;
- if(!hidden){const m=el.offsetWidth/2+6;el.style.left=clamp((pos.x+1)*innerWidth/2,m,innerWidth-m)+'px';el.style.top=(1-pos.y)*innerHeight/2+'px'}
+ hide(el,hidden);
+ if(hidden)return;
+ // Translate relative to the bubble's own size. Reading offsetWidth after
+ // positioning each tag forces sequential layouts, even at a standstill.
+ const x=Math.round((pos.x+1)*viewW),y=Math.round((1-pos.y)*viewH);
+ el.style.transform='translate3d(clamp(6px, '+x+'px - 50%, 100vw - 100% - 6px), calc('+y+'px - 100%), 0)'
 }
 let lastLabel='';
 const aim=group(scene);
@@ -793,7 +802,7 @@ ring(aim,new T.MeshBasicMaterial({color:0xffed89}),0,.082,0,.413,.044);
 ring(aim,new T.MeshBasicMaterial({color:0xfffcec}),0,.085,0,.317,.017);
 function aimJump(){
  aim.visible=holding&&charge>.13&&grounded>0;
- $('#power').hidden=!aim.visible;
+ hide($('#power'),!aim.visible);
  if(!aim.visible)return;
  const f=clamp((charge-.13)/.52,0,1);
  $('#power i').style.width=(f*100)+'%';
@@ -813,17 +822,17 @@ function hud(dt,t){
  if(tag.textContent!==status)tag.textContent=status;
  $('#acts').classList.toggle('inUse',status!=='Actions');
  message-=dt;speech-=dt;meowDelay-=dt;
- if(message<=0)$('#toast').hidden=true;
- if(speech>0)bubble($('#speech'),who,who.guest?2.99-.29*who.sit:who.role?3.21:1.975);else $('#speech').hidden=true;
+ if(message<=0)hide($('#toast'));
+ if(speech>0)bubble($('#speech'),who,who.guest?2.99-.29*who.sit:who.role?3.21:1.975);else hide($('#speech'));
  for(let c of pals){
-  if(dist(c)>12.3||S.companion===c||c.leavingCafe||speech>0&&who===c)c.tag.hidden=true;
+  if(dist(c)>12.3||S.companion===c||c.leavingCafe||speech>0&&who===c)hide(c.tag);
   else{
    c.tag.classList.toggle('asleep',!!c.sleeping);
    bubble(c.tag,c,(c.sleeping?1.38:1.847)+.053*sin(3*t))
   }
  }
  for(let p of S.people){
-  if(!p.draw||dist(p)>8.3||cat.y>6.3||speech>0&&who===p)p.tag.hidden=true;
+  if(!p.draw||dist(p)>8.3||cat.y>6.3||speech>0&&who===p)hide(p.tag);
   else bubble(p.tag,p,p.id===3?2.96:3.42)
  }
  const clock=timeText(S.hour);
@@ -872,9 +881,13 @@ function hud(dt,t){
  if(label!==lastLabel){
   lastLabel=label;$('#ask').innerHTML=(matchMedia('(pointer:coarse)').matches?'':'<kbd>E</kbd> ')+label
  }
- $('#ask').hidden=!label||nap>0;
- $('#trailTip').hidden=!!cat.trick||!!S.companion||speech>0||high||!!near||S.bond===4||t>24||dist({x:0,z:9})>2.14;
- if(!$('#trailTip').hidden)$('#tipText').textContent=S.bond?'Visit the café':S.people[0].active?'Meet Sofia at the café':'See who’s awake';
+ hide($('#ask'),!label||nap>0);
+ const tip=$('#trailTip');
+ hide(tip,!!cat.trick||!!S.companion||speech>0||high||!!near||S.bond===4||t>24||dist({x:0,z:9})>2.14);
+ if(!tip.hidden){
+  const el=$('#tipText'),text=S.bond?'Visit the café':S.people[0].active?'Meet Sofia at the café':'See who’s awake';
+  if(el.textContent!==text)el.textContent=text
+ }
  $('#ask').classList.toggle('route',!!near?.kind);
 }
 function animate(dt,t){
@@ -936,6 +949,7 @@ function animate(dt,t){
 let autoPixels=2270000,lightweight=false;
 const graphics=()=>S.quality==='Auto'&&lightweight?'Eco':S.quality;
 function resize(){
+ viewW=innerWidth/2;viewH=innerHeight/2;
  clayDetail(graphics());
  camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?65:53;camera.updateProjectionMatrix();
  if(S.portrait){

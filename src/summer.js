@@ -206,7 +206,7 @@ const fill=new T.DirectionalLight(0xffe2d6,0);scene.add(fill,fill.target);
 // The lamp beside the blue arch and its warm falloff must move together.
 export const archLamp={x:-3.701,z:10.49,height:.885};
 export function evening(){
- stringLights(-5.25,5.94,5.94,5.53,5.59,13,4.114);
+ stringLights(-5.25,5.94,5.94,5.53,5.3,13,4.042);
  stringLights(4.283,6.245,4.269,-.953,2.713,8,.308);
  stringLights(-28.7,-11,-9.65,-10.73,4.678,15);
  stringLights(-30.8,3.18,-17.5,3.27,4.25,16);

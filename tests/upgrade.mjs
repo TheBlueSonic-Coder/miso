@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 
 const old=process.argv.slice(2).find(a=>!a.startsWith('--'))||new URL('../outputs/clay-c6/Porto Miao.html',import.meta.url);
 const next=new URL('../outputs/clay/Porto Miao.html',import.meta.url);
-assert.ok(existsSync(old)&&existsSync(next),'Keep the earlier clay game and rebuild C7 before the in-place upgrade test.');
+assert.ok(existsSync(old)&&existsSync(next),'Keep the earlier clay game and rebuild C8 before the in-place upgrade test.');
 const dir=mkdtempSync(join(tmpdir(),'porto-upgrade-')),file=join(dir,'Porto Miao.html');
 let browser;
 try{
@@ -48,7 +48,7 @@ try{
  }else await p.evaluate(()=>localStorage.setItem('porto-miao-clay-workshop-1','{broken'));
  copyFileSync(next,file);
  await p.reload();await shot();
- assert.match(await p.title(),/C7 · The Puppet Workshop/);
+ assert.match(await p.title(),/C8 · The Handcrafted Piazza/);
  if(lens)assert.equal(await p.evaluate(()=>localStorage.getItem('porto-miao-clay-focus-1')),'off');
  await press('Escape');
  assert.equal(await p.locator('#stopMotion').getAttribute('aria-pressed'),String(motion));
@@ -102,10 +102,10 @@ try{
   assert.deepEqual(await shelf(),expected);
   await press('Escape');
   assert.equal(await p.locator('#stopMotion').getAttribute('aria-pressed'),'true');
-  console.log('Rollback to',previous,'and return to C7 preserved both slots and the animation preference.')
+  console.log('Rollback to',previous,'and return to C8 preserved both slots and the animation preference.')
  }
  assert.deepEqual(errors,[]);
- console.log('Same-file upgrade from',previous,'to C7, two slots, '+(workshop?'preserved settings':'malformed settings')+', Eco, shared looks and failed writes passed.')
+ console.log('Same-file upgrade from',previous,'to C8, two slots, '+(workshop?'preserved settings':'malformed settings')+', Eco, shared looks and failed writes passed.')
 }finally{
  await browser?.close();
  if(existsSync(file))unlinkSync(file);

@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 
 // Import a late-game edition-four backup through the normal file picker.
 // The progress and captures belong only to this disposable browser profile.
-export async function sunsetStory(p,tick){
+export async function sunsetStory(p,tick,options={}){
  const click=id=>p.locator(id).dispatchEvent('click');
  await p.keyboard.press('Escape');await click('#reset');
  const first=await p.evaluate(()=>JSON.parse(localStorage.getItem('porto-miao-clay-c5')).slots[0]);
  const late={...first,day:24,hour:20.17,still:true,quality:'High',home:1,bond:4,visitDay:3,
-  fish:Array.from({length:12},(_,i)=>i),feathers:[0,1,2,3,4],friends:[1,2,3,4,5]};
+  fish:Array.from({length:12},(_,i)=>i),feathers:[0,1,2,3,4],friends:[1,2,3,4,5],...options};
  const story={game:'Porto Miao',edition:4,cat:late};
  await p.locator('#incoming').setInputFiles({name:'Miso.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(story))});
  await p.getByText('Imported Miso into save 2.').waitFor();

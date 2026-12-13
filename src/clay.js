@@ -213,5 +213,11 @@ export function skin(){
   data.data[i]=h>0?255:104;data.data[i+1]=h>0?248:43;data.data[i+2]=h>0?216:21;
   data.data[i+3]=Math.min(30,Math.abs(h)*.24)
  }
- g.putImageData(data,0,0);document.documentElement.style.setProperty('--grain','url('+c.toDataURL()+')')
+ // A short, document-local URL avoids repeatedly resolving a large PNG
+ // in the styles of moving speech bubbles. The browser owns its lifetime.
+ g.putImageData(data,0,0);
+ c.toBlob(blob=>{
+  const url=blob?URL.createObjectURL(blob):c.toDataURL();
+  document.documentElement.style.setProperty('--grain','url("'+url+'")')
+ })
 }
