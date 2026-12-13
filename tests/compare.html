@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Porto Miao · The Puppet Workshop</title>
+<title>Porto Miao · The Handcrafted Piazza</title>
 <style>
 @font-face{font-family:Fredoka;src:url(data:font/woff2;base64,FONT_DATA)}
 *{box-sizing:border-box}
@@ -16,20 +16,20 @@ header,footer{justify-content:space-between}
 h1{margin:0;font:600 clamp(25px,2.65vw,38px)/1.12 Fredoka,sans-serif;letter-spacing:-.022em}
 h1 span{color:#af4028}h1 span:before{content:'· '}
 p{margin:5px 0 0;color:#644233}
-#scenes{margin:15px 0 17px;gap:9px}
+#scenes{margin:13px 0 14px;gap:8px}
 button{font:inherit;cursor:pointer;border:0;background:#fff8e8;padding:7px 13px 8px;border-radius:24px;color:inherit;box-shadow:inset 0 2px 1px white,0 3px #bc8257,0 5px 8px #72412630}
 button:hover{background:#fff}
 #groups [aria-pressed=true],footer [aria-pressed=true]{background:#b43e29;color:white;box-shadow:inset 0 2px #ec7442,0 3px #823520}
 #scenes [aria-pressed=true]{background:#116c68;box-shadow:inset 0 2px 2px #42bba7,0 3px #134b4c;color:white}
 button:focus-visible,figure:has(input:focus-visible){outline:3px solid #14647d;outline-offset:4px}
-figure{margin:0;position:relative;overflow:hidden;isolation:isolate;border-radius:18px;background:#c28664;box-shadow:0 4px #904931,0 10px 21px #713e2533}
+figure{margin:0 auto;position:relative;overflow:hidden;isolation:isolate;border-radius:18px;background:#c28664;box-shadow:0 4px #904931,0 10px 21px #713e2533}
 img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;pointer-events:none}
 #before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
 input{position:absolute;inset:0;cursor:ew-resize;opacity:0;margin:0;width:100%;height:100%;touch-action:none}
 i{position:absolute;left:var(--split);top:0;height:100%;width:3px;background:#fff7dc;transform:translateX(-50%);filter:drop-shadow(0 2px 3px #31130bbf);pointer-events:none}
 i:after{content:"↔";display:grid;place-content:center;position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);border-radius:50%;width:38px;height:38px;background:#fff7dc;font:800 24px/1 system-ui}
 .edge i{display:none}
-footer{margin-top:17px}
+footer{margin-top:15px}
 footer button{min-width:72px;font-size:15px}
 footer span{min-width:75px}
 #right{text-align:right}
@@ -71,16 +71,16 @@ canvas{display:block;width:100%;height:auto;margin:7px 0 0;border-radius:17px;bo
 <body>
 <main>
  <header>
-  <h1>Porto Miao <span>The Puppet Workshop</span></h1>
+  <h1>Porto Miao <span>The Handcrafted Piazza</span></h1>
   <nav id="groups" aria-label="Choose a collection">
-   <button>Compare</button><button>Six stages</button><button>Gallery</button><button>In motion</button>
+   <button>Compare</button><button>Build stages</button><button>Gallery</button><button>In motion</button>
   </nav>
  </header>
  <p id="hint"></p>
  <nav id="scenes" aria-label="Choose a scene"></nav>
  <figure>
   <img id="after" alt=""><img id="before" alt=""><i aria-hidden="true"></i>
-  <input type="range" min="0" max="100" value="36" aria-label="Move the comparison divider">
+  <input type="range" min="0" max="100" value="26" aria-label="Move the comparison divider">
  </figure>
  <footer><span id="left"></span>
   <section aria-label="Compare versions"><button data-pos="100"></button><button data-pos="50">Split</button><button data-pos="0"></button></section>
@@ -107,12 +107,12 @@ const slider=$('input'),frame=$('figure'),bar=$('#scenes');
 const tabs=[...document.querySelectorAll('#groups button')];
 const hints=[
  'Drag the divider or use the arrow keys. Choose a version below to see the whole scene.',
- 'Each step shows one change to the same sunset. Switch between the two versions or drag the divider.',
+ 'Follow the sunset from C7.8 to C8. The first four steps use a free camera. The last four use the seated portrait.',
  'Explore the light in Piazza del Sole and down at the harbour.',
  'Play both takes together. Tap 1× to slow them down or drag the slider frame by frame.'
 ];
 let group=0,pair;
-const last=[0,0,0],splits=[36,38];
+const last=[0,0,0],splits=[26,38];
 function reveal(value){
  slider.value=value;splits[group]=slider.value;
  frame.style.setProperty('--split',slider.value+'%');
@@ -125,6 +125,8 @@ function choose(index){
  pair=groups[group][index];
  const single=!pair.before;
  frame.style.aspectRatio=pair.ratio;
+ const [w,h]=pair.ratio.split(' / ').map(Number);
+ frame.style.width=w<h?'min(100%, max(225px, calc((100dvh - 300px) * '+(w/h)+')))':'';
  $('#after').src=images[pair.after];
  $('#after').alt=pair.name+' · '+(pair.right||pair.caption);
  $('#before').hidden=slider.hidden=$('footer').hidden=single;
@@ -195,7 +197,7 @@ function collection(i){
  frame.hidden=bar.hidden=reel;theatre.hidden=!reel;
  if(reel){
   $('footer').hidden=true;
-  $('#caption').textContent='Two six-second takes from C7, sampled at 24 frames per second. On the right, Miso holds each expression for two frames. The preview uses a controlled clock.';
+  $('#caption').textContent='A petal drifts past Miso’s ear. Watch the gaze settle into a slow blink. Both takes use a controlled clock sampled at 24 frames per second. Stop motion holds 12 poses per second.';
   show(Number(seek.value));return
  }
  groups[i].forEach(({name},j)=>{

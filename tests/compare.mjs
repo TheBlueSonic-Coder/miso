@@ -22,46 +22,54 @@ function image(path){
  return id
 }
 const shot=(dir,key)=>image(join(dir,key+'.png'));
-const stage=(n,key='miso')=>shot(join(root,'stage'+n),key);
-function pair(name,caption,before,after,left='C6',right='C7'){
+const stage=(n,key)=>shot(join(root,'stage'+n),key);
+function pair(name,caption,before,after,left='C7.8',right='C8'){
  assert.equal(sizes[before],sizes[after],'Unmatched shape for '+name);
  assert.notEqual(before,after,'Duplicate captures for '+name);
  return {name,caption,before,after,left,right,ratio:sizes[after]}
 }
 const compare=[
- pair('Sunset','Look at Miso’s silhouette, the folded rim of the lemon box and the little boat beyond the fountain.',
-  shot(oldDir,'homecoming'),shot(newDir,'homecoming')),
+ ...(reference?[pair('Reference','The original clay concept and a frame from the playable game, both at 1670 × 942. Look at the lantern, the lemon box and the little sail beyond the fountain.',
+   image(reference),shot(newDir,'wide/portrait'),'Concept','C8')]:[]),
  ...[
-  ['Miso','closeup','Look at the continuous muzzle, warmer eye reflections and curved tabby markings.'],
-  ['LIMONI','peek','The rolled front lip curves around the pressed label and the new flaps tuck in beside Miso.'],
-  ['Flowers','flowers','Compare the flowers, curled leaves and glazed pot rims beside the trellis.'],
-  ['Caffè Sole','customer','Watch the seated customer lift a cup under the café lamps.'],
-  ['Night','fireflies','The paving holds a little blue from the sky, with warm pools of light beneath the lanterns.']
+  ['Piazza','wide/piazza','The same small camera drag and one turn of the wheel at sunset on day 34.'],
+  ['Miso','study/closeup','Follow the curve of the smile, the reflection in each eye and the ends of the whiskers.'],
+  ['Flowers','box/flowers','Pressed petals cup around the centres. The leaves fold along a vein and the pots carry fine turning lines.'],
+  ['LIMONI','box/peek','The rim casts a warm shadow where it folds over the cardboard.'],
+  ['Harbour','bay/quay','Follow the crests of the water out to the hills and the overlapping banks of cloud.'],
+  ['Phone','phone/portrait','Sit and tap Face camera on a 430 × 745 touch viewport at 3×. These are Chrome captures.'],
+  ['Eco','eco/piazza','The same wide view on Eco. Fewer petals and simpler shadows keep distant scenery light.']
  ].map(([name,key,caption])=>pair(name,caption,shot(oldDir,key),shot(newDir,key))),
- pair('Focus','Both views are C7 on High. Watch the boat soften while Miso’s whiskers and the letters stay sharp.',
-  shot(newDir,'focus-off'),shot(newDir,'focus-on'),'Off','On'),
- pair('Finishes','Two C7 Workshop finishes. Handmade, the default, sits between these two depths.',
-  shot(newDir,'finish-Soft'),shot(newDir,'finish-Pressed'),'Soft','Pressed')
+ pair('Finishes','Two C8 Workshop finishes. Handmade, the default, sits between these two depths.',
+  shot(newDir,'study/finish-Soft'),shot(newDir,'study/finish-Pressed'),'Soft','Pressed')
 ];
 const changes=[
- ['Distance','Distant shapes and shadows use simpler models. Look for the details that stay in the foreground.'],
- ['Miso','One muzzle, pressed paws, inlaid irises and a curled, raised tail.'],
- ['Clay','Rubbed edges, interrupted fingerprints and creases with a warm tint.'],
- ['Piazza','Smaller stones, moulded petals, folded box flaps, inset windows and a deeper café awning.'],
- ['Puppets','Sofia and the terrace customers have plump sleeves, soft joints and rolled hems.'],
- ['Light','Sunset bounces off the paving, amber glass lights up and the fountain stays in clearer focus.']
+ ['Distance','Buildings screen distant objects. Small details use simpler shapes. Check the horizon as you move the divider.'],
+ ['Light','Softer contacts beneath Miso and the flowerpots, shade under the awning and warm light reflected from below.'],
+ ['Clay','Five surfaces leave different marks on the face, paving, plaster, wood and pressed clay.'],
+ ['Flowers','The trellises carry pinched buds, rolled petals and folded leaves.'],
+ ['Camera','The first version of the wider seated portrait. Both views use the V key.'],
+ ['Miso','Miso settles over the front paws. Look at the toes, eyes, muzzle and tapered whiskers.'],
+ ['Coast','Separate pieces overlap in each cloud and the light catches the raised lips of the waves.'],
+ ['Final','The camera pulls back to give the lantern, Luna and the boat more space.']
 ];
-const stages=changes.map(([name,caption],i)=>pair(i+' · '+name,caption,
- i?stage(i-1):shot(oldDir,'miso'),stage(i),i?'C7.'+(i-1):'C6','C7.'+i));
-const card=(name,caption,after)=>({name,caption,after,ratio:sizes[after]});
+const stages=changes.map(([name,caption],i)=>{
+ const key=i<4?'piazza':'portrait';
+ return pair(i+' · '+name,caption,
+  i?stage(i-1,key):shot(oldDir,'wide/'+key),i===7?shot(newDir,'wide/'+key):stage(i,key),
+  i?'C8.'+(i-1):'C7.8',i===7?'C8':'C8.'+i)
+});
+const card=(name,caption,key)=>{const after=shot(newDir,key);return {name,caption,after,ratio:sizes[after]}};
 const gallery=[
- card('Piazza','Sunset in C7 using a late-game test save. The fish are collected and Miso has a home at the café.',shot(newDir,'homecoming')),
- ...(reference?[card('Reference','The original claymation concept for Piazza del Sole. All the other views here come from the playable game.',image(reference))]:[]),
- card('Window seat','Sofia’s striped cushion now carries Miso’s name. A strand of lamps moves out of sight when it blocks the camera.',shot(newDir,'seat')),
- card('Morning','Early light falls across the paving as the café opens.',shot(newDir,'morning')),
- card('Noon','In the midday sun, look for the imprints on Miso’s face and on the terracotta tiles.',shot(newDir,'noon')),
- card('Harbour','Looking across the sea from the quay in the evening.',shot(newDir,'quay')),
- card('Moonlight','The lamps and windows take over after sunset.',shot(newDir,'moonlight'))
+ card('Piazza','Piazza del Sole at 20:03 on day 34. Miso has made friends with all five cats and has a seat at Caffè Sole.','wide/portrait'),
+ card('Petal','A falling petal catches Miso’s eye. Watch the whole moment in the two motion clips.','wide/tracking'),
+ card('Wave','A close view of the pressed paw pads and the bell.','wide/face'),
+ card('Phone','Touch controls around a seated portrait, captured in mobile Chrome emulation.','phone/portrait'),
+ card('Caffè Sole','Sofia’s striped seat now carries Miso’s name.','home/seat'),
+ card('Morning','Early light falls across the paving as the café opens.','light/morning'),
+ card('Noon','In the midday sun, look for the imprints on Miso’s face and the terracotta.','light/noon'),
+ card('Moonlight','The lamps and windows take over after sunset.','light/moonlight'),
+ card('Quay','Moonlight reaches the water after the sun slips below the horizon.','bay/moon-sea')
 ];
 const groups=[compare,stages,gallery];
 const takes=['smooth','stopped'].map(mode=>JSON.parse(readFileSync(join(newDir,mode+'.json'),'utf8')));
@@ -85,7 +93,7 @@ try{
  const click=name=>p.getByRole('button',{name,exact:true}).click();
  const slider=p.locator('figure input');
  for(const [i,group] of groups.entries()){
-  await click(['Compare','Six stages','Gallery'][i]);
+  await click(['Compare','Build stages','Gallery'][i]);
   for(const {name,ratio,before} of group){
    await click(name);
    const dims=await p.evaluate(()=>Promise.all([...document.querySelectorAll('img:not([hidden])')].map(async i=>{
@@ -95,7 +103,7 @@ try{
    assert.equal(await slider.isVisible(),!!before)
   }
  }
- await click('Compare');
+ await click('Compare');await click('Finishes');
  await click('Soft');assert.equal(await slider.inputValue(),'100');
  await click('Pressed');assert.equal(await slider.inputValue(),'0');
  await click('Miso');await click('Split');await slider.focus();await p.keyboard.press('ArrowRight');
@@ -104,8 +112,8 @@ try{
  await p.mouse.move(a.x+a.width*.51,a.y+a.height*.5);await p.mouse.down();
  await p.mouse.move(a.x+a.width*.76,a.y+a.height*.5,{steps:4});await p.mouse.up();
  assert.ok(Math.abs(+await slider.inputValue()-76)<2);
- await click('Six stages');assert.equal(await slider.inputValue(),'38');
- await click('C7.5');assert.equal(await slider.inputValue(),'0');
+ await click('Build stages');assert.equal(await slider.inputValue(),'38');
+ await click('7 · Final');await click('C8');assert.equal(await slider.inputValue(),'0');
  await click('Gallery');await click('Piazza');
  await click('Compare');assert.ok(Math.abs(+await slider.inputValue()-76)<2);
  await p.reload();
@@ -121,11 +129,14 @@ try{
  await p.screenshot({path:join(dirname(file),'compare-phone.png'),fullPage:true});
  await p.getByRole('button',{name:'Gallery'}).tap();
  assert.equal(await slider.isVisible(),false);
+ await p.getByRole('button',{name:'Phone'}).tap();
+ await p.locator('#after').evaluate(img=>img.decode());
+ assert.ok((await p.locator('figure').boundingBox()).height<660);
  await p.getByRole('button',{name:'Moonlight'}).tap();
  await p.locator('#after').evaluate(img=>img.decode());
  for(const [width,height] of [[320,568],[740,360],[960,600],[1366,768]]){
   await p.setViewportSize({width,height});
-  for(const group of ['Six stages','Compare','Gallery']){
+  for(const group of ['Build stages','Compare','Gallery']){
    await click(group);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
    const {width:w,height:h}=await p.locator('figure').boundingBox();
@@ -150,5 +161,5 @@ try{
  await click('Play');await click('Compare');assert.ok(await p.locator('#theatre').isHidden());
  assert.equal(await p.locator('#play').textContent(),'Play');
  assert.deepEqual(errors,[]);
- console.log('Verified '+compare.length+' comparisons, six stages and '+gallery.length+' gallery views plus two animated takes offline. Mouse, keyboard, touch and resizing passed.')
+ console.log('Verified '+compare.length+' comparisons, eight stages and '+gallery.length+' gallery views plus two animated takes offline. Mouse, keyboard, touch and resizing passed.')
 }finally{await browser.close()}
