@@ -1,35 +1,34 @@
-import {T,group,box,orb,cyl,plane,painted,wall,shade,PI,cos,sin,move,floorAt,onLand} from './engine.js';
-
-import {slab} from './mould.js';
+import {T,group,box,orb,wall,shade,PI,cos,sin,move,floorAt,onLand} from './engine.js';
+import {slab,leaf} from './mould.js';
+import {lettering} from './lettering.js';
 export const piazzaBox=carton(-2.10,7.45);
 export function carton(x,z){
  return {x,y:.061,z,r:2.35,action:'hide',label:'Hide in the box'}
 }
 export function delivery(g,p){
- const a=group(g,p.x,0,p.z,0,'wood'),card=0xcf8146,edge=0xac5d32;
- // The top prevents walking through the sides. A short leap can cross the rim.
+ const a=group(g,p.x,0,p.z,0,'wood'),card=0xda8a4d;
+ // Keep the original solid and floor for jumping, hiding and leaving.
  wall(p.x,p.z,2.24,2.16,1.02,0,'carton');
  shade(a,0,0,4.3,4.2);
- box(a,edge,0,.03,0,2.23,.06,2.16);
- const print=new T.MeshLambertMaterial({map:painted(384,(q,w,h)=>{
-  q.fillStyle='#ebc38a';q.fillRect(0,0,w,h);
-  q.textAlign='center';q.textBaseline='middle';q.font='bold 64px Georgia';
-  q.fillStyle='#ba8a58';q.fillText('LIMONI',w/2+4,95);
-  q.fillStyle='#136861';q.fillText('LIMONI',w/2,90);
- },144)});
- for(let s of [-1,1]){
+ box(a,0xab6035,0,.03,0,2.14,.06,2.06);
+ for(const s of [-1,1]){
   const side=group(a,0,0,0,s>0?0:PI);
-  slab(side,card,0,.525,1.045,2.24,.99,.12,.055);
-  slab(side,edge,0,.986,1.045,2.24,.082,.122,.036);
-  slab(side,0xe9a05b,0,.901,1.265,2.24,.096,.57,.046).rotation.x=.38;
-  slab(side,0xe4b377,0,.407,1.122,1.38,.612,.084,.041);
-  plane(side,print,0,.382,1.174,1.29,.472);
-  orb(side,0xffb21c,-.042,.555,1.216,.144,.086,.06,15).rotation.z=.38;
-  orb(side,0x4b8838,.106,.611,1.21,.093,.039,.037).rotation.z=-.36;
-  slab(side,0xd6884b,1.079,.525,0,.115,.99,2.03,.051);
-  slab(side,card,1.29,.975,0,.435,.091,2.04,.042).rotation.z=-.17;
-  box(side,0xf0bd73,1.125,.497,0,.014,.95,.37);
-  box(side,0x874725,1.14,.695,0,.56,.114,.04,.18).rotation.y=PI/2
+  slab(side,card,0,.52,1.009,2.238,1.023,.208,.099,1);
+  slab(side,0xd6884b,1.007,.515,0,.215,1.014,2.046,.102,2);
+  // One flap is tucked back against the opening, beside the cat's tail.
+  const fold=s>0;
+  slab(side,0xef9953,0,1.002,1.194,2.206,.168,.394,.082,4).rotation.x=.224;
+  slab(side,0xe29552,fold?.978:1.193,1.005,0,.393,.15,1.995,.072,3).rotation.z=fold?.236:-.207;
+  const label=group(side,.031,.462,1.145,0,'prop');
+  label.rotation.z=.027*s;
+  slab(label,0xffd7a1,0,0,0,1.302,.653,.13,.063,6);
+  lettering(label,'LIMONI',0x086762,0,-.118,.063,.917,.182);
+  const fruit=group(label,-.028,.121,.084,0,'petal');
+  fruit.rotation.z=.38;
+  orb(fruit,0xffba12,0,0,0,.186,.113,.084,16);
+  for(const tip of [-1,1])orb(fruit,0xffb41c,.17*tip,0,0,.035,.033,.029);
+  leaf(fruit,0x539237,.245,.007,.007,.114,-2.19);
+  slab(side,0xb46a37,1.117,.625,0,.039,.123,.56,.018,3)
  }
 }
 export function boxExit(p,cat){

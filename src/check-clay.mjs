@@ -2,6 +2,23 @@ import assert from 'node:assert/strict';
 
 export function checkClay(game){
  const {readLook,look,finishes,controls,storageKey,workshopKey,recipes,clayMat,clayDetail,tuneClay,T}=game;
+ const block=game.pressBlock(2.24,1,.22,.1,1),edges=new Map();
+ assert.deepEqual(block.attributes.position.array,game.pressBlock(2.24,1,.22,.1,1).attributes.position.array);
+ assert.notDeepEqual(block.attributes.position.array,game.pressBlock(2.24,1,.22,.1,2).attributes.position.array);
+ for(let i=0;i<block.index.count;i+=3)for(let j=0;j<3;j++){
+  const a=block.index.getX(i+j),b=block.index.getX(i+(j+1)%3);
+  const id=Math.min(a,b)+':'+Math.max(a,b);
+  edges.set(id,(edges.get(id)||0)+1)
+ }
+ assert.ok([...edges.values()].every(n=>n===2),'A pinched edge opened up');
+ const label=game.lettering(new T.Group(),'LIMONI',0x056752,0,0,0,1,.2);
+ const bounds=new T.Box3().setFromObject(label).getSize(game.v());
+ assert.ok(Math.abs(bounds.x-1)<.001&&Math.abs(bounds.y-.2)<.001&&bounds.z>.04);
+ for(const g of [label.geometry,block,game.thrown([[0,0],[.2,.1],[.23,.5],[.26,.54],[.25,.57],[.23,.57]])]){
+  for(const attribute of ['normal','position'])assert.ok(g.attributes[attribute].array.every(Number.isFinite));
+  assert.ok(g.index.array.every(i=>i<g.attributes.position.count))
+ }
+ console.log('Closed sculpted blocks, revolved profiles and raised lettering passed.');
  assert.equal(storageKey,'porto-miao-clay-c5');
  assert.notEqual(workshopKey,storageKey);
  assert.deepEqual(readLook(null),finishes.Handmade);

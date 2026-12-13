@@ -38,3 +38,61 @@ export function cordGeometry(nodes,radius,steps=nodes.length*3,sides=8){
 export function cord(parent,key,colour,nodes,radius,steps,sides){
  return mesh(parent,geo('cord:'+key,()=>cordGeometry(nodes,radius,steps,sides)),colour,0,0,0)
 }
+
+// Give broad faces a few control points of their own. Simply subdividing
+// a bevel leaves the middle of a long board completely flat. Edges share
+// vertices so a thumb press cannot open a crack between adjoining faces.
+export function pressBlock(w,h,d,r,hand=0){
+ const dims=[w/2,h/2,d/2],p=[],idx=[],verts=new Map();
+ r=Math.min(r,.98*Math.min(...dims));
+ const axes=dims.map(s=>{
+  const n=Math.max(1,Math.min(10,Math.ceil((s-r)*7)));
+  return [-s,-s+r*.48,...Array.from({length:n+1},(_,i)=>(s-r)*(i*2/n-1)),s-r*.48,s]
+ });
+ function vertex(ijk){
+  const key=ijk[0]+32*(ijk[1]+32*ijk[2]);
+  if(verts.has(key))return verts.get(key);
+  const src=ijk.map((i,k)=>axes[k][i]);
+  const gap=src.map((x,k)=>Math.sign(x)*Math.max(0,Math.abs(x)-dims[k]+r));
+  const f=r/Math.hypot(...gap)-1;
+  const [x,y,z]=src.map((v,k)=>v+gap[k]*f);
+  const a=x/dims[0],b=y/dims[1],c=z/dims[2],t=hand*1.93;
+  const dent=Math.exp(-4*((a-.31*cos(t))**2+(b+.59*sin(t))**2));
+  const id=p.length/3;verts.set(key,id);
+  p.push(x+r*(.13*sin(3*b+2*c+t)+.046*cos(5*a+4*b)-.09*a*b*b),
+   y+r*(.136*sin(4*a+c+t)+.09*cos(7*a-2*c)-.18*(1-a*a)*c*c),
+   z+r*(.105*cos(4*a+2*b-t)-.22*c*dent+.074*sin(7*b-3*a)));
+  return id
+ }
+ for(let k=0;k<3;k++)for(let side=0;side<2;side++){
+  const a=(k+1)%3,b=(k+2)%3;
+  const at=(i,j)=>{
+   const q=[0,0,0];q[k]=side*(axes[k].length-1);q[a]=i;q[b]=j;return vertex(q)
+  };
+  for(let i=1;i<axes[a].length;i++)for(let j=1;j<axes[b].length;j++){
+   const u=at(i-1,j-1),v=at(i,j-1),m=at(i,j),n=at(i-1,j);
+   if(side)idx.push(u,v,m,m,n,u);else idx.push(u,n,m,m,v,u)
+  }
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();
+ return g
+}
+
+// A closed, slightly off-centre section spun on the potter's wheel.
+// Rings run from the base up the outside and back down inside the lip.
+export function thrown(profile,sides=18,seed=0){
+ const p=[],index=[];
+ for(let j=0;j<profile.length;j++){
+  const [r,h]=profile[j];
+  for(let i=0;i<sides;i++){
+   const a=TAU*i/sides;
+   const radius=r*(1+.019*cos(3*a+seed)+.012*sin(a*6+3*h)+.016*cos(7*h+2*a));
+   p.push(radius*sin(a)+.009*h,h+r*(.018*cos(a*3+.6*h)+.014*sin(5*a+seed)),radius*cos(a));
+   const u=j*sides+i,t=j*sides+(i+1)%sides;
+   if(j)index.push(u-sides,t-sides,t,t,u,u-sides)
+  }
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(index);g.computeVertexNormals();return g
+}

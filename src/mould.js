@@ -1,16 +1,9 @@
-import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {T,group,orb,mesh,geo,finishAs,cos,sin,TAU,town,PI} from './engine.js';
+import {pressBlock} from './sculpt.js';
 
-// For broad, thin pieces use a physical bevel rather than stretching a cube.
-export function slab(parent,c,x,y,z,w,h,d,r){
- const geometry=geo(['slab',w,h,d,r].join(':'),()=>{
-  const g=new RoundedBoxGeometry(w,h,d,1,r),p=g.attributes.position;
-  for(let i=0;i<p.count;i++){
-   const a=p.getX(i),b=p.getY(i),f=p.getZ(i);
-   p.setXYZ(i,a+.067*r*sin(5*b+7*f),b+.14*r*sin(a*6+f*3),f+.08*r*cos(a*5+b*4))
-  }
-  return g
- });
+// Model a physical rolled edge in world units, even on long thin pieces.
+export function slab(parent,c,x,y,z,w,h,d,r,hand=0){
+ const geometry=geo(['slab',w,h,d,r,hand].join(':'),()=>pressBlock(w,h,d,r,hand));
  return mesh(parent,geometry,c,x,y,z)
 }
 

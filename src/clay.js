@@ -27,21 +27,36 @@ export function clayField(){
  }
  // Off-centre nested ovals. Partial overlaps make the impressions look
  // pressed at different angles instead of forming regular concentric dots.
- for(let stamp=0;stamp<20;stamp++){
-  const cx=rand()*size,cy=rand()*size,angle=rand()*6.283,rx=58+56*rand(),ry=rx*(.56+rand()*.3);
-  const sn=Math.sin(angle),cs=Math.cos(angle),spacing=.71+rand()*.42;
-  const intensity=.019+.025*rand();
-  for(let j=-112;j<=112;j++)for(let i=-112;i<=112;i++){
+ for(let stamp=0;stamp<53;stamp++){
+  const cx=rand()*size,cy=rand()*size,angle=rand()*6.283,rx=29+rand()**1.5*78,ry=rx*(.47+rand()*.4);
+  const sn=Math.sin(angle),cs=Math.cos(angle),spacing=.87+rand()*.54;
+  const intensity=.016+.022*rand(),reach=Math.ceil(rx);
+  for(let j=-reach;j<=reach;j++)for(let i=-reach;i<=reach;i++){
    const index=((Math.floor(cy)+j+size)%size)*size+(Math.floor(cx)+i+size)%size;
    const x=(cs*i-sn*j)/rx,y=(sn*i+cs*j)/ry;
    const fade=1-x*x-y*y;if(fade<=0)continue;
    const curve=x+.41+.13*y*y+.065*Math.sin(y*5+.75);
    const radius=Math.sqrt(curve*curve+(y+.13*x*x)**2*.58+.009);
-   const phase=radius*rx*spacing*.65+heights[index]*5+2.2*Math.sin(x*3.3+y*2);
+   const phase=radius*rx*spacing*.71+heights[index]*5+2.2*Math.sin(x*3.3+y*2);
    const press=Math.pow(fade*fade*(3-2*fade),.68);
    const line=Math.sin(phase);
    heights[index]+=press*(2.4*intensity*line-.099);
    marble[index]+=press*(.031*line-.019)
+  }
+ }
+ // A modeller's thumb sometimes smooths over a stamp and drags a short
+ // ridge along its edge. Tile the strokes in the same field as the grain.
+ for(let stroke=0;stroke<47;stroke++){
+  const cx=Math.floor(rand()*size),cy=Math.floor(rand()*size),angle=rand()*6.283;
+  const sn=Math.sin(angle),cs=Math.cos(angle),r=12+rand()*53,w=r*(.12+rand()*.32);
+  const bend=rand()-.5;
+  for(let j=-70;j<=70;j++)for(let i=-70;i<=70;i++){
+   const x=(cs*i-sn*j)/r,y=(sn*i+cs*j)/w+bend*(1-x*x);
+   const f=1-x*x-y*y;if(f<=0)continue;
+   const k=((cy+j+size)%size)*size+(cx+i+size)%size;
+   const pressure=f*f*(3-2*f);
+   heights[k]+=pressure*(.074*y-.052+.19*(heights[cy*size+cx]-heights[k]));
+   marble[k]+=pressure*(.027*y+.012)
   }
  }
  for(let y=0,i=0;y<size;y++)for(let x=0;x<size;x++,i++){
@@ -63,7 +78,7 @@ surface.generateMipmaps=true;surface.needsUpdate=true;
 // A single program shades the whole town, even a batch containing many finishes.
 export const recipes={
  prop:    [.56,1.00,.54,.16],
- coat:    [.56,.91,.73,.24],
+ coat:    [.69,.87,.73,.24],
  skin:    [.65,.72,.8,.39],
  ear:     [.64,.64,.61,1],
  fabric:  [.79,.72,.33,.14],
@@ -72,7 +87,7 @@ export const recipes={
  paving:  [.72,.84,.26,.08],
  leaf:    [.61,.88,.75,.72],
  petal:   [.7,.86,.67,.94],
- wood:    [.54,.76,.36,.09],
+ wood:    [.63,.93,.36,.09],
  glaze:   [.58,.39,1.26,.12],
  glass:   [.74,.12,1.46,.3],
  cloud:   [.11,1.29,.16,.65]
