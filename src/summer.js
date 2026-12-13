@@ -1,4 +1,5 @@
 import {T,scene,town,renderer,camera,sun,hemisphere,group,cyl,orb,plane,line,painted,v,PI,TAU,sin,cos,lerp,clamp} from './engine.js';
+import {look,temperature} from './clay-settings.js';
 
 // Values are in simulated hours. Midnight wraps without a jump in the sky.
 export const dayLength=720;
@@ -26,9 +27,9 @@ export function daylight(h){
  return {day,warm,night,sun:v(.228*cos(angle),sin(angle)*.95,-.88+.53*sin(angle)).normalize(),
   moon:v(.122*cos(a*PI/9),.265*sin(a*PI/9)+.015,-.98).normalize()}
 }
-const uni={uDay:{value:1},uGold:{value:0},uNight:{value:0},uSun:{value:v()},uMoon:{value:v()},time:{value:0}};
+const uni={uDay:{value:1},uGold:{value:0},uNight:{value:0},uSun:{value:v()},uMoon:{value:v()},time:{value:0},uWarm:{value:0}};
 const header=`varying vec3 wp;
- uniform float uDay,uGold,uNight,time;
+ uniform float uDay,uGold,uNight,time,uWarm;
  uniform vec3 uSun,uMoon;
  vec3 blendSky(vec3 morning,vec3 dusk,vec3 night){
    return mix(mix(night,morning,uDay),dusk,uGold);
@@ -66,6 +67,7 @@ const skySource=header+`
      crater+=1.-smoothstep(.004,.006,length(q+vec2(.016,.019)));
      col-=.069*crater*step(m,.046)*uNight;
    }
+   col+=uWarm*vec3(.11,.019,-.09);
    gl_FragColor=vec4(pow(max(col,vec3(0.)),vec3(2.2)),1.);
    #include <colorspace_fragment>
  }`;
@@ -84,6 +86,7 @@ const seaSource=header+`
   float m=pow(max(dot(eye,normalize(uMoon.xz)),0.),92.)*uNight;
   float streak=.27+.22*rip+.63*smoothstep(.412,.84,rip);
   col+=(b*vec3(1.,.598,.212)+m*vec3(.54,.69,.846))*streak;
+  col+=uWarm*vec3(.09,.022,-.058);
   gl_FragColor=vec4(pow(max(mix(col,haze(),smoothstep(50.,170.,d)),vec3(0.)),vec3(2.2)),1.);
   #include <colorspace_fragment>
  }`;
@@ -94,6 +97,8 @@ export function makeSky(){
  sky=new T.Mesh(new T.SphereGeometry(265,40,32),new T.ShaderMaterial({uniforms:uni,side:T.BackSide,depthWrite:false,vertexShader:start+'position;'+end,fragmentShader:skySource}));
  const water=new T.Mesh(new T.PlaneGeometry(430,430),new T.ShaderMaterial({uniforms:uni,vertexShader:start+'(modelMatrix*vec4(position,1.)).xyz;'+end,fragmentShader:seaSource}));
  water.rotation.x=-PI/2;water.position.y=-.86;
+ // Let the depth buffer reject sky and waves hidden behind opaque scenery.
+ water.renderOrder=900;sky.renderOrder=1000;
  scene.add(sky,water)
 }
 const material=color=>new T.MeshLambertMaterial({color,emissive:0x010101});
@@ -103,12 +108,31 @@ const haze=painted(128,(g,n)=>{
  for(const [at,a] of [[0,1],[.24,.63],[.66,.178],[1,0]])r.addColorStop(at,'rgba(255,219,136,'+a+')');
  g.fillStyle=r;g.fillRect(0,0,n,n)
 });
-const shine=new T.SpriteMaterial({map:haze,color:0xffbd6b,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+const shine=new T.MeshBasicMaterial({map:haze,color:0xffbd6b,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
 const pool=new T.MeshBasicMaterial({map:haze,color:0xffb75e,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
-const glows=group(scene);
+const glows=group(scene),bulbs=[],pools=[];
+let gleam;
+const transform=new T.Matrix4();
+function drawLights(){
+ // Each bulb keeps its own position and scale. The additive sprites share
+ // a single camera-facing draw, and the floor pools use one static buffer.
+ if(!gleam){
+  const quad=new T.PlaneGeometry();
+  gleam=new T.InstancedMesh(quad,shine,bulbs.length);
+  gleam.instanceMatrix.setUsage(T.DynamicDrawUsage);gleam.frustumCulled=false;
+  const puddles=new T.InstancedMesh(quad,pool,pools.length);
+  pools.forEach((matrix,i)=>puddles.setMatrixAt(i,matrix));
+  glows.add(gleam,puddles)
+ }
+ for(let i=0;i<bulbs.length;i++){
+  const {position,scale}=bulbs[i];
+  gleam.setMatrixAt(i,transform.compose(position,camera.quaternion,scale))
+ }
+ gleam.instanceMatrix.needsUpdate=true
+}
 export function halo(x,y,z,size,ground=0){
- const sprite=new T.Sprite(shine);sprite.position.set(x,y,z);sprite.scale.set(size,size,1);glows.add(sprite);
- if(ground){const m=plane(glows,pool,x,.035,z,ground,ground);m.rotation.x=-PI/2}
+ bulbs.push({position:v(x,y,z),scale:v(size,size,1)});
+ if(ground)pools.push(new T.Matrix4().makeRotationX(-PI/2).scale(v(ground,ground,1)).setPosition(x,.035,z))
 }
 export function stringLights(x,z,xx,zz,y,n=9){
  const at=u=>[lerp(x,xx,u),y-2.35*u*(1-u),lerp(z,zz,u)];
@@ -141,10 +165,16 @@ export function updateSky(h,t){
  sky.position.copy(camera.position);
  const mix=(c,[d,w,n])=>c.copy(n).lerp(d,day).lerp(w,warm);
  mix(scene.fog.color,palette[0]);mix(hemisphere.color,palette[1]);mix(hemisphere.groundColor,palette[2]);mix(sun.color,palette[3]);
- hemisphere.intensity=lerp(1.03,1.57,day)+warm*.26;
- fill.position.set(-.81,.66,.62);
- fill.intensity=.97*day+.64*warm+.48*night;
- sun.intensity=lerp(.78,2.19,day)+warm*.35;
+ const brightness=look.sun/100;
+ uni.uWarm.value=look.warm/100;
+ temperature(hemisphere.color,.85);temperature(hemisphere.groundColor,.67);
+ temperature(sun.color);temperature(scene.fog.color,.49);
+ hemisphere.intensity=lerp(1.04,1.54,day)+warm*.3;
+ fill.position.set(-.91,.56,.75);
+ fill.color.setHex(0xffe5d8);temperature(fill.color,.59);
+ fill.intensity=(1.04*day+.69*warm+.5*night)*(.7+.3*brightness);
+ sun.intensity=(lerp(.78,2.19,day)+warm*.43)*brightness;
+ sun.shadow.intensity=.98-look.shadow*.0024;
  // Refresh the complete town shadow map only on appreciable changes of light.
  const step=Math.floor(h*2);
  if(step!==lastSun){
@@ -159,6 +189,7 @@ export function updateSky(h,t){
  const lamps=Math.min(1,night+.61*warm);
  lantern.emissive.setHex(0xffad27).multiplyScalar(lamps*1.02);
  beacon.emissive.setHex(0xffe894).multiplyScalar(night*(.78+.67*Math.pow(.5+.5*sin(1.4*t),12)));
- shine.opacity=lamps*.51;pool.opacity=lamps*.61;glows.visible=lamps>.008;
+ shine.opacity=lamps*.45;pool.opacity=lamps*.56;glows.visible=lamps>.008;
+ if(glows.visible)drawLights();
  for(const {l,strength} of lights)l.intensity=lamps*strength
 }

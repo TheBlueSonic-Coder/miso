@@ -1,4 +1,5 @@
-import {scene,town,group,box,rock,cyl,orb,line,PI,TAU,cos,sin,wall,buildings,clamp,lerp} from './engine.js';
+import {moving} from './motion.js';
+import {town,group,box,rock,cyl,orb,line,PI,TAU,cos,sin,wall,buildings,clamp,lerp} from './engine.js';
 
 // Each route joins two actual roof edges, in a lane clear of both chimneys.
 export const routes=[
@@ -108,7 +109,7 @@ function hideaway(house,name){
   orb(g,j%2?0x72b043:0x428840,-1+cos(a)*.19,.656,-.76+sin(a)*.19,.084,.339,.113,7).rotation.z=cos(a)*.79;
   rock(g,j%2?0xff5073:0xffba37,-1+cos(a)*.24,.924+.113*sin(j*7),-.76+sin(a)*.238,.127)
  }
- const plume=group(scene,x,y+1.127,z);
+ const plume=group(moving,x,y+1.127,z);
  line(plume,cream,[-.36,-.53,0],[.313,.56,0],.041,.018);
  for(let j=0;j<9;j++){
   const u=j/8;for(let d of [-1,1]){

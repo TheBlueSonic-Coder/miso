@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {clay,clayMat} from './clay.js';
+import {clay,clayMat,recipes} from './clay.js';
+import {mergeVertices} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 export {T};
 export const {sin,cos,PI}=Math,TAU=2*PI, clamp=(x,min,max)=>Math.max(min,Math.min(max,x)),lerp=(a,b,t)=>a+(b-a)*t;
@@ -17,28 +18,50 @@ sun.position.set(-27,46,32);sun.target.position.set(0,0,10);
 export const hemisphere=new T.HemisphereLight(0xfffaff,0xffdece,1.99);
 scene.add(hemisphere,sun,sun.target);
 sun.castShadow=true;Object.assign(sun.shadow.camera,{near:1,far:125,top:56,bottom:-56,left:-56,right:56});
-sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(Math.min(renderer.capabilities.maxTextureSize,4096),Math.min(renderer.capabilities.maxTextureSize,4096));sun.shadow.normalBias=.026;sun.shadow.bias=-.00014;
-export function group(p,x=0,y=0,z=0,ry=0){
- const obj=new T.Group();p?.add(obj);obj.position.set(x,y,z);obj.rotation.y=ry;return obj
+sun.shadow.camera.updateProjectionMatrix();
+// Small drawing buffers gain very little from a 4096² sun texture. Resize
+// the cached target with its viewport so the two stay in sync after a switch.
+export function shadowResolution(quality,pixels){
+ const requested=quality==='High'?4096:quality==='Eco'||pixels<=1000000?2048:3072;
+ const n=Math.min(requested,renderer.capabilities.maxTextureSize);
+ if(sun.shadow.mapSize.x===n)return;
+ sun.shadow.mapSize.set(n,n);sun.shadow.map?.setSize(n,n);
+ sun.shadow.normalBias=.026*Math.sqrt(4096/n);sun.shadow.bias=-.00014*4096/n;
+ renderer.shadowMap.needsUpdate=true
+}
+export function group(p,x=0,y=0,z=0,ry=0,finish){
+ const obj=new T.Group();p?.add(obj);obj.position.set(x,y,z);obj.rotation.y=ry;
+ obj.userData.finish=finish||p?.userData.finish;
+ return obj
+}
+// The material cache keeps the same paint usable on both waxy and matte parts.
+export function finishAs(obj,finish){
+ obj.userData.finish=finish;
+ if(obj.isMesh&&obj.material.isMeshLambertMaterial&&!obj.material.map&&!obj.material.emissive.getHex()){
+  obj.material=mat(obj.material.color.getHex(),finish)
+ }
+ return obj
 }
 const overhead=[];
 export function overheadGroup(p){
  const g=group(p);overhead.push(g);return g
 }
 export const town=group(scene), mats=new Map(),geos=new Map();
-export function mat(c){
+export function mat(c,finish='prop'){
  if(c?.isMaterial)return c;
- if(!mats.has(c))mats.set(c,clayMat({color:c}));
- return mats.get(c)
+ const key=finish+':'+c;
+ if(!mats.has(key))mats.set(key,clayMat({color:c},finish));
+ return mats.get(key)
 }
 export const geo=(k,f)=>{if(!geos.has(k))geos.set(k,f());return geos.get(k)};
 export function mesh(p,geometry,c,x,y,z,w=1,h=1,d=1){
- const m=new T.Mesh(geometry,mat(c));m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=m.receiveShadow=true;p.add(m);return m
+ const m=new T.Mesh(geometry,mat(c,p.userData.finish));m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=m.receiveShadow=true;p.add(m);return m
 }
 export function box(p,c,x,y,z,w,h,d,r=0){
- return mesh(p,r?geo('round'+r,()=>new RoundedBoxGeometry(1,1,1,1,r)):geo('b',()=>new T.BoxGeometry()),c,x,y,z,w,h,d)
+ return mesh(p,r?geo('round'+r,()=>mergeVertices(new RoundedBoxGeometry(1,1,1,1,r),1e-6)):geo('b',()=>new T.BoxGeometry()),c,x,y,z,w,h,d)
 }
 export function orb(p,c,x,y,z,w,h=w,d=w,n=12){
+ if(n===12&&Math.max(w,h,d)<.078)n=8;
  return mesh(p,geo('o'+n,()=>new T.SphereGeometry(1,n,Math.max(6,n*.65|0))),c,x,y,z,w,h,d)
 }
 export function rock(p,c,x,y,z,w,h=w,d=w,n=0){
@@ -65,6 +88,17 @@ export const soft=new T.MeshBasicMaterial({map:painted(128,(g,n)=>{
 export function shade(p,x,z,w,d=w,y=.015){
  const a=plane(p,soft,x,y,z,w,d);a.rotation.x=-PI/2;a.receiveShadow=false;return a
 }
+// Share vertex buffers while retaining one recipe per instance. Some geometry
+// is also used by a different café batch or by an animated character.
+function townGeometry(source,list){
+ const g=new T.BufferGeometry();
+ g.setIndex(source.index);
+ for(const [name,attr] of Object.entries(source.attributes))g.setAttribute(name,attr);
+ const values=new Float32Array(list.length*4);
+ for(let i=0;i<list.length;i++)values.set(recipes[list[i].material.userData.pressed||'prop'],4*i);
+ g.setAttribute('clayRecipe',new T.InstancedBufferAttribute(values,4));
+ return g
+}
 // Collapse the static meshes into instanced draws, preserving object transforms.
 export function batch(root,destination=scene){
  root.updateWorldMatrix(true,true);
@@ -77,16 +111,16 @@ export function batch(root,destination=scene){
  root.traverse(m=>{
   if(!m.isMesh)return;
   let plain=m.material.type==='MeshLambertMaterial'&&!m.material.map&&!m.material.transparent&&!m.material.emissive.getHex()&&m.material.side===T.FrontSide;
-  const key=[m.geometry.id,plain?'lit':m.material.id,+m.castShadow,+m.receiveShadow].join('.');
+  const key=[m.geometry.id,plain?'lit':m.material.id,+m.castShadow,+m.receiveShadow,m.renderOrder].join('.');
   if(!batches.has(key))batches.set(key,{list:[],plain});
   batches.get(key).list.push(m);
  });
- const lit=clayMat();
+ const lit=clayMat({},'batch');
  for(const {list,plain} of batches.values()){
   const first=list[0];
-  if(!plain&&first.material.isMeshLambertMaterial&&!first.material.transparent)clay(first.material);
-  const a=new T.InstancedMesh(first.geometry,plain?lit:first.material,list.length);
-  a.castShadow=first.castShadow;a.receiveShadow=first.receiveShadow;
+  if(!plain&&first.material.isMeshLambertMaterial&&!first.material.transparent)clay(first.material,first.userData.finish||first.parent.userData.finish);
+  const a=new T.InstancedMesh(plain?townGeometry(first.geometry,list):first.geometry,plain?lit:first.material,list.length);
+  a.castShadow=first.castShadow;a.receiveShadow=first.receiveShadow;a.renderOrder=first.renderOrder;
   list.forEach((m,i)=>{a.setMatrixAt(i,m.matrixWorld);if(plain)a.setColorAt(i,m.material.color)});
   destination.add(a);
   // Small rooms use Three's batch bounds, never the town's instance culler.
@@ -99,29 +133,26 @@ export function batch(root,destination=scene){
    });
    const data=a.instanceMatrix.array.slice(),cols=a.instanceColor?.array.slice();
    const ids=list.map(m=>m.userData.cover||0);
-   batchesToCull.push({a,bounds,data,cols,ids});
+   const finish=a.geometry.attributes.clayRecipe;
+   batchesToCull.push({a,bounds,data,cols,ids,finish,original:finish?.array.slice()});
    a.frustumCulled=false;
+   if(a.castShadow){
+    let visible=0;
+    a.onBeforeShadow=()=>{visible=a.count;a.count=data.length/16};
+    a.onAfterShadow=()=>{a.count=visible}
+   }
   }
  }
  root.removeFromParent();root.clear();
 }
 const batchesToCull=[],frustum=new T.Frustum(),clip=new T.Matrix4(),lastEye=v(1e3,1e3,1e3),lastQuat=new T.Quaternion();
-let first=true,savedAspect=-1;
-// The shadow map uses the complete town on the first frame. Subsequent
-// frames draw visible instances only, without removing off-screen shadows.
+let savedAspect=-1;
+// On a sun refresh the shadow pass sees every caster. Keep the camera's
+// visible instances at the front so the colour pass still draws just those.
 export function visibility(target){
- if(first){first=false;return}
- if(renderer.shadowMap.needsUpdate){
-  for(const {a,data,cols} of batchesToCull){
-   a.instanceMatrix.array.set(data);a.instanceMatrix.needsUpdate=true;
-   if(cols){a.instanceColor.array.set(cols);a.instanceColor.needsUpdate=true}
-   a.count=data.length/16;a.visible=true
-  }
-  savedAspect=-1;return
- }
- const eye=camera.position;
- if(savedAspect===camera.aspect&&lastEye.distanceToSquared(eye)<.004&&lastQuat.angleTo(camera.quaternion)<.014)return;
- lastEye.copy(eye);lastQuat.copy(camera.quaternion);savedAspect=camera.aspect;
+ const refresh=renderer.shadowMap.needsUpdate,eye=camera.position;
+ if(!refresh&&savedAspect===camera.aspect&&lastEye.distanceToSquared(eye)<.004&&lastQuat.angleTo(camera.quaternion)<.014)return;
+ lastEye.copy(eye);lastQuat.copy(camera.quaternion);savedAspect=refresh?-1:camera.aspect;
  frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  const near=buildings.filter(b=>Math.abs(b.x-eye.x)+Math.abs(b.z-eye.z)<27);
  const end=v(target.x,target.y+1.14,target.z);
@@ -129,8 +160,10 @@ export function visibility(target){
  for(const obj of overhead){
   obj.hidden=obj.bounds.containsPoint(eye)||!!arm.intersectBox(obj.bounds,contact)&&eye.distanceToSquared(contact)<eye.distanceToSquared(end)
  }
- for(const {a,bounds,data,cols,ids} of batchesToCull){
+ for(const {a,bounds,data,cols,ids,finish,original} of batchesToCull){
   const matArr=a.instanceMatrix.array,colArr=a.instanceColor?.array;
+  const full=refresh&&a.castShadow;
+  if(full)matArr.set(data);
   let kept=0;
   outer:for(let i=0;i<bounds.length;i+=4){
    if(ids[i/4]&&overhead[ids[i/4]-1].hidden)continue;
@@ -149,12 +182,17 @@ export function visibility(target){
      if(Math.abs(eye.x+dx*f-h.x)+r*f+.18<h.w*.5&&Math.abs(eye.z+dz*f-h.z)+r*f+.18<h.d*.5)continue outer
     }
    }
+   // Displace a hidden caster into the slot being vacated. Shadow depth
+   // only needs transforms, so colour and finish stay compact throughout.
+   if(full&&16*kept!==i*4)matArr.copyWithin(i*4,16*kept,16*kept+16);
    for(let l=0;l<16;l++)matArr[16*kept+l]=data[i*4+l];
    if(cols)for(let l=0;l<3;l++)colArr[kept*3+l]=cols[i*.75+l];
+   if(finish)for(let l=0;l<4;l++)finish.array[kept*4+l]=original[i+l];
    kept++;
   }
-  a.visible=kept>0;a.count=kept;
+  a.visible=kept>0||full;a.count=kept;
   a.instanceMatrix.needsUpdate=true;if(cols)a.instanceColor.needsUpdate=true;
+  if(finish)finish.needsUpdate=true;
  }
 }
 export const blocks=[],spots=[],buildings=[];

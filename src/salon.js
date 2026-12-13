@@ -1,5 +1,6 @@
 import {T,PI,TAU,sin,cos,group,box,plane,cyl,orb,ring,line,shade,painted,batch} from './engine.js';
 import {daylight} from './summer.js';
+import {look,temperature} from './clay-settings.js';
 
 const cream=0xffedc7,ivory=0xfff9ed,red=0xc84233,teal=0x187a78,ink=0x114454,
  honey=0xe7a652,gold=0xffc253,wood=0xa95732,dark=0x693925,leaf=0x559347;
@@ -103,7 +104,7 @@ function windowBay(g,view){
  }
 }
 function tree(g,x,z){
- const a=group(g,x,0,z);
+ const a=group(g,x,0,z,0,'leaf');
  shade(a,0,0,2.5);cyl(a,red,0,.45,0,.56,.38,.88);
  cyl(a,wood,0,.9,0,.61,.61,.17);ring(a,cream,0,.69,0,.53,.04);
  cyl(a,dark,0,1.36,0,.085,.12,1.28);
@@ -113,13 +114,14 @@ function tree(g,x,z){
   if(i%2)orb(a,0xffcf21,r*1.7*cos(t),y-.21,r*1.7*sin(t),.121,.15,.119,9)
  }
 }
-function cup(g,x,y,z,c){
+function cup(parent,x,y,z,c){
+ const g=group(parent,0,0,0,0,'glaze');
  cyl(g,cream,x,y+.035,z,.23,.205,.05,20);
  cyl(g,c,x,y+.17,z,.162,.116,.238,20);cyl(g,dark,x,y+.292,z,.145,.145,.01,20);
  ring(g,c,x+.163,y+.17,z,.08,.026,12).rotation.x=0
 }
 function tableSet(g,table,chairs){
- const a=group(g,table.x,0,table.z);
+ const a=group(g,table.x,0,table.z,0,'wood');
  shade(a,0,0,3.5);
  cyl(a,ink,0,.09,0,.37,.52,.17);cyl(a,teal,0,.75,0,.12,.16,1.3);
  box(a,wood,0,1.318,0,2.06,.17,2.06,.08);
@@ -130,7 +132,7 @@ function tableSet(g,table,chairs){
  plane(a,cloth,0,1.416,0,2.04,2.04).rotation.x=-PI/2;
  cup(a,-.69,1.42,-.67,teal);
  for(const {x,z,side} of chairs){
-  const b=group(g,x,0,z,side*PI/2);
+  const b=group(g,x,0,z,side*PI/2,'wood');
   shade(b,0,0,1.9);
   // A brass foot rail under the front edge of the taller café chairs.
   line(b,gold,[-.424,.237,-.431],[.424,.237,-.431],.042);
@@ -142,7 +144,7 @@ function tableSet(g,table,chairs){
  }
 }
 function counter(g){
- const a=group(g,0,0,-4.96);
+ const a=group(g,0,0,-4.96,0,'wood');
  shade(a,0,.6,12,4);
  box(a,ink,0,.75,0,9.22,1.52,2.6);
  for(let i=-4;i<=4;i++){
@@ -154,7 +156,7 @@ function counter(g){
  box(a,dark,0,1.496,0,9.5,.18,2.85,.034);
  box(a,0xf4ba74,0,1.609,0,9.53,.121,2.88,.045);
  // Polished lever machine and espresso cups.
- const machine=group(a,-2.99,1.67,.28);
+ const machine=group(a,-2.99,1.67,.28,0,'glaze');
  box(machine,red,0,.61,-.22,2.33,1.22,.85,.12);
  box(machine,ink,0,.18,.28,2.18,.21,.97,.09);
  box(machine,red,0,1,.21,2.34,.42,1.01,.12);
@@ -212,7 +214,7 @@ function doorway(g){
  for(let k=-2;k<=2;k++)box(g,k%2?cream:red,k*.54,.049,1.16,.22,.016,1.36)
 }
 export function buildSalon({centre,W,D,ceiling,table,chairs,trees,basket,seat}){
- const scene=new T.Scene(),g=group(scene,centre,0,0);
+ const scene=new T.Scene(),g=group(scene,centre,0,0,0,'plaster');
  const light=new T.HemisphereLight(0xfff6e3,0xffc399,1.89);
  const sun=new T.DirectionalLight(0xffe3a1,2.4);
  sun.position.set(centre+12,7,4);sun.target.position.set(centre,0,-1);
@@ -222,7 +224,8 @@ export function buildSalon({centre,W,D,ceiling,table,chairs,trees,basket,seat}){
  scene.add(light,sun,sun.target);
  const lamp=new T.PointLight(0xffaf55,12,12,1.64);lamp.position.set(centre,4.22,-1.9);scene.add(lamp);
  const view=seascape();
- plane(g,tiles(),0,0,0,W*2+.1,D*2+.1).rotation.x=-PI/2;
+ const floor=plane(g,tiles(),0,0,0,W*2+.1,D*2+.1);
+ floor.rotation.x=-PI/2;floor.userData.finish='glaze';
  box(g,cream,0,ceiling+.08,0,W*2+.4,.16,D*2+.4);
  for(const s of [-1,1]){
   const a=group(g,0,0,s*D,s===1?PI:0);
@@ -269,7 +272,7 @@ export function buildSalon({centre,W,D,ceiling,table,chairs,trees,basket,seat}){
  }
  counter(g);tableSet(g,table,chairs);
  for(const [x,z] of trees)tree(g,x,z);
- const bed=group(g,basket.x-centre,0,basket.z);
+ const bed=group(g,basket.x-centre,0,basket.z,0,'fabric');
  shade(bed,0,0,3.9,3.1);
  bed.scale.z=.84;
  cyl(bed,wood,0,.18,0,1.1,.96,.31,32);
@@ -278,7 +281,7 @@ export function buildSalon({centre,W,D,ceiling,table,chairs,trees,basket,seat}){
  for(let i=0;i<44;i++){
   let t=i*TAU/44;orb(bed,i%2?honey:0xffc66a,1.11*sin(t),.42,1.11*cos(t),.11,.078,.11,8)
  }
- const bench=group(g,seat.x-centre,0,seat.z);
+ const bench=group(g,seat.x-centre,0,seat.z,0,'wood');
  box(bench,wood,0,.41,0,1.87,.82,4.8,.034);
  for(let j=-1;j<=1;j++){
   box(bench,honey,-.941,.44,j*1.57,.05,.55,1.43);
@@ -300,9 +303,13 @@ export function buildSalon({centre,W,D,ceiling,table,chairs,trees,basket,seat}){
    }
   }
   const {day,warm,night}=daylight(hour);
-  sun.intensity=day*2.61+warm*.54;
+  temperature(sun.color.setHex(0xffe5b1));
+  temperature(light.color.setHex(0xfff6e3),.83);
+  temperature(light.groundColor.setHex(0xffc399),.61);
+  sun.intensity=(day*2.61+warm*.54)*look.sun/100;
+  sun.shadow.intensity=.99-look.shadow*.0023;
   light.intensity=1.34+.59*day;
-  lamp.intensity=9+night*42;
+  lamp.intensity=(9+night*42)*(.85+.0015*look.sun);
   view.color.copy(nightBlue).lerp(dayWhite,day).lerp(sunset,warm)
  }}
 }

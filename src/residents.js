@@ -221,7 +221,7 @@ export function buildResidents(people,customers=[]){
    baskets.get(m.geometry).push(m)
   })
  }
- const shared=clayMat();
+ const shared=clayMat({},'skin');
  for(const [geo,list] of baskets){
   const m=new T.InstancedMesh(geo,shared,list.length);m.receiveShadow=true;m.frustumCulled=false;
   m.instanceMatrix.setUsage(T.DynamicDrawUsage);

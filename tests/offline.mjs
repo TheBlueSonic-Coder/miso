@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {readFileSync,statSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-const file=process.argv[2]||fileURLToPath(new URL('../outputs/clay/Porto Miao.html',import.meta.url));
+const file=process.argv.slice(2).find(f=>!f.startsWith('--'))||fileURLToPath(new URL('../outputs/clay/Porto Miao.html',import.meta.url));
+const trace=process.argv.includes('--trace');
 const hash=createHash('sha256').update(readFileSync(file)).digest('hex');
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({channel:'chrome',args:process.argv.includes('--native')?[]:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const page=await browser.newPage({offline:true,viewport:{width:800,height:500}});
  const errors=[];
@@ -38,9 +39,18 @@ try{
  await page.getByText('Play as Miso',{exact:true}).click();
  await page.waitForFunction(()=>window.framesDrawn.length>=28,null,{timeout:90000});
  const rows=await page.evaluate(()=>window.framesDrawn.slice(8,28));
- const percentile=(key,q)=>+rows.map(v=>v[key]).sort((a,b)=>a-b)[Math.ceil(rows.length*q)-1].toFixed(1);
+ const percentile=(key,q,frames=rows)=>+frames.map(v=>v[key]).sort((a,b)=>a-b)[Math.ceil(frames.length*q)-1].toFixed(1);
  assert.ok(rows.every(r=>r.dt>0&&r.calls>0&&r.triangles>0));
  console.log({chrome:browser.version(),bytes:statSync(file).size,hash,medianMs:percentile('dt',.5),p95Ms:percentile('dt',.95),calls:percentile('calls',.5),triangles:percentile('triangles',.5)});
+ if(trace){
+  // Observe an extended run after initial shader compilation. One half-hour
+  // of Porto Miao time passes in 15 real seconds with the clock running.
+  await page.waitForFunction(()=>window.framesDrawn.slice(28).reduce((t,r)=>t+r.dt,0)>32000,null,{timeout:90000});
+  const settled=await page.evaluate(()=>window.framesDrawn.slice(28));
+  console.log({frames:settled.length,medianMs:percentile('dt',.5,settled),p95Ms:percentile('dt',.95,settled),
+   p99Ms:percentile('dt',.99,settled),calls:percentile('calls',.5,settled),triangles:percentile('triangles',.5,settled),
+   longest:settled.sort((a,b)=>b.dt-a.dt).slice(0,5)})
+ }
  await page.keyboard.press('Escape');
  await page.getByText('Your cats & saves',{exact:true}).click();
  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#backup').click()]);

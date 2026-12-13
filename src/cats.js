@@ -1,5 +1,6 @@
-import {T,scene,camera,group,orb,cyl,mesh,ring,shade,geo,PI,TAU,cos,sin,v,clamp,lerp,floorAt,support} from './engine.js';
+import {T,scene,camera,group,orb,cyl,mesh,ring,shade,soft,inside,geo,PI,TAU,cos,sin,v,clamp,lerp,floorAt,support} from './engine.js';
 import {clayMat} from './clay.js';
+import {castShadows} from './cast.js';
 export const coats=[
  [0xff9337,0xc85324,0xfff1d1,0xffb278,0xe93838],
  [0x475678,0x273653,0xfff8e6,0x738195,0x32baaa],
@@ -20,7 +21,7 @@ function mantle(p,x,y,z,rx,ry,rz,detail){
  // Keep the original sphere so editing a coat never builds up displacement.
  g.userData.baseShape=g.attributes.position.clone();
  g.setAttribute('color',new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3));
- const m=mesh(p,g,clayMat({vertexColors:true}),x,y,z,rx,ry,rz);
+ const m=mesh(p,g,clayMat({vertexColors:true},'coat'),x,y,z,rx,ry,rz);
  m.frustumCulled=false;return g
 }
 // Paint continuous markings in local surface coordinates, including the back of the head.
@@ -109,7 +110,7 @@ function tailMesh(p){
  });
  const [pos,nor,col]=attrs;
  g.setIndex(idx);
- const tail=mesh(p,g,clayMat({side:T.DoubleSide,vertexColors:true}),0,0,0);
+ const tail=mesh(p,g,clayMat({side:T.DoubleSide,vertexColors:true},'coat'),0,0,0);
  tail.frustumCulled=false;let typ=0;
  function colour(a){
   const {fur,mark,cream}=palette(a);
@@ -151,7 +152,7 @@ export class Cat{
  constructor(id,x,z,size=1,look=null,stage=null){
   this.id=id;this.x=x;this.z=z;
   this.y=this.vy=this.yaw=this.speed=this.step=this.hop=this.happy=this.pat=this.lookYaw=this.lookPitch=this.rest=0;
-  this.size=size;this.preview=!!stage;this.root=group(stage||scene);this.torso=group(this.root);
+  this.size=size;this.preview=!!stage;this.root=group(stage||scene);this.torso=group(this.root,0,0,0,0,'coat');
   if(!stage){
    this.blob=shade(scene,x,z,1.74*size,2.43*size);this.contact=shade(scene,x,z,.98*size,1.7*size);
    all.push(this)
@@ -159,7 +160,9 @@ export class Cat{
   const p=this.torso;
   this.materials={};
   for(const role of ['fur','bib','mark','feet','eye','other','trim','left','right','muzzle','patch','line','whisker','footDot']){
-   this.materials[role]=clayMat()
+   const recipe=role==='left'||role==='right'?'ear':role==='trim'?'fabric':
+     ['muzzle','feet','bib'].includes(role)?'skin':'coat';
+   this.materials[role]=clayMat({},recipe)
   }
   const c=this.materials;
   this.back=mantle(p,0,0,0,.432,.415,.789,id?62:102);
@@ -190,7 +193,7 @@ export class Cat{
   this.face=mantle(h,0,0,0,.581,.514,.511,id?80:128);
   this.ears=[];this.eyes=[];this.earTufts=[];this.cheeks=group(h);
   for(let s of [-1,1]){
-   const ear=group(h,s*.314,.234,.014);this.ears.push(ear);
+   const ear=group(h,s*.314,.234,.014,0,'ear');this.ears.push(ear);
    const eg=geo('v4-ear'+s,()=>earShape(s)),outer=s<0?c.left:c.right;
    mesh(ear,eg,outer,0,0,0);orb(ear,outer,s*.075,.411,.034,.043,.046,.041);
    mesh(ear,eg,pink,0,.024,-.061,.72,.733,.828);
@@ -225,7 +228,7 @@ export class Cat{
   this.jaw=group(h,0,-.182,-.551);
   orb(this.jaw,0x542639,0,0,0,.061,.049,.023);
   orb(this.jaw,0xfc8991,0,-.017,-.018,.041,.028,.02);
-  orb(h,0xd65260,0,-.099,-.571,.066,.049,.04);
+  orb(h,clayMat({color:0xd65260},'glaze'),0,-.099,-.571,.066,.049,.04);
   orb(h,0xffb3a2,.01,-.08,-.603,.027,.011,.008);
   const neck=group(p,0,.209,-.338);this.neck=neck;
   this.collar=ring(neck,c.trim,0,0,0,.423,.078,38);
@@ -240,7 +243,7 @@ export class Cat{
   this.bow=group(neck,0,-.191,-.438);
   for(const s of [-1,1])orb(this.bow,c.trim,s*.109,0,0,.133,.107,.074,16).rotation.z=s*.282;
   orb(this.bow,c.trim,0,0,-.046,.081,.079,.078);
-  this.bell=group(neck,0,-.243,-.445);
+  this.bell=group(neck,0,-.243,-.445,0,'glaze');
   orb(this.bell,0xffb122,0,0,0,.106);orb(this.bell,0x90502c,0,-.031,-.099,.022);
   ring(this.bell,0xffdd73,0,0,0,.102,.013);
   this.flower=group(h,.39,.305,-.253,-.33);
@@ -321,6 +324,7 @@ export class Cat{
   invert.copy(p.quaternion).invert();
   const floor=this.preview?this.y:floorAt(this.x,this.z,this.y),base=this.preview?null:support(this.x,this.z,this.y);
   const at=(x,z)=>base?.surface?.(x,z)??floor;
+  this.base=base;this.floor=floor;this.pawsDown=!airborne&&climb<.1;
   if(!this.preview)for(const b of [this.blob,this.contact]){
    b.position.set(this.x,floor+(base?.kind==='deck'?.075:base?.house?.047:.022),this.z);
    b.rotation.set(-PI/2-Math.atan((at(this.x,this.z+.07)-at(this.x,this.z-.07))/.14),0,Math.atan((at(this.x+.07,this.z)-at(this.x-.07,this.z))/.14),'ZXY');
@@ -422,38 +426,64 @@ export class Cat{
 }
 // Keep one set of instance buffers for the town cats. The creator uses the
 // identical model directly in a separate scene and shares the WebGL renderer.
+let pads;
+const padMatrix=new T.Matrix4();
 export function prepareCats(){
+ pads=new T.InstancedMesh(new T.PlaneGeometry(),soft.clone(),all.length*4);
+ pads.name='Paw contacts';pads.material.opacity=.88;pads.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ pads.frustumCulled=false;scene.add(pads);
  const list=new Map();
  for(const a of all){
   a.root.removeFromParent();
   a.root.traverse(m=>{
    if(!m.isMesh)return;
    m.userData.cat=a;
-   const key=m.geometry.id+(m.material.isMeshPhongMaterial?':glaze':'');
+   const key=m.geometry.id+':'+(m.material.isMeshPhongMaterial?'eye':m.material.userData.pressed);
    if(!list.has(key))list.set(key,[]);list.get(key).push(m)
   })
  }
  for(const arr of list.values()){
   const g=arr[0].geometry;
-  const obj=new T.InstancedMesh(g,arr[0].material.isMeshPhongMaterial?glaze():clayMat({side:arr[0].material.side,vertexColors:!!g.attributes.color}),arr.length);
+  const obj=new T.InstancedMesh(g,arr[0].material.isMeshPhongMaterial?glaze():clayMat({side:arr[0].material.side,vertexColors:!!g.attributes.color},arr[0].material.userData.pressed),arr.length);
   obj.instanceMatrix.setUsage(T.DynamicDrawUsage);obj.frustumCulled=false;obj.receiveShadow=true;
   arr.forEach((m,i)=>obj.setColorAt(i,m.material.color));scene.add(obj);anim.push([obj,arr])
  }
 }
 export function setCatStage(destination,friend){
+ destination.add(pads);
  for(const [obj] of anim)destination.add(obj);
  for(const a of all){
   const stage=(!a.id||a===friend)?destination:scene;
   stage.add(a.blob,a.contact)
  }
 }
-export function drawCats(stage=scene){
+// Use the final animated paw transforms, not the centre of the body. Shrink
+// the occlusion on the upstroke and clip it at ledges or when airborne.
+function pawShadows(a){
+ const {base,bodySize:size,contact,floor}=a;
+ if(!a.pawsDown||!contact.visible)return;
+ for(const {paw} of a.legs){
+  foot.set(0,0,-.045).applyMatrix4(paw.matrixWorld);
+  if(base&&!inside(base,foot.x,foot.z,.02))continue;
+  const ground=base?.surface?.(foot.x,foot.z)??floor;
+  const reach=clamp(1-(foot.y-ground-.113*size)/(.17*size),0,1);
+  if(reach<.06)continue;
+  foot.y=ground+contact.position.y-floor+.002;
+  scratch.set(size*.54*reach,size*.67*reach,1);
+  padMatrix.compose(foot,contact.quaternion,scratch);
+  pads.setMatrixAt(pads.count++,padMatrix)
+ }
+}
+export function drawCats(stage=scene,state){
+ pads.count=0;
  for(const a of all){
   if(a.blob.parent!==stage){a.visible=false;continue}
   const pos=a.root.position.clone().project(camera);
   a.visible=!a.id||(pos.z>0&&pos.z<1&&Math.abs(pos.x)<1.6&&Math.abs(pos.y)<1.6&&a.root.position.distanceToSquared(camera.position)<1050);
-  if(a.visible)a.root.updateMatrixWorld()
+  if(a.visible){a.root.updateMatrixWorld();pawShadows(a)}
  }
+ if(state&&stage===scene)castShadows(all,state.people,state.customers);
+ pads.visible=pads.count>0;pads.instanceMatrix.needsUpdate=true;
  for(const [obj,arr]of anim){
   let n=0;
   for(const m of arr)if(m.userData.cat.visible&&m.visible&&m.parent.visible&&m.parent.parent?.visible!==false){

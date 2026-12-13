@@ -63,3 +63,117 @@
 :is(nav,#hud,#panel,#editCard,.spinTools,.try) button:enabled:active{filter:brightness(.95)}
 button:focus-visible{outline:3px solid #143a52;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){button,#clock{transition:none}}
+
+/* Live colour and light controls. Keep a clear centre for the cat. */
+#panel #openWorkshop,#workshop #keepLook{
+ background-color:#136d70;background-image:var(--glaze);background-size:240px,100% 100%;color:#fff2d9;
+ box-shadow:var(--teal-edge);text-shadow:0 2px 1px #0c4148
+}
+#panel #openWorkshop{margin:10px 0 15px;border-radius:16px 19px 17px 14px;padding:9px 15px;width:100%;font:600 19px Fredoka}
+#openWorkshop svg{width:27px;height:27px;color:#ffe0ae}
+#openWorkshop kbd{color:var(--ink);text-shadow:var(--raise);margin-left:6px}
+#workshop{
+ position:absolute;right:var(--gap);top:calc(var(--gap) + 67px);width:296px;
+ padding:15px 16px 12px;z-index:3;max-height:calc(100dvh - 170px);overflow:auto;
+ color:#263848;background-color:#ffe3ba;background-image:var(--pressed);background-size:305px,100% 100%;scrollbar-width:thin;
+ border-radius:25px 29px 23px 27px/28px 24px 28px 25px;box-shadow:var(--shadow);
+ pointer-events:auto;touch-action:pan-y;font:600 15px/1.1 Fredoka,Nunito,sans-serif
+}
+#workshop:focus{outline:none}
+#workshop *{touch-action:pan-y}
+#workshop header,#workshop .clayTabs,#workshop .clayPresets,#workshop .mixButtons{
+ display:flex;align-items:center;gap:7px
+}
+#workshop header{gap:6px;margin-bottom:12px}
+#workshop h2{font:600 21px/1 Fredoka;flex:1;text-align:left;white-space:nowrap;text-shadow:var(--raise)}
+#workshop button{
+ border-radius:15px 16px 14px 17px;padding:0 6px;height:33px;flex:1;gap:5px;
+ background:#ffefcd var(--grain);background-size:245px;box-shadow:var(--small);
+ font:600 15px Fredoka;white-space:nowrap
+}
+#workshop button:disabled{opacity:.62;cursor:default}
+#workshop header button{border-radius:50%;height:29px;flex:0 0 29px;font-size:22px;padding:0;line-height:1}
+#workshop .stamp{width:31px;height:31px;background:#c75a3e var(--grain);border-radius:46% 53% 47% 50%;display:grid;place-items:center;box-shadow:inset 0 2px 2px #ffc588,0 2px 1px #853a29}
+#workshop .stamp svg{width:24px;height:24px;color:#fff0c0}
+#workshop .clayPresets button{font-size:14px;padding:0 11px;min-width:0}
+#workshop .clayPresets button:nth-child(2){flex:1.53}
+#workshop .clayPresets button[aria-pressed=true],#workshop #beforeLook[aria-pressed=true]{
+ color:#fff0d4;background:#a9422e var(--grain);box-shadow:inset 0 2px 3px #69271698,0 1px 1px #fff5cf
+}
+#workshop .clayTabs{margin:14px 0 8px;gap:4px;background:#e7ac79;border-radius:20px;padding:4px;box-shadow:inset 0 2px 4px #883f314d,0 1px 0 #ffface}
+#workshop .clayTabs button{height:30px;background:none;box-shadow:none}
+#workshop .clayTabs button[aria-pressed=true]{background-image:var(--glaze);color:#fff7d9;box-shadow:var(--teal-edge)}
+#workshop .clayTabs svg{width:17px;height:17px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linejoin:round;stroke-linecap:round}
+#workshop .dials{display:grid;gap:3px}
+#workshop label{display:grid;grid-template-columns:1fr auto;align-items:center;cursor:pointer;padding:4px 3px 0}
+#workshop output{font:950 13px/1.2 Nunito,sans-serif;font-variant-numeric:tabular-nums;color:#8b3828}
+#workshop input{
+ --amount:50%;grid-column:1/-1;appearance:none;-webkit-appearance:none;width:100%;margin:0;height:27px;
+ background:linear-gradient(to right,#137674 var(--amount),#b57b50 var(--amount)) no-repeat 50% 50% / 100% 6px;
+ cursor:pointer;pointer-events:auto;touch-action:none;border-radius:10px
+}
+#workshop input::-webkit-slider-thumb{-webkit-appearance:none;width:19px;height:19px;border-radius:50%;background:#ffefbf var(--grain);border:2.5px solid #0f6a6b;box-shadow:0 2px 1px #83483380}
+#workshop input::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#ffefbf;border:2.5px solid #0f6a6b;box-shadow:0 2px 1px #83483380}
+#workshop input:focus-visible{outline:2px solid #125558;outline-offset:1px}
+#workshop.before .dials{opacity:.75}
+#workshop .mixButtons{margin:9px 0 10px}
+#mixNote{font:800 12px/1.2 Nunito,sans-serif;text-align:center;color:#65432e}
+#workshop.folded{width:auto;max-height:none;padding:7px 9px}
+#workshop.folded header{margin:0}
+#workshop.folded>:not(header),#workshop.folded #cancelWorkshop,#workshop.folded h2{display:none}
+#hud.mixing :is(#keys,#trailTip),#hud:has(#workshop.folded) #trailTip{display:none}
+#hud.mixing #buddy{top:calc(var(--gap) + 138px);left:var(--gap);right:auto}
+@media(max-width:1000px),(max-height:610px){
+ #workshop{width:248px;top:calc(var(--gap) + 56px);max-height:calc(100dvh - 143px);padding:11px}
+ #workshop header{gap:4px;margin-bottom:8px}
+ #workshop h2{font-size:17px}
+ #workshop .clayPresets button{padding:0 5px;font-size:13px;height:29px}
+ #workshop .clayTabs{margin:10px 0 5px}
+ #workshop .dials{gap:1px}
+ #workshop .mixButtons{margin:6px 0}
+ #workshop label{font-size:14px;padding-top:2px}
+ #mixNote{font-size:11px}
+}
+@media(max-width:750px) and (orientation:portrait){
+ #workshop:not(.folded){top:8px;right:50%;transform:translateX(50%);width:min(365px,96vw);max-height:49dvh;padding:11px 15px}
+ #hud.mixing :is(#place,#status,#counters,nav,#buddy,#toast){display:none}
+ #workshop h2{font-size:20px}
+ #workshop label{grid-template-columns:90px 1fr 44px;gap:8px;padding:0}
+ #workshop input{grid-column:2;grid-row:1;height:35px}
+ #workshop output{grid-column:3;grid-row:1;text-align:right}
+ #workshop .clayPresets button{height:32px;font-size:14px}
+ #workshop .mixButtons{margin:5px 0 9px}
+ #workshop.folded{top:101px}
+}
+@media(orientation:landscape) and (max-height:530px){
+ #workshop:not(.folded){top:6px;right:7px;width:min(42vw,292px);max-height:calc(100dvh - 118px);padding:8px 12px}
+ #hud.mixing :is(#place,nav,#toast,#buddy,#acts){display:none}
+ #workshop header{margin:0 0 6px}
+ #workshop label{font-size:13px;grid-template-columns:74px 1fr 39px;gap:3px;padding:0}
+ #workshop input{grid-column:2;grid-row:1;height:31px}
+ #workshop output{grid-column:3;grid-row:1;text-align:right;font-size:12px}
+ #workshop .clayTabs{margin:7px 0 4px}
+ #workshop .mixButtons{margin:3px 0 7px}
+ #workshop .stamp{display:none}
+}
+@media(pointer:coarse){
+ #openWorkshop kbd{display:none}
+ #workshop input::-webkit-slider-thumb{width:23px;height:23px}
+}
+@media(orientation:landscape) and (max-height:392px){
+ #workshop:not(.folded){top:4px;right:6px;padding:6px 10px 9px;max-height:calc(100dvh - 101px);border-radius:17px}
+ #workshop header{margin:0 0 3px}
+ #workshop .clayTabs{margin:5px 0 0;padding:2px}
+ #workshop .clayTabs button,#workshop .clayPresets button{height:26px}
+ #workshop .mixButtons{margin:3px 0 0}
+ #workshop .mixButtons button{height:28px}
+ #workshop input{height:28px}
+ #workshop #mixNote{display:none}
+ #hud.mixing #touch{bottom:12px}
+}
+@media(orientation:portrait) and (max-height:640px){
+ #workshop:not(.folded){padding:8px 12px;max-height:50dvh}
+ #workshop input{height:29px}
+ #workshop .mixButtons{margin:4px 0 0}
+ #workshop #mixNote{display:none}
+}

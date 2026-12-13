@@ -1,10 +1,12 @@
 # Porto Miao · Development handover
 
-**Clay Edition C5** · Local experiment on `experiment/clay-piazza` based on the 4.4 playtest at `98b6c23`. Local main and the published release remain at 4.3.
+**Clay Edition C5.1 · The Clay Workshop** · Local experiment on `experiment/clay-piazza` based on the 4.4 playtest at `98b6c23`. Local main and the published release remain at 4.3.
 
 ## Art experiment
 
-Open **outputs/clay/Porto Miao.html**. Use the clock to set sunset and choose Sit from the paw menu. Compare the same view in the standard 4.4 build. Look at Miso and Luna from close up, walk to the café, then try the terrace at night.
+Open **outputs/clay/Porto Miao.html** at the existing C5 location. Press **T → Sunset**, then **B → Sit**. Press **L** or open **Clay Workshop** from Pause. Try the three finishes, drag a dial and tap **Before** to compare. **Done** or **L** saves the new look for this browser. **Esc** or **×** discards it. The panel can be minimised while exploring.
+
+The local comparison is **work/qa-clay-c51/Compare.html**. Five pairs use the same camera, clock and controls in C5 and C5.1. A sixth compares Soft with Pressed. The C5 rollback HTML is in **outputs/clay-c5/** and its source is at `64b738b`. The regular 4.4 build in **outputs/** is unchanged. Keep the game’s existing file path to continue a story. See [development and checks](docs/DEVELOPMENT.md) for hashes and test commands.
 
 | Step | Included |
 | --- | --- |
@@ -13,8 +15,9 @@ Open **outputs/clay/Porto Miao.html**. Use the clock to set sunset and choose Si
 | C3 | Tumbled paving in Piazza del Sole, lemon crates, vines, blossoms, fountain details, thicker pennants and café awnings. |
 | C4 | Rose and gold sunsets, warmer windows and lamps, and a depth pass for contact shadows on High and when Auto has headroom. |
 | C5 | Tactile creator, HUD, menu surfaces, keys and touch buttons. |
+| C5.1 | Stronger relief, 14 material profiles, waxy edges, cupped flowers, moving street and paw shadows, and six live controls. |
 
-The whole town is playable. The detailed remodelling is concentrated in the piazza. The wider town shares the surface shaders and lighting, with many earlier models intact. Animation stays smooth. The experiment introduces no new story, save schema or release number.
+The whole town is playable. The detailed remodelling is concentrated in the piazza. The wider town shares the surface shaders and lighting, with many earlier models intact. Animation still runs continuously. The experiment introduces no new story, save schema or release number.
 
 Review the final art direction, mobile frame times, input and graphics settings on real hardware before considering a merge or publication. Keep any work on stepped animation or a wider rebuild separate until agreed.
 
@@ -71,6 +74,8 @@ Caffè Sole opens from the blue paw door. The other buildings remain closed. The
 | --- | --- |
 | Movement, interaction, camera | `game.js` owns state `S`. Follow `frame()` → `advance()` → `physics()` → `player()`. See `interact()`, `S.action`, `view()` and `hud()`. |
 | Menus, input, sound | `ui.js` and `index.html`. Most menus pause world simulation. The creator renders its own scene. |
+| Clay Workshop | `clay-settings.js` defines Soft, Handmade and Pressed. `workshop.js` manages preview, compare, keep and cancel. `clay.css` covers the overlay and responsive controls. |
+| Surface and light | `clay.js` builds and applies the height derivatives, tint and cavity data. `mould.js` builds props. `motion.js` batches moving scenery, `cast.js` projects street shadows and `finish.js` adds ambient occlusion. |
 | Cat art and animation | `cats.js` supplies the shared model. `looks.js` validates appearances and draws portraits. `maker.js` and `studio.js` run the editor and 3D preview. |
 | Town and collisions | `engine.js` handles rendering, batching, visibility, floors and collision. `world.js` places objects. `village.js`, `coast.js` and `roofs.js` build the surroundings and routes. Add both collision and interaction data where needed. |
 | Town life | `summer.js` handles the clock and lighting. `neighbours.js` manages resident schedules and adoption. `residents.js` animates people. `friends.js` manages cat relationships and following. |
@@ -78,7 +83,8 @@ Caffè Sole opens from the blue paw door. The other buildings remain closed. The
 
 ### Save compatibility
 
-- The experiment writes only `porto-miao-clay-c5`. If there is no clay book and the same origin exposes `porto-miao-nine-lives-4`, it can seed from that standard book. File URLs may have separate storage. Each book holds an edition, active slot index and three slots. The importer accepts single-cat JSON backups marked `game: "Porto Miao"` and `edition: 4`.
+- The Clay Workshop writes six visual preferences to `porto-miao-clay-workshop-1` only on acceptance. Invalid values fall back to defaults or the nearest allowed step. If storage fails, the edit still works during the session. Keep these preferences out of `serialize()` and single-cat JSON exports.
+- The experiment continues to save stories under `porto-miao-clay-c5`. If there is no clay book and the same origin exposes `porto-miao-nine-lives-4`, it can seed from that standard book. File URLs may have separate storage. Each book holds an edition, active slot index and three slots. The importer accepts single-cat JSON backups marked `game: "Porto Miao"` and `edition: 4`.
 - If no usable v4 book exists, the game checks `porto-miao-neighbours-3`, `porto-miao-rooftops-2` and `porto-miao-summer-1` in that order. It preserves the old keys.
 - Existing saves use numeric IDs. Fish are 0–11, feathers and rooftop homes 0–5, and cat friends 1–5. Preserve their order or migrate IDs explicitly. `bond` tracks Sofia. `bonds` tracks cat friendships.
 - Add new persistent fields to both loading and saving, supply defaults for older saves, and test switching slots, older data and JSON round trips. Changing the edition also needs a plan for importing earlier backups.

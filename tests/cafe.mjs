@@ -4,14 +4,17 @@ import {chromium} from 'playwright-core';
 import {mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {explore,follow} from './curious.mjs';
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({channel:'chrome',args:process.argv.includes('--native')?[]:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const shots=process.env.PORTO_SHOTS;
 if(shots)mkdirSync(shots,{recursive:true});
 try{
- const clay=process.argv.includes('--clay');
- const p=await browser.newPage({offline:true,hasTouch:!clay,viewport:clay?{width:1280,height:764}:{width:960,height:600}});
+ const study=process.argv.includes('--study');
+ const clay=process.argv.includes('--clay'),workshop=process.argv.includes('--workshop');
+ const p=await browser.newPage({offline:true,hasTouch:workshop?process.argv.includes('--touch'):!clay,
+  viewport:clay||workshop?{width:1280,height:764}:{width:960,height:600}});
  const errors=[];
  p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)});
+ p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(0,700));console.log(m.text().slice(0,700))}});
  await p.addInitScript(()=>{
   let time=0,queue=[];
@@ -32,6 +35,7 @@ try{
    const ctx=probe.getContext('2d');
    ctx.drawImage(document.querySelector('#world'),0,0,40,28);
    const pixels=ctx.getImageData(0,0,40,28).data;
+   window.probePixels=pixels;
    const tones=new Set(),counts=new Uint16Array(4096);
    for(let i=0;i<pixels.length;i+=4){
     const tone=(pixels[i]>>4)*256+(pixels[i+1]>>4)*16+(pixels[i+2]>>4);
@@ -57,17 +61,22 @@ try{
   assert.ok(await p.locator('#ask').isVisible());
   assert.ok((await p.locator('#ask').innerText()).includes(label),label);
  };
- await p.goto(new URL('../outputs/clay/Porto Miao.html',import.meta.url).href);
+ await p.goto(new URL(process.env.PORTO_GAME||'../outputs/clay/Porto Miao.html',import.meta.url).href);
  if(clay&&shots){await p.evaluate(()=>window.step(170));await p.screenshot({path:shots+'/creator.png'})}
  await p.locator('#beginLabel').dispatchEvent('click');
  await tick();
- if(clay){
+ const graphics=async from=>{
+  await p.keyboard.press('Escape');
+  await p.getByText('Graphics · '+from,{exact:true}).dispatchEvent('click');
+  await p.keyboard.press('Escape')
+ };
+ if(study&&!clay)await graphics('Auto');
+ if(workshop){
+  const {checkWorkshop}=await import('./workshop.mjs');
+  await checkWorkshop({p,tick,shot,walk,touch:process.argv.includes('--touch')});
+  assert.deepEqual(errors,[]);
+ }else if(clay){
   await tick(500);await shot('start');
-  const graphics=async from=>{
-   await p.keyboard.press('Escape');
-   await p.getByText('Graphics · '+from,{exact:true}).dispatchEvent('click');
-   await p.keyboard.press('Escape')
-  };
   await graphics('Auto');
   await p.keyboard.press('t');await p.locator('[data-hour="20"]').dispatchEvent('click');
   await tick();await tick();await shot('dusk');
@@ -78,6 +87,20 @@ try{
   // Allow the ordinary time-change notification to expire while posing.
   for(let i=0;i<18&&await p.locator('#toast').isVisible();i++)await tick(135);
   await shot('miso');
+  if(study){
+   // The camera, simulation times and quality are identical for both editions.
+   await p.mouse.move(527,394);await p.mouse.down();await p.mouse.move(560,384);await p.mouse.up();
+   await p.mouse.wheel(0,-325);await tick(120);await tick(120);
+   await shot('closeup');
+   if(await p.locator('#workshop').count()){
+    for(const name of ['Soft','Pressed','Handmade']){
+     await p.keyboard.press('l');
+     await p.locator('[data-finish="'+name+'"]').dispatchEvent('click');
+     await p.keyboard.press('l');await tick(0);
+     await shot('finish-'+name)
+    }
+   }
+  }
   await graphics('High');await tick();await shot('eco');
   await graphics('Eco');await p.setViewportSize({width:390,height:844});await tick();await shot('portrait');
   assert.equal(await p.evaluate(()=>document.querySelector('#world').getContext('webgl2').getError()),0);

@@ -1,9 +1,10 @@
 import {build} from 'esbuild';
+import {checkClay} from './check-clay.mjs';
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
-const src=await build({absWorkingDir:process.cwd(),stdin:{contents:"export * from './clay.js';export * from './world.js';export * from './engine.js';export * from './roofs.js';export * from './friends.js';export * from './summer.js';export * from './neighbours.js';export * from './residents.js';export * from './cats.js';export * from './looks.js';export * from './saves.js';export * from './studio.js';export * from './cafe.js';export * from './curiosity.js';export * from './streets.js';export * from './routines.js';export * from './piazza.js';export * from './wildlife.js';",resolveDir:process.cwd()},write:false,bundle:true,platform:'node',format:'cjs',plugins:[{
+const src=await build({absWorkingDir:process.cwd(),stdin:{contents:"export * from './clay.js';export * from './clay-settings.js';export * from './motion.js';export * from './world.js';export * from './engine.js';export * from './roofs.js';export * from './friends.js';export * from './summer.js';export * from './neighbours.js';export * from './residents.js';export * from './cats.js';export * from './looks.js';export * from './saves.js';export * from './studio.js';export * from './cafe.js';export * from './curiosity.js';export * from './streets.js';export * from './routines.js';export * from './piazza.js';export * from './wildlife.js';",resolveDir:process.cwd()},write:false,bundle:true,platform:'node',format:'cjs',plugins:[{
  name:'test',setup(b){b.onLoad({filter:/engine\.js$/},args=>({contents:fs.readFileSync(args.path,'utf8')
  .replace(/export const renderer=.*;/,'export const renderer={shadowMap:{},capabilities:{maxTextureSize:1024,getMaxAnisotropy:()=>2}};')
  .replace(/const el=document\.createElement.*?;\s*const tex=new T.CanvasTexture\(el\);/s,'const tex=new T.Texture();')}))}
@@ -529,3 +530,4 @@ console.log('Each legacy key, fallback order, malformed slots, three active slot
  assert.equal(serialize(S),clean);
  console.log(seen.size+' resident duties, '+seated.size+' café visits, indoor and outdoor greetings, seven pigeons, prowling and dusk passed.');
 }
+checkClay(mod.exports);

@@ -6,7 +6,7 @@ export function carton(x,z){
  return {x,y:.061,z,r:2.35,action:'hide',label:'Hide in the box'}
 }
 export function delivery(g,p){
- const a=group(g,p.x,0,p.z),card=0xcf8146,edge=0xac5d32;
+ const a=group(g,p.x,0,p.z,0,'wood'),card=0xcf8146,edge=0xac5d32;
  // The top prevents walking through the sides. A short leap can cross the rim.
  wall(p.x,p.z,2.24,2.16,1.02,0,'carton');
  shade(a,0,0,4.3,4.2);

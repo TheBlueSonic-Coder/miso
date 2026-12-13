@@ -11,6 +11,7 @@ import {service} from './piazza.js';
 import {birdHours} from './wildlife.js';
 import {dyes} from './looks.js';
 import {fileShelf} from './saves.js';
+import {workshopLabel} from './workshop.js';
 const $=q=>document.querySelector(q);
 let ctx,store;
 export function startAudio(){
@@ -57,6 +58,7 @@ export function bindControls(S,menu,interact,meow,jump,release,cancel){
  addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;
   if(S.paused==='creator'){if(e.code==='Escape')S.dismissCreator();return}
+  if(S.workshop.handle(e))return;
   if(e.code==='KeyK'&&!e.repeat){e.preventDefault();S.creator();return}
   startAudio();
   if(['ArrowUp','ArrowLeft','ArrowDown','ArrowRight','Space'].includes(e.code)&&!S.paused)e.preventDefault();
@@ -313,6 +315,9 @@ export function showMenu(S,menu,save,home,reset){
    extra.after(houses);if($('#visitCafe'))$('#visitCafe').onclick=S.visitCafe;if($('#roofHome'))$('#roofHome').onclick=S.recall
   }
   p.lastElementChild.textContent=S.save?'Your progress saves in this browser.':'Progress lasts until this tab closes.';
+  const workshop=document.createElement('button');workshop.id='openWorkshop';
+  workshop.innerHTML=workshopLabel;workshop.onclick=S.workshop.open;
+  p.querySelector('.guide').before(workshop);
   const q=document.createElement('button');q.className='secondary';q.textContent='Graphics · '+S.quality;
   p.lastElementChild.before(q);$('#editKitty').onclick=()=>S.creator();q.onclick=()=>{S.quality=S.quality==='Auto'?'High':S.quality==='High'?'Eco':'Auto';q.textContent='Graphics · '+S.quality;save();S.resize()};
   $('#showMap').onclick=()=>menu('map');$('#home').onclick=home;$('#reset').onclick=()=>menu('shelf');

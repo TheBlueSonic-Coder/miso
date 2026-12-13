@@ -1,5 +1,5 @@
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import {T,group,orb,mesh,geo,cos,sin,TAU,town,PI} from './engine.js';
+import {T,group,orb,mesh,geo,finishAs,cos,sin,TAU,town,PI} from './engine.js';
 
 // For broad, thin pieces use a physical bevel rather than stretching a cube.
 export function slab(parent,c,x,y,z,w,h,d,r){
@@ -14,29 +14,33 @@ export function slab(parent,c,x,y,z,w,h,d,r){
  return mesh(parent,geometry,c,x,y,z)
 }
 
-// A rounded scalloped fan gives five petals per flower in a single draw.
-// Sculpt the centres down, leaving a crease through each petal.
+// Five pinched petals, including their backs, share a single instanced
+// geometry. The rolled rim and central groove catch light even side-on.
 function petals(){
- const points=[0,0,.13],idx=[];
- const count=20;
- for(let j=0;j<3;j++){
-  const r=[.33,.76,1][j];
-  for(let i=0;i<count;i++){
-   const a=i*TAU/count,wave=.5+.5*cos(a*5);
-   const l=r*(.59+.41*Math.pow(wave,.39))*(1+.045*sin(a*3+1));
-   const height=[.24,.38,.013][j]-.24*(1-wave)**3-.07*wave**9;
-   points.push(cos(a)*l,sin(a)*l,height);
-   const k=1+i+j*count,q=1+(i+1)%count+j*count;
-   if(!j)idx.push(0,k,q);else idx.push(k-count,k,q,q,q-count,k-count)
+ const points=[],idx=[],n=9;
+ for(let lobe=0;lobe<5;lobe++){
+  const a=lobe*TAU/5,cs=cos(a),sn=sin(a),first=points.length/3;
+  function point(u,w,z){
+   const x=.527+.499*u,y=.36*w*(1+.17*u);
+   points.push(x*cs-y*sn,x*sn+y*cs,z+.049*x*sin(7*a)+.057*w*w)
   }
+  point(0,0,.25);
+  for(let rim=0;rim<2;rim++)for(let i=0;i<n;i++){
+   const t=TAU*i/n,f=rim?1:.68;
+   point(f*cos(t),f*sin(t),rim?.056:.216-.055*Math.pow(Math.max(0,-cos(t)),4));
+   const k=first+1+rim*n+i,q=first+1+rim*n+(i+1)%n;
+   if(rim===0)idx.push(first,k,q);
+   else idx.push(k-n,k,q,q,q-n,k-n,first+2*n+1,q,k)
+  }
+  point(0,0,-.115)
  }
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.setIndex(idx);g.computeVertexNormals();return g
 }
 export function bloom(p,c,x,y,z,r,twist=0){
- const a=group(p,x,y,z);
+ const a=group(p,x,y,z,0,'petal');
  mesh(a,geo('pressedPetals',petals),c,0,0,0,r,r,r).rotation.z=twist;
- orb(a,0xffb12a,0,0,.27*r,.225*r,.23*r,.17*r,6);
+ orb(a,0xffb12a,0,0,.299*r,.231*r,.237*r,.173*r,8);
  return a
 }
 export function leaf(p,c,x,y,z,r,a){
@@ -48,7 +52,7 @@ export function leaf(p,c,x,y,z,r,a){
   }
   g.computeVertexNormals();return g
  });
- return mesh(p,shape,c,x,y,z,r*.48,r,r*.32).rotateZ(a)
+ return finishAs(mesh(p,shape,c,x,y,z,r*.48,r,r*.32),'leaf').rotateZ(a)
 }
 
 function cobble(kind){
@@ -77,6 +81,7 @@ export function cobbledSquare(){
  let seed=73;
  const roll=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
  const colors=[0xe2ae87,0xebbe97,0xf5cfab,0xedb893,0xdeac8a,0xe9b28e,0xd3a27f,0xf0c6a5,0xe2b293];
+ const square=group(town,0,0,0,0,'paving');
  const stones=Array.from({length:5},(_,i)=>cobble(i));
  // Preserve the existing height and boundaries of the walkable town.
  for(let row=0;row<52;row++){
@@ -84,7 +89,7 @@ export function cobbledSquare(){
   let x=-5.74-.39*(row%2);
   while(x<5.65){
    const w=.7+.446*roll();
-   const o=mesh(town,stones[Math.floor(roll()*5)],colors[Math.floor(roll()*colors.length)],
+   const o=mesh(square,stones[Math.floor(roll()*5)],colors[Math.floor(roll()*colors.length)],
     x+w*.5,.001*roll(),z,w-.009,1,.562);
    o.rotation.y=(roll()-.5)*.029;o.castShadow=false;
    x+=w

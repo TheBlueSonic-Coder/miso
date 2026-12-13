@@ -1,8 +1,21 @@
-# Porto Miao · Clay Edition C5
+# Porto Miao · Clay Edition C5.1 · The Clay Workshop
 
 This local art experiment builds on **4.4 · Life in the Piazza**. Try the clay version from **outputs/clay/Porto Miao.html**. Open the file directly in a browser with WebGL 2. You can play the whole game offline.
 
-For a first look, start in Piazza del Sole, press **T** and choose **Sunset**, then press **B** and choose **Sit**. Drag to turn the camera, try a wave and look closely at the paw prints, pressed flowers and ridges in the paving. On touchscreens, use the clock and paw buttons. High keeps the extra contact shadows. Eco favours lighter rendering. Auto adjusts to the device.
+For a first look, start in Piazza del Sole. Press **T → Sunset**, then **B → Sit** and zoom in a little. On a touchscreen, use the clock and paw buttons. Look at Miso’s forehead, the folded edge of the lemon box and the petals beside the café as the light changes.
+
+## The Clay Workshop
+
+Press **L** or choose **Pause → Clay Workshop**. The town keeps moving. Try **Soft** for a smooth, waxy finish, **Handmade** for the default look with 145% fingerprint strength, or **Pressed** for deeper ridges. You can keep walking and turn the camera as you work.
+
+- **Surface** adjusts fingerprints, roughness and wax sheen.
+- **Light** adjusts sunlight, shadow softness and warmth. Use **T → Hold clock** to compare at a fixed time of day.
+- **Before** shows the look you opened with. **Preview** brings back your edits. Use **−** to minimise the panel and **+** to expand it.
+- **Done** or **L** keeps your changes. **Esc** or **×** cancels them. **Reset** previews Handmade. The workshop shares one look across your three cats in this browser and file location. Your cat backups stay independent.
+
+**Auto** adjusts to the device. **High** keeps the detailed surface, full sun map and extra contact shading. **Eco** uses a lighter texture projection that still catches the light. Switch graphics settings in the pause menu.
+
+The local [C5 and C5.1 comparison](work/qa-clay-c51/Compare.html) has a draggable divider. Choose **Finishes** to compare Soft and Pressed. This optional viewer and the [original C5 build](outputs/clay-c5/Porto%20Miao.html) are local review files. The game runs on its own.
 
 The experiment keeps separate progress. It can copy an existing edition 4 book if both games can see the same browser storage. To bring a cat over from a different file or address, choose **Your cats & saves → Save file** in the original and **Import file** in Clay Edition.
 
@@ -20,7 +33,7 @@ Click your cat’s portrait or press **K** to make changes at any time. Click **
 
 Click the paw in the bottom corner or press **B** to try sitting, stretching, rolling, kneading, washing, waving, slow blinking or napping. Move to get up. Try the slow blink near Luna. Press **V** for a close view and **R** to reset the camera. One of the four rope scratching posts is just behind you and to the left as you start in the square. Walk up and use **E**.
 
-Press **T** or click the clock to see the residents’ hours, your next step with Sofia and the time controls. One day lasts about 12 minutes of active play. Pick Morning, Noon, Sunset or Night to skip forward to the next occurrence. **Hold clock** keeps the current light and opening hours while you explore. **Resume clock** starts time again. Opening menus and switching to a hidden tab pause the game.
+Press **T** or click the clock to see the residents’ hours, your next step with Sofia and the time controls. One day lasts about 12 minutes of active play. Pick Morning, Noon, Sunset or Night to skip forward to the next occurrence. **Hold clock** keeps the current light and opening hours while you explore. **Resume clock** starts time again. The usual menus and a hidden tab pause the game. The Clay Workshop stays live.
 
 ### Life in the Piazza
 
@@ -108,6 +121,7 @@ Select **Find people** in Town life or **People** on the map to locate each neig
 | Town map | M or the folded map icon |
 | Rooftop routes | Feather counter or the rooftop layer of the map |
 | Pause and settings | Esc or P |
+| Open the Clay Workshop or keep an edit | L or Pause → Clay Workshop |
 
 On a touchscreen, use the stick on the left, swipe the view to look around and tap the action buttons. Push the stick all the way to run. Landscape orientation gives you more room.
 
@@ -176,9 +190,11 @@ For an optional local preview from src, run `npm run preview` and open http://12
 | coast.js | Sky, sea, shoreline, boats, birds and paving |
 | engine.js | Rendering, lighting, visibility and collision helpers |
 | ui.js and index.html | Map, sound, input, menus and HUD |
-| clay.js and clay.css | Generated thumbprints, clay surfaces and interface |
+| clay.js and clay.css | Thumbprints, material profiles, lighting response and interface appearance |
+| clay-settings.js and workshop.js | Presets, six live controls and separate browser settings |
+| motion.js and cast.js | Moving scenery and soft street shadows |
 | mould.js and finish.js | Bevelled props, flowers, cobbles and contact shading |
-| check.mjs | Town routes, rooftop traversal, companion movement, friendship milestones and save tests |
+| check.mjs and check-clay.mjs | Town routes, companions, saves, material alignment, shadow passes and paw contacts |
 | build.mjs | Single-file bundling and licence inclusion |
 
 The tests search a grid of walkable surfaces to approximate street access and use the movement code on stairs, beams and rugs. They check the roof network, traverse the marked climbs and leaps in both directions with a companion, and exercise all five friendship progressions and save migration. They also check 1,440 samples of the sky, the residents’ walking routes and schedules, breakfast, adoption and saving both homes. The suite also tests the creator, nine looks, thirteen animation states per cat and save file round trips. The renderer is stubbed during these checks. See [the browser tests](docs/DEVELOPMENT.md) for an offline café walkthrough. Play in a browser to review camera angles, animations and free jumps.

@@ -1,4 +1,5 @@
-import {T,scene,town,mesh,orb,rock,cyl,ring,group,box,plane,line,painted,PI,TAU,cos,sin,R,rng,pick,wall,shade,spot,buildings,v,geo,batch} from './engine.js';
+import {moving} from './motion.js';
+import {T,town,mesh,orb,rock,cyl,ring,group,box,plane,line,painted,PI,TAU,cos,sin,R,rng,pick,wall,shade,spot,buildings,v,geo,batch} from './engine.js';
 import {house,bench,lemon,cypress,lamp,flags,market,cafe,pot} from './village.js';
 import {scenery,paving,coastTick} from './coast.js';
 import {roofDetails} from './roofs.js';
@@ -24,7 +25,7 @@ function scratchPost(x,z,accent){
 }
 import {slab} from './mould.js';
 function fountain(x,z){
- const p=group(town,x,0,z);shade(p,0,0,7.12);wall(x,z,3.86,3.86,.808);wall(x,z,1.2,1.2,2.21);
+ const p=group(town,x,0,z,0,'glaze');shade(p,0,0,7.12);wall(x,z,3.86,3.86,.808);wall(x,z,1.2,1.2,2.21);
  spot(x,z,3.25,'Splash in the fountain','water');
  const stone=0xfedda8;
  cyl(p,stone,0,.115,0,2.32,2.39,.23,36);
@@ -41,14 +42,15 @@ function fountain(x,z){
  ring(p,cream,0,1.92,0,1.018,.109);ring(p,blue,0,1.788,0,.886,.05);
  cyl(p,0x35cae4,0,1.917,0,1,1,.06,28);cyl(p,stone,0,2.193,0,.213,.38,.443);
  orb(p,cream,0,2.47,0,.247);
- const stream=0x6ceaf3;
+ const stream=0x6ceaf3,drops=group(moving,0,0,0,0,'glass');
+ p.userData.finish='glass';
  for(let j=0;j<12;j++){
   let a=j*PI/6;
   for(let i=0;i<8;i++){
    const pt=u=>[sin(a)*(.963+.524*u),1.961+.433*u-1.708*u*u,cos(a)*(.963+.524*u)];
    line(p,stream,pt(i/8),pt((i+1)/8),.057,.063,10).castShadow=false
   }
-  for(let i=0;i<2;i++)waterDrops.push([orb(scene,0xb9fbff,0,0,0,.051,.092,.051,6),x,z,a,i]);
+  for(let i=0;i<2;i++)waterDrops.push([orb(drops,0xb9fbff,0,0,0,.051,.092,.051,6),x,z,a,i]);
   if(j%2===0)for(let i=0;i<8;i++){
    let pt=u=>[sin(a)*u*.598,2.627+2.764*u-3.407*u*u,cos(a)*u*.598];
    line(p,stream,pt(i/8),pt((i+1)/8),.062,.058,10).castShadow=false
@@ -59,7 +61,7 @@ function windmill(x,z){
  const g=group(town,x,0,z);wall(x,z,4.6,4.6,11);shade(g,0,0,10);
  cyl(g,cream,0,4.55,0,2.04,2.785,9.1,24);cyl(g,0xc75131,0,10.35,0,.09,2.41,2.87,24);
  cyl(g,sea,0,.33,0,2.78,2.836,.642,24);box(g,blue,0,1.477,-2.644,1.462,2.892,.136);
- blades=group(scene,x,7.39,z-2.5);
+ blades=group(moving,x,7.39,z-2.5);
  for(let i=0;i<6;i++){
   const p=group(blades);p.rotation.z=i*PI/3;
   box(p,0x855637,0,2.774,0,.106,5.537,.142);
@@ -188,8 +190,9 @@ export function buildTown(people=createPeople(),customers=[]){
   if(Math.abs(x)<2.75&&rng()<.74)continue;
   const a=orb(town,pick([0xed7292,0xff9780,0x9aba44,0xffbb45]),x,.026,z,.064,.013,.037,6);a.rotation.y=rng()*6
  }
+ const falling=group(moving,0,0,0,0,'petal');
  for(let i=0;i<40;i++){
-  const a=orb(scene,pick([0xff6a91,0xff6a62,0xffb995,0xff477f]),0,0,0,.051,.014,.035,6);
+  const a=orb(falling,pick([0xff6a91,0xff6a62,0xffb995,0xff477f]),0,0,0,.051,.014,.035,6);
   petals.push([a,R(-6.8,4),R(-10,11),rng()*9])
  }
  scratchPost(-3.76,11.39,sea);scratchPost(-23.74,8.67,red);

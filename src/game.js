@@ -1,6 +1,8 @@
-import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clamp,lerp,v,spots,blocks,inside,move,floorAt,spot,painted,visibility} from './engine.js';
+import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clamp,lerp,v,spots,blocks,inside,move,floorAt,spot,painted,visibility,geo,shadowResolution} from './engine.js';
+import {moving,prepareMotion,drawMotion} from './motion.js';
 import {drawClay} from './finish.js';
 import {skin,clayDetail} from './clay.js';
+import {installWorkshop} from './workshop.js';
 import {buildTown,worldTick,catData,fishData} from './world.js';
 import {boxExit,piazzaBox,scents,interest} from './curiosity.js';
 import {Cat,prepareCats,drawCats,setCatStage} from './cats.js';
@@ -70,7 +72,7 @@ S.dress=id=>{
 };
 styleCat();
 const butterflies=[[8.1,32.22],[6.48,29.15],[11.86,31.79],[-1.1,30.38]].map(([x,z],i)=>{
- let body=group(scene,x,.97,z),wings=[];
+ let body=group(moving,x,.97,z,0,'petal'),wings=[];
  orb(body,0x503145,0,0,0,.042,.042,.179);
  for(let s of [-1,1]){
   const w=group(body);wings.push(w);
@@ -97,7 +99,7 @@ const glowMat=new T.SpriteMaterial({map:glowTex,transparent:true,opacity:.64,dep
 const gold=new T.MeshStandardMaterial({color:0xffb214,roughness:.42,metalness:.14,emissive:0xff9000,emissiveIntensity:.48});
 const shine=new T.MeshBasicMaterial({color:0xfff6a7});
 const fish=fishData.map(([x,z,y],i)=>{
- const o=group(scene,x,y+.83,z);
+ const o=group(moving,x,y+.83,z);
  orb(o,gold,0,0,0,.371,.237,.123,20);
  const tail=cyl(o,gold,.399,0,0,.011,.243,.309,3);tail.rotation.z=PI/2;tail.scale.z*=.434;
  for(let k of [-1,1]){
@@ -106,18 +108,19 @@ const fish=fishData.map(([x,z,y],i)=>{
   let star=group(o,-.427*k,.331*k,.05);
   orb(star,shine,0,0,0,.025,.126,.023,6);orb(star,shine,0,0,0,.096,.026,.018,6)
  }
- const glow=new T.Sprite(glowMat);glow.scale.set(1.93,1.93,1);o.add(glow);
+ const glow=new T.Sprite(glowMat);glow.scale.set(1.93,1.93,1);scene.add(glow);
  const sh=shade(scene,x,z,1.18,.63,y+.026);
- return {x,y,z,o,sh,i}
+ return {x,y,z,o,sh,i,glow}
 });
 const balls=[[-2.9,5.02],[12,15.615],[-23.24,12.54],[20.3,27.49]].map(([x,z])=>{
- const obj=group(scene,x,.411,z);
+ const obj=group(moving,x,.411,z);
  const cols=[0xff6448,0xfff4cd,0xffc428,0xfff2d1,0x26aeda,0xfff6de];
- cols.forEach((cc,i)=>mesh(obj,new T.SphereGeometry(.413,8,18,i*PI/3,PI/3+.001),cc,0,0,0));
+ cols.forEach((cc,i)=>mesh(obj,geo('stripe'+i,()=>new T.SphereGeometry(.413,8,18,i*PI/3,PI/3+.001)),cc,0,0,0));
  obj.rotation.z=-.7;
  for(let a of [-1,1])orb(obj,0xfff5dc,0,.392*a,0,.128,.033,.128);
  return {obj,x,z,spawn:{x,z,y:0,vx:0,vz:0,vy:0},y:0,vx:0,vz:0,vy:0,b:shade(scene,x,z,1.22,1.22),label:'Bat the ball',action:'play',r:1.96}
 });
+prepareMotion();
 const flecks=[],fxMats={};
 function burst(x,y,z,kind='gold'){
  const colors={heart:'#ff5060',gold:'#ffcf3a',water:'#6ae4fa',zzz:'#fff7df'};
@@ -141,7 +144,7 @@ function progress(){
  $('#fishCount').innerHTML=S.fish.size+'<small> / 12</small>';$('#pawCount').innerHTML=S.friends.size+'<small> / 5</small>';
  $('#featherCount').innerHTML=S.feathers.size+'<small> / 6</small>';
  showBuddy();
- fish.forEach(({o,sh,i})=>o.visible=sh.visible=!S.fish.has(i));save()
+ fish.forEach(({o,sh,i,glow})=>glow.visible=o.visible=sh.visible=!S.fish.has(i));save()
 }
 function showBuddy(){
  $('#buddy').hidden=!S.companion;
@@ -485,6 +488,7 @@ function menu(which){
   restoreCat(book.active,fresh);toast('A new summer begins!','paw')
  });
 }
+S.workshop=installWorkshop(S,menu,toast);
 bindControls(S,menu,interact,meow,beginJump,finishJump,stopCharge);
 const duration={sniff:2.1,bat:.65,sit:Infinity,wave:2.72,roll:3.16,wash:3.78,knead:4.5,scratch:3.42,blink:1.33,stretch:2.88};
 function rearView(){
@@ -872,13 +876,17 @@ function animate(dt,t){
   a.groom=f>0&&f<2.34?sin(f*PI/2.34):0;
   a.animate(dt,t)
  }
- view(dt);drawCats(stage);animateResidents(S,t,stage);
+ view(dt);animateResidents(S,t,stage);
  if(S.insideCafe)cafeRoom().update(S.hour,camera,cat);
- else{flock.draw(S,t);updateSky(S.hour,t);visibility(cat)}
- for(let a of fish){
-  a.o.position.y=a.y+.827+.113*sin(t*2.967+a.i);
-  a.o.rotation.y=.497*sin(t*2+a.i);a.o.rotation.z=.184+.133*sin(2.45*t)
+ else{
+  for(let a of fish)if(a.o.visible){
+   a.o.position.y=a.y+.827+.113*sin(t*2.967+a.i);
+   a.o.rotation.y=.497*sin(t*2+a.i);a.o.rotation.z=.184+.133*sin(2.45*t);
+   a.glow.position.copy(a.o.position)
+  }
+  flock.draw(S,t);updateSky(S.hour,t);visibility(cat);drawMotion()
  }
+ drawCats(stage,S);
  for(let i=flecks.length-1;i>=0;i--){
   let a=flecks[i],o=a.obj;a.t+=dt;
   if(a.t>=a.life){o.removeFromParent();flecks.splice(i,1);continue}
@@ -894,7 +902,8 @@ function resize(){
  clayDetail(graphics());
  camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?65:53;camera.updateProjectionMatrix();
  const budget=S.quality==='Auto'?autoPixels:S.quality==='High'?3800000:601000;
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(budget/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight,false)
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(budget/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight,false);
+ shadowResolution(graphics(),renderer.domElement.width*renderer.domElement.height)
 }
 S.resize=resize;resize();addEventListener('resize',resize);
 let last=performance.now(),simTime=last,frames=0,samples=[];

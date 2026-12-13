@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Porto Miao · The Clay Workshop</title>
+<style>
+@font-face{font-family:Fredoka;src:url(data:font/woff2;base64,FONT_DATA)}
+*{box-sizing:border-box}
+html{background:#ffebcb;color:#243d4b}
+body{margin:0;padding:clamp(14px,2.3vh,36px) 3vw;font:600 16px/1.35 Fredoka,system-ui,sans-serif}
+main{width:min(100%,max(720px,calc((100dvh - 230px) * 1.60)),1360px);margin:auto}
+header,nav,footer,section{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+h1{margin:0;font:600 clamp(25px,3vw,38px)/1.12 Fredoka,sans-serif;letter-spacing:-.02em}
+h1 span{color:#b6432a}h1 span:before{content:'· '}
+p{margin:3px 0 0;color:#593e34}
+nav{margin:17px 0 16px;gap:9px}
+button{font:inherit;cursor:pointer;border:0;background:#fff5dd;padding:7px 14px 8px;border-radius:30px;color:inherit;box-shadow:inset 0 2px 1px white,0 3px #b6794c,0 5px 8px #72412630}
+button:hover{background:#fff}
+nav [aria-pressed=true]{background:#11716f;box-shadow:inset 0 2px 2px #4abf9e,0 3px #134b4c;color:white}
+button:focus-visible,figure:has(input:focus-visible){outline:3px solid #14647d;outline-offset:5px}
+figure{margin:0;position:relative;overflow:hidden;isolation:isolate;border-radius:18px;background:#c28664;box-shadow:0 4px #904931,0 10px 21px #713e2533}
+img{position:absolute;inset:0;width:100%;height:100%;user-select:none;pointer-events:none}
+#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+input{position:absolute;inset:0;cursor:ew-resize;opacity:0;margin:0;width:100%;height:100%;touch-action:none}
+i{position:absolute;left:var(--split);top:0;height:100%;width:3px;background:#fff7dc;transform:translateX(-50%);filter:drop-shadow(0 2px 3px #31130bbf);pointer-events:none}
+i:after{content:"↔";display:grid;place-content:center;position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);border-radius:50%;width:40px;height:40px;background:#fff7dc;font:800 24px/1 system-ui}
+.edge i{display:none}
+footer{margin-top:18px}
+footer button{min-width:76px;font-size:15px}
+footer [aria-pressed=true]{background:#b33c29;color:white;box-shadow:0 3px #85382a}
+#caption{text-align:center;margin-top:14px}
+@media(max-width:760px){
+ body{font-size:14px}
+ h1 span{display:block}h1 span:before{content:none}
+ nav{gap:7px;margin:15px 0}
+ button{padding:7px 11px;margin:2px 0}
+ footer{justify-content:center}
+ footer span{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+ <header><div><h1>Porto Miao <span>The Clay Workshop</span></h1>
+  <p>Drag across a scene to compare the two looks. You can also use the arrow keys.</p></div></header>
+ <nav aria-label="Choose a scene"></nav>
+ <figure>
+  <img id="after" alt=""><img id="before" alt=""><i aria-hidden="true"></i>
+  <input type="range" min="0" max="100" value="38" aria-label="Move the comparison divider">
+ </figure>
+ <footer><span id="left"></span>
+  <section aria-label="Compare versions"><button data-pos="100"></button><button data-pos="50">Split</button><button data-pos="0"></button></section>
+  <span id="right"></span>
+ </footer>
+ <p id="caption" aria-live="polite"></p>
+</main>
+<script>
+const scenes=SCENE_DATA;
+const $=q=>document.querySelector(q);
+const slider=$('input'),frame=$('figure');
+let pair;
+function reveal(value){
+ slider.value=value;
+ frame.style.setProperty('--split',slider.value+'%');
+ frame.classList.toggle('edge',+slider.value===0||+slider.value===100);
+ slider.setAttribute('aria-valuetext',slider.value+'% '+pair.left+', '+(100-slider.value)+'% '+pair.right);
+ for(const b of document.querySelectorAll('footer button'))b.setAttribute('aria-pressed',b.dataset.pos===slider.value)
+}
+function choose(index){
+ pair=scenes[index];
+ frame.style.aspectRatio=pair.ratio;
+ for(const [id,side] of [['before','left'],['after','right']]){
+  $('#'+id).src=pair[id];$('#'+id).alt=pair.name+' · '+pair[side]
+ }
+ $('#left').textContent='← '+pair.left;$('#right').textContent=pair.right+' →';
+ $('[data-pos="100"]').textContent=pair.left;$('[data-pos="0"]').textContent=pair.right;
+ $('#caption').textContent=pair.caption;
+ document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',index===j));
+ reveal(slider.value)
+}
+scenes.forEach(({name},j)=>{
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>choose(j);$('nav').append(b)
+});
+for(const b of document.querySelectorAll('footer button'))b.onclick=()=>reveal(b.dataset.pos);
+slider.oninput=()=>reveal(slider.value);
+function move(e){const r=frame.getBoundingClientRect();reveal((e.clientX-r.left)*100/r.width)}
+slider.onpointerdown=e=>{e.preventDefault();slider.focus({preventScroll:true});slider.setPointerCapture(e.pointerId);move(e)};
+slider.onpointermove=e=>{if(slider.hasPointerCapture(e.pointerId))move(e)};
+choose(0);
+</script>
+</body>
+</html>

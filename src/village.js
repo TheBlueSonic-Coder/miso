@@ -1,5 +1,5 @@
 import {T,scene,town,mesh,orb,rock,cyl,ring,group,box,plane,line,painted,PI,TAU,cos,sin,R,rng,pick,wall,shade,spot,buildings,v,geo} from './engine.js';
-import {overheadGroup} from './engine.js';
+import {overheadGroup,finishAs} from './engine.js';
 import {slab,bloom,leaf} from './mould.js';
 import {panes,lantern,halo} from './summer.js';
 const milk=0xfff1cd,white=0xfff9df,blue=0x1d71a1,turq=0x159a9b,navy=0x254968,red=0xe94d43,coral=0xf57a51,wood=0x9e5932,bark=0x74503c,stone=0xeac393;
@@ -20,29 +20,31 @@ function bush(p,x,y,z,s,c=leaves){
  }
 }
 export function pot(p,x,z,s=1,flowers=true,collide=true){
- const a=group(p,x,0,z);
+ const a=group(p,x,0,z,0,'roof');
  shade(a,0,0,1.37*s);const c=pick([0xc85a36,0xdb7040,0xe98246,0x2b91ad]);
  cyl(a,c,0,.281*s,0,.35*s,.24*s,.566*s);cyl(a,c,0,.552*s,0,.388*s,.38*s,.125*s);cyl(a,0x663e31,0,.612*s,0,.32*s,.32*s,.02*s);
  if(collide)placeBlock(p,x,z,.59*s,.59*s,.78*s);
  ring(a,c,0,.529*s,0,.367*s,.041*s,16);
+ a.userData.finish='leaf';
  for(let i=0;i<11;i++){
   let k=i*2.4,dx=cos(k)*s,dz=sin(k)*s;
   const m=orb(a,pick(leaves),dx*.216,.81*s+R(0,.16)*s,dz*.216,.083*s,R(.263,.53)*s,.119*s,7);
   m.rotation.order='YXZ';m.rotation.y=-k;m.rotation.z=-R(.28,1.17);
  }
  if(flowers){
+  a.userData.finish='petal';
   let cc=pick([pink,pink,[0xffb62f,0xfff84d,0xffae21],[0xff4d2d,0xff9972]]);
   for(let i=0;i<9;i++){
    const b=i*2.28,c=pick(cc),y=R(1.05,1.36)*s;
-   if(i%2===0&&s>.82){
+   if(i%2===0&&s>.69){
     const o=bloom(a,c,.33*cos(b)*s,y,.33*sin(b)*s,.193*s,b);
     o.rotation.order='YXZ';o.rotation.y=PI/2-b;o.rotation.x=-.54
-   }else rock(a,c,.273*cos(b)*s,y,.271*sin(b)*s,.13*s,.116*s,.142*s)
+   }else orb(a,c,.273*cos(b)*s,y,.271*sin(b)*s,.13*s,.116*s,.142*s,8)
   }
  }
 }
 export function cypress(x,z,s=1){
- const g=overheadGroup(group(town,x,0,z));shade(g,0,0,2.7*s);
+ const g=overheadGroup(group(town,x,0,z,0,'leaf'));shade(g,0,0,2.7*s);
  cyl(g,bark,0,.75*s,0,.1*s,.15*s,1.5*s);wall(x,z,.6*s,.6*s,4*s);
  for(let j=0;j<4;j++)rock(g,[0x286850,0x29784a,0x438f42,0x69a342][j],.08*sin(j),s*(1.58+.76*j),0,(.83-j*.133)*s,1.53*s,(.85-j*.14)*s,1)
 }
@@ -50,7 +52,7 @@ export function lemon(x,z,s=1){
  const trunk=group(town,x,0,z);
  shade(trunk,0,0,5*s);wall(x,z,.62*s,.64*s,3.5*s);
  line(trunk,bark,[0,0,0],[.21*s,2*s,0],.23*s,.155*s);
- const a=overheadGroup(trunk);
+ const a=finishAs(overheadGroup(trunk),'leaf');
  for(let j=0;j<7;j++){
   let f=j*2.4,u=sin(f)*s*1.07,h=(j===6?4:R(2.85,3.53))*s,k=cos(f)*s*1.02;
   if(j===6)u=k=0;
@@ -63,7 +65,8 @@ export function lemon(x,z,s=1){
   }
  }
 }
-function vine(g,x,y,z,w,h){
+function vine(parent,x,y,z,w,h){
+ const g=group(parent,0,0,0,0,'leaf'),buds=group(g,0,0,0,0,'petal');
  for(let j=0;j<3;j++)line(g,bark,[x+.16*j,0,z],[x-.4+.26*j,y-.3,z+.11],.052,.027);
  for(let i=0;i<22;i++){
   let f=i/21,b=f<.38,d=b?0:(f-.38)/.62,px=x+w*d+.11*sin(20*f),py=b?y-h+h*f/.38:y+.244*sin(d*6.2);
@@ -74,10 +77,10 @@ function vine(g,x,y,z,w,h){
    if(l<2)leaf(g,c,px+dx,py+dy,d+.18,r*1.79,(l?1:-1)*angle);
    else if(l===2||l===5){
     const petal=bloom(g,c,px+dx,py+dy,d+.22,r*1.35,angle);
-    petal.rotation.y=.52*sin(i+l);petal.rotation.x=.4*cos(l+i)
-   }else orb(g,c,px+dx,py+dy,d,r,r*.92,r*.88,8).rotation.z=angle;
+    petal.rotation.y=1.04*sin(i+l);petal.rotation.x=.47*cos(l+i)
+   }else orb(buds,c,px+dx,py+dy,d,r,r*.92,r*.88,8).rotation.z=angle;
   }
-  if(i%4===1)for(let j=0;j<6;j++)orb(g,pick(pink),px+R(-.16,.12),py-.366-j*.131,z+.32,.172-j*.013,.149,.119,8)
+  if(i%4===1)for(let j=0;j<6;j++)orb(buds,pick(pink),px+R(-.16,.12),py-.366-j*.131,z+.32,.172-j*.013,.149,.119,8)
  }
 }
 function windowAt(p,x,y,z,color,blooms,rail){
@@ -87,7 +90,7 @@ function windowAt(p,x,y,z,color,blooms,rail){
  box(g,cream,0,.02,.22,.062,1.64,.07);box(g,cream,0,.087,.217,1.07,.063,.066);
  box(g,cream,0,-.987,.18,1.67,.153,.52,.041);
  for(let k of [-1,1]){
-  const s=group(g,k*.99,0,.143,k*-.18);
+  const s=group(g,k*.99,0,.143,k*-.18,'wood');
   box(s,color,0,0,0,.57,1.77,.097,.028);
   for(let j=-3;j<=3;j++)box(s,color,0,j*.212,.069,.461,.146,.094,.17).rotation.x=-.22;
   for(let j of [-1,1])box(s,0x305268,k*.205,j*.71,.104,.17,.063,.055);
@@ -127,7 +130,7 @@ function sign(p,x,y,z,label,w,c){
  plane(p,new T.MeshLambertMaterial({map}),x,y,z+.094,w,w/4);
 }
 function awning(p,x,z,w,c,y=3.14){
- p=overheadGroup(p);
+ p=finishAs(overheadGroup(p),'fabric');
  const n=Math.ceil(w/.427)|1;
  for(let j=0;j<n;j++){
   let cc=j%2?white:c,u=x-w*.5+w*(j+.5)/n;
@@ -138,7 +141,7 @@ function awning(p,x,z,w,c,y=3.14){
  for(let dir of [-1,1])line(p,wood,[x+dir*w*.46,y-1.42,z],[x+dir*w*.46,y-.717,z+1.69],.04);
 }
 export function house(x,z,W,D,rot=0,c=pick(paint),sh=pick(shades),store='',height=6.98,flowers=false){
- let g=group(town,x,0,z,rot),w=W/2,d=D/2,h=height;
+ let g=group(town,x,0,z,rot,'plaster'),w=W/2,d=D/2,h=height;
  const roofBlock=placeBlock(g,0,0,W+.31,D+.31,h+.35+D*.139,0,'building');
  const houseInfo={x,z,w:rot%PI===0?W:D,d:rot%PI===0?D:W,c,h,block:roofBlock,id:buildings.length};
  buildings.push(houseInfo);
@@ -152,7 +155,7 @@ export function house(x,z,W,D,rot=0,c=pick(paint),sh=pick(shades),store='',heigh
  box(g,pick(roof),0,h+.027,0,W+.58,.204,D+.606);
  const pitch=.274;
  for(let k of [-1,1]){
-  let a=group(g,0,h+.11,k*(d+.19)*.5);a.rotation.x=k*pitch;
+  let a=group(g,0,h+.11,k*(d+.19)*.5,0,'roof');a.rotation.x=k*pitch;
   box(a,pick(roof),0,.133*D*.5,0,W+.554,.154,d*1.052+.33);
   const count=Math.ceil(W/.265);
   for(let j=0;j<=count;j++){
@@ -197,7 +200,7 @@ export function flags(x,z,x2,z2,y,drop,n){
  for(let i=0;i<n;i++){
   const f=(i+.5)/n;
   line(a,wire,[i*w/n,yy(i/n),0],[(i+1)*w/n,yy((i+1)/n),0],.018);
-  const flag=group(a,f*w,yy(f),0);flag.rotation.z=Math.atan(4*drop*(2*f-1)/w);flag.rotation.x=R(-.43,.41);
+  const flag=group(a,f*w,yy(f),0,0,'fabric');flag.rotation.z=Math.atan(4*drop*(2*f-1)/w);flag.rotation.x=R(-.43,.41);
   const tri=geo('tri',()=>{
    const s=new T.Shape();
    s.moveTo(-.44,0);s.lineTo(.44,0);s.quadraticCurveTo(.5,0,.45,-.09);
@@ -217,7 +220,7 @@ export function lamp(x,z){
  cyl(p,navy,0,3.69,0,.081,.433,.253,6);orb(p,navy,0,3.894,0,.09)
 }
 export function bench(x,z,ry=0){
- const p=group(town,x,0,z,ry);shade(p,0,0,3.84,1.45);
+ const p=group(town,x,0,z,ry,'wood');shade(p,0,0,3.84,1.45);
  placeBlock(p,0,0,2.46,.736,.593);
  placeBlock(p,0,-.392,2.46,.105,1.24);
  for(let k of [-1,1]){
@@ -229,7 +232,7 @@ export function bench(x,z,ry=0){
  spot(x,z,1.92,'Take a catnap','nap')
 }
 export function cafe(x,z,c=red,byDoor=false){
- const g=group(town,x,0,z);
+ const g=group(town,x,0,z,0,'wood');
  shade(g,0,0,2);wall(x,z,1.44,1.42,.99);wall(x,z,.18,.18,2.8);
  cyl(g,0xf6e5c5,0,.927,0,.8,.8,.12,32);cyl(g,0x427288,0,.432,0,.091,.144,.867);cyl(g,0x427288,0,.057,0,.416,.466,.114);
  for(let k of [-1,1]){
@@ -248,7 +251,7 @@ export function cafe(x,z,c=red,byDoor=false){
  cyl(g,wood,0,1.96,0,.056,.069,2.46);
  halo(x,2.32,z,1.7,5.3);
  cyl(g,lantern,0,2.4,0,.138,.159,.264,8);
- const umbrella=overheadGroup(g);
+ const umbrella=finishAs(overheadGroup(g),'fabric');
  for(let i=0;i<12;i++){
   const n=i*TAU/12;
   const s=geo('para',()=>{let a=new T.BufferGeometry();a.setAttribute('position',new T.Float32BufferAttribute([0,3.298,0,0,2.752,1.817,.908,2.752,1.574,0,2.59,1.817,.908,2.59,1.574],3));a.setIndex([0,1,2,1,3,4,1,4,2,0,2,1,1,4,3,1,2,4]);a.computeVertexNormals();return a});

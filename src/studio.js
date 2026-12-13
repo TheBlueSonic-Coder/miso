@@ -1,4 +1,5 @@
 import {bloom,leaf} from './mould.js';
+import {look,temperature} from './clay-settings.js';
 import {T,renderer,box,group,orb,rock,cyl,line,ring,mesh,shade,PI,TAU,sin,cos,lerp,v,clamp} from './engine.js';
 import {Cat} from './cats.js';
 import {defaults} from './looks.js';
@@ -76,7 +77,8 @@ export function createStudio(){
  const sea=new T.Mesh(new T.PlaneGeometry(100,85),new T.ShaderMaterial({uniforms:{t:{value:0}},vertexShader:'varying vec3 w;void main(){w=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:'varying vec3 w;uniform float t;void main(){float rip=sin(w.x*2.+w.y*4.+t)*sin(w.y*9.+cos(w.x*2.)+t*.67);vec3 c=mix(vec3(.072,.816,.799),vec3(.084,.498,.812),smoothstep(-16.,18.,w.y));c=mix(c,vec3(.56,.817,.968),smoothstep(9.,38.,w.y));gl_FragColor=vec4(c+.055*rip+.31*smoothstep(.79,.964,rip),1.);}'}));
  sea.rotation.x=-PI/2;sea.position.set(0,-2.13,-18);stage.add(sea);
- stage.add(new T.HemisphereLight(0xfffdfa,0xffd4bf,1.56));
+ const ambient=new T.HemisphereLight(0xfffdfa,0xffd4bf,1.56);
+ stage.add(ambient);
  const sun=new T.DirectionalLight(0xffeed3,2.04);sun.position.set(-4,7,4);stage.add(sun);
  const rim=new T.DirectionalLight(0xffc787,1.27);rim.position.set(4,4,-4);stage.add(rim);
  for(let i=0;i<8;i++)for(let j=0;j<5;j++)orb(stage,0xfffff5,-37+i*10+j*1.83,2.1+3*sin(i*2)+rand()*1.5,-37,3.432,1.275+rand(),2,11);
@@ -93,6 +95,9 @@ export function createStudio(){
  const stageCat=new Cat(0,0,0,1,defaults,stage);
  const preview={cat:stageCat,yaw:PI-.55,time:0,pose:'',timer:0,spin:0};
  preview.render=dt=>{
+  temperature(sun.color.setHex(0xffeed3));sun.intensity=look.sun*.0204;
+  temperature(ambient.color.setHex(0xfffdfa),.8);
+  temperature(ambient.groundColor.setHex(0xffd4bf),.6);
   const t=preview.time+=dt;
   const area=document.querySelector('#turntable').getBoundingClientRect();
   const w=innerWidth,h=innerHeight,cx=area.x+area.width*.5,cy=area.y+area.height*.554;

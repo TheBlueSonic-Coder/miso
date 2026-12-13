@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {look} from './clay-settings.js';
 
 // Bake one seamless height field from a handful of thumb presses. Local
 // coordinates keep the ridges attached to a walking, turning character.
@@ -21,8 +22,8 @@ export function clayField(){
  for(let y=0,i=0;y<size;y++)for(let x=0;x<size;x++,i++){
   const u=x/size,v=y/size;
   const coarse=smear(u,v),soft=knead(u,v),fine=grain(u,v),grit=tooth(u,v),bits=rand()-.5;
-  heights[i]=.38*coarse+.21*soft+.081*fine+.032*grit+.012*bits;
-  marble[i]=.5+.33*wash(u,v)+.21*coarse+.12*soft+.14*fine+.13*grit+.19*bits
+  heights[i]=.64*coarse+.39*soft+.068*fine+.014*grit+.004*bits;
+  marble[i]=.5+.29*wash(u,v)+.19*coarse+.13*soft+.1*fine+.09*grit+.112*bits
  }
  // Off-centre nested ovals. Partial overlaps make the impressions look
  // pressed at different angles instead of forming regular concentric dots.
@@ -36,18 +37,21 @@ export function clayField(){
    const fade=1-x*x-y*y;if(fade<=0)continue;
    const curve=x+.41+.13*y*y+.065*Math.sin(y*5+.75);
    const radius=Math.sqrt(curve*curve+(y+.13*x*x)**2*.58+.009);
-   const phase=radius*rx*spacing+heights[index]*11+3*Math.sin(x*3.3+y*2);
-   const press=fade*fade*(3-2*fade);
+   const phase=radius*rx*spacing*.65+heights[index]*5+2.2*Math.sin(x*3.3+y*2);
+   const press=Math.pow(fade*fade*(3-2*fade),.68);
    const line=Math.sin(phase);
-   heights[index]+=press*(intensity*line-.04);
-   marble[index]+=press*(.075*line-.024)
+   heights[index]+=press*(2.4*intensity*line-.099);
+   marble[index]+=press*(.031*line-.019)
   }
  }
  for(let y=0,i=0;y<size;y++)for(let x=0;x<size;x++,i++){
   const dx=heights[y*size+(x+1)%size]-heights[y*size+(x+size-1)%size];
   const dy=heights[(i+size)%heights.length]-heights[(i+heights.length-size)%heights.length];
   pixels[4*i]=255*sat(.5+dx*6);pixels[4*i+1]=255*sat(.5+dy*6);
-  pixels[4*i+2]=255*sat(marble[i]);pixels[4*i+3]=255
+  // Separate light-catching relief from tint. Alpha stores local depressions.
+  const bowl=heights[y*size+(x+2)%size]+heights[y*size+(x+size-2)%size]
+   +heights[(i+2*size)%heights.length]+heights[(i+heights.length-2*size)%heights.length]-4*heights[i];
+  pixels[4*i+2]=255*sat(marble[i]);pixels[4*i+3]=255*sat(.5+bowl*2.25)
  }
  return pixels
 }
@@ -55,68 +59,143 @@ const surface=new T.DataTexture(clayField(),size,size);
 surface.wrapS=surface.wrapT=T.RepeatWrapping;
 surface.minFilter=T.LinearMipmapLinearFilter;surface.magFilter=T.LinearFilter;
 surface.generateMipmaps=true;surface.needsUpdate=true;
-const textureLevel={value:1};
-export function clayDetail(quality){
- textureLevel.value=quality==='Eco'?.54:1
+// Local texture frequency, imprint depth, polish and light transmission.
+// A single program shades the whole town, even a batch containing many finishes.
+export const recipes={
+ prop:    [.56,1.00,.54,.16],
+ coat:    [.56,.91,.73,.24],
+ skin:    [.65,.72,.8,.39],
+ ear:     [.64,.64,.61,1],
+ fabric:  [.79,.72,.33,.14],
+ plaster: [.46,.85,.22,.09],
+ roof:    [.57,.99,.41,.13],
+ paving:  [.72,.84,.26,.08],
+ leaf:    [.61,.88,.75,.72],
+ petal:   [.7,.86,.67,.94],
+ wood:    [.54,.76,.36,.09],
+ glaze:   [.58,.39,1.26,.12],
+ glass:   [.74,.12,1.46,.3],
+ cloud:   [.11,1.29,.16,.65]
+};
+const detail={value:1},settings={value:new T.Vector4()};
+export function tuneClay(){
+ settings.value.set(look.depth/100,look.rough/100,look.wax/100,look.shadow/100)
 }
+tuneClay();
+export function clayDetail(quality){
+ detail.value=quality==='Eco'?0:1
+}
+const varyings=`
+ varying vec3 vPressed,vSide;
+ varying float vHeight;
+ varying vec4 vClay;
+`;
 const vertex=`
- mat4 pressTransform=modelMatrix;
+ mat4 frame=modelMatrix;
  #ifdef USE_INSTANCING
-  pressTransform=pressTransform*instanceMatrix;
+  frame=frame*instanceMatrix;
  #endif
- vec3 pressScale=vec3(length(pressTransform[0].xyz),length(pressTransform[1].xyz),length(pressTransform[2].xyz));
- vPressed=position*pressScale;
- vSide=objectNormal/max(pressScale,vec3(.0001));
- vHeight=(pressTransform*vec4(transformed,1.)).y;
+ vec3 stampSize=max(vec3(.0001),vec3(length(frame[0].xyz),length(frame[1].xyz),length(frame[2].xyz)));
+ vClay=clayRecipe;
+ #ifdef STATIC_CLAY
+  // Vary pressure and scale at each fixed location. Do not use the instance
+  // index, which changes when the camera culls the next building.
+  vec3 offset=fract(frame[3].xyz*vec3(1.831,2.353,3.61)+frame[3].zxy*.742);
+  vClay.xy*=vec2(.78+.44*offset.y,.65+.49*offset.z);
+  vPressed=position*stampSize*vClay.x+offset;
+ #else
+  vPressed=position*stampSize*vClay.x;
+ #endif
+ vSide=objectNormal/stampSize;
+ vHeight=(frame*vec4(transformed,1.)).y;
 `;
 const relief=`
- if(pressLevel<.75){
-  // One projection and no relief derivatives on the low-cost path.
-  vec2 grainUV=vec2(vPressed.x+.58*vPressed.z,vPressed.y-.77*vPressed.z);
-  diffuseColor.rgb*=1.+(texture2D(pressMap,grainUV*.54).b-.5)*.63;
+ vec3 axis=abs(normalize(vSide));
+ vec3 slope;
+ float tone,cavity;
+ if(pressLevel<.5){
+  // One oblique sample still catches moving light in Eco.
+  vec2 uv=vec2(vPressed.x+.58*vPressed.z,vPressed.y-.77*vPressed.z);
+  vec4 stamp=texture2D(pressMap,uv)-.5;
+  tone=stamp.b;cavity=stamp.a;
+  slope=vec3(stamp.rg,dot(stamp.rg,vec2(.58,-.77)))*.74;
  }else{
- vec3 planeWeight=abs(normalize(vSide));
- planeWeight*=planeWeight;
- planeWeight*=planeWeight;
- planeWeight/=max(.0001,dot(planeWeight,vec3(1.)));
- vec3 coord=vPressed*.54;
- vec3 across=texture2D(pressMap,coord.zy).rgb-.5;
- vec3 top=texture2D(pressMap,coord.xz+vec2(.37,.16)).rgb-.5;
- vec3 front=texture2D(pressMap,coord.xy+vec2(.19,.42)).rgb-.5;
- float tone=dot(vec3(across.z,top.z,front.z),planeWeight);
- vec3 slope=vec3(0.,across.y,across.x)*planeWeight.x+
-            vec3(top.x,0.,top.y)*planeWeight.y+vec3(front.xy,0.)*planeWeight.z;
+  axis*=axis;axis*=axis;
+  axis/=max(.0001,dot(axis,vec3(1.)));
+  vec4 side=texture2D(pressMap,vPressed.zy)-.5;
+  vec4 top=texture2D(pressMap,vPressed.xz+vec2(.37,.16))-.5;
+  vec4 front=texture2D(pressMap,vPressed.xy+vec2(.19,.42))-.5;
+  tone=dot(vec3(side.b,top.b,front.b),axis);
+  cavity=dot(vec3(side.a,top.a,front.a),axis);
+  slope=vec3(0.,side.g,side.r)*axis.x+vec3(top.r,0.,top.g)*axis.y+vec3(front.rg,0.)*axis.z;
+ }
  vec3 U=dFdx(-vViewPosition),V=dFdy(-vViewPosition);
  vec3 ru=cross(V,normal),rv=cross(normal,U);
  float det=dot(U,ru);
- vec3 reliefGradient=dot(slope,dFdx(vPressed))*ru+dot(slope,dFdy(vPressed))*rv;
- normal=normalize(normal-.82*pressLevel*sign(det)*reliefGradient/max(abs(det),.00000001));
- diffuseColor.rgb*=1.+tone*.94*pressLevel;
- }
+ vec3 bumps=dot(slope,dFdx(vPressed))*ru+dot(slope,dFdy(vPressed))*rv;
+ float depth=claySettings.x*vClay.y*(1.-.65*smoothstep(8.,25.,vViewPosition.z));
+ float reliefDepth=.82*depth/vClay.x;
+ normal=normalize(normal-reliefDepth*sign(det)*bumps/max(abs(det),.00000001));
+ diffuseColor.rgb*=1.+tone*(.43+.64*claySettings.y)-max(0.,cavity)*depth*.103;
 `;
 const finish=`
- vec3 toEye=normalize(vViewPosition);
- float edge=pow(1.-max(0.,dot(normal,toEye)),3.);
- float shine=pow(max(0.,dot(normal,normalize(toEye+vec3(-.59,.88,.05)))),11.);
- float contact=smoothstep(.0,.63,max(0.,vHeight));
- outgoingLight*=mix(vec3(.86,.78,.73),vec3(1.),contact);
- outgoingLight+=vec3(1.,.77,.58)*(.055*shine+.059*edge)*sqrt(max(outgoingLight,vec3(.003)));
+ vec3 eyeDir=normalize(vViewPosition);
+ float facing=clamp(dot(normal,eyeDir),0.,1.);
+ float edge=(1.-facing)*(1.-facing);
+ float sheen=claySettings.z*vClay.z;
+ float roughness=clamp(claySettings.y+.19*(.68-vClay.z)+.22*tone,.05,.98);
+ float shine=0.,transmit=0.;
+ #if NUM_DIR_LIGHTS > 0
+  vec3 lightDir=directionalLights[0].direction;
+  vec3 halfDir=normalize(eyeDir+lightDir);
+  float back=max(0.,-dot(normal,lightDir));
+  transmit=back*(.3+.7*edge)*vClay.w;
+  shine=pow(clamp(dot(normal,halfDir),0.,1.),mix(38.,5.,roughness))*(1.-roughness*.77);
+ #endif
+ vec3 broadLight=sqrt(max(outgoingLight,vec3(.001)));
+ float contact=smoothstep(.0,.61,max(0.,vHeight));
+ outgoingLight*=mix(vec3(.88,.79,.76),vec3(1.),contact);
+ // Approximate warm transmission in pinched, thin parts. Keep glazed eyes separate.
+ outgoingLight+=broadLight*(vec3(1.,.74,.48)*(.204*shine+.078*edge)*sheen+
+                   vec3(1.,.38,.175)*transmit*.31*claySettings.z);
 `;
-export function clay(material){
+
+// Three r180's PCFSoft branch has a fixed footprint. Use a small symmetric
+// kernel for the sun and let the workshop vary its spread without a recompile.
+const filter=`
+ #elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+  vec2 stepUV=(.43+2.51*claySettings.w)/shadowMapSize;
+  vec3 coord=shadowCoord.xyz;
+  coord.z-=.00013*claySettings.w;
+  vec2 a=stepUV*vec2(.47,.11),b=stepUV*vec2(-.11,.47);
+  vec2 c=stepUV*vec2(.55,.78),d=stepUV*vec2(-.78,.55);
+  shadow=(2.*texture2DCompare(shadowMap,coord.xy,coord.z)
+   +texture2DCompare(shadowMap,coord.xy+a,coord.z)+texture2DCompare(shadowMap,coord.xy-a,coord.z)
+   +texture2DCompare(shadowMap,coord.xy+b,coord.z)+texture2DCompare(shadowMap,coord.xy-b,coord.z)
+   +texture2DCompare(shadowMap,coord.xy+c,coord.z)+texture2DCompare(shadowMap,coord.xy-c,coord.z)
+   +texture2DCompare(shadowMap,coord.xy+d,coord.z)+texture2DCompare(shadowMap,coord.xy-d,coord.z))*.1;
+`;
+const shadows=T.ShaderChunk.shadowmap_pars_fragment.replace(/#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)[\s\S]*?(?=#elif defined\( SHADOWMAP_TYPE_VSM \))/,filter);
+export function clay(material,recipe='prop'){
  if(material.userData.pressed)return material;
- material.userData.pressed=true;
- material.customProgramCacheKey=()=> 'porto-pressed-5';
+ material.userData.pressed=recipe;
+ const batch=recipe==='batch';
+ if(batch)material.defines={...material.defines,STATIC_CLAY:1};
+ material.customProgramCacheKey=()=>batch?'porto-town-51':'porto-pressed-51';
  material.onBeforeCompile=s=>{
-  s.uniforms.pressMap={value:surface};s.uniforms.pressLevel=textureLevel;
-  const vars='varying vec3 vPressed,vSide; varying float vHeight;\n';
-  s.vertexShader=vars+s.vertexShader.replace('#include <project_vertex>',vertex+'\n#include <project_vertex>');
-  s.fragmentShader=vars+'uniform sampler2D pressMap; uniform float pressLevel;\n'+s.fragmentShader
+  s.uniforms.pressMap={value:surface};s.uniforms.pressLevel=detail;
+  s.uniforms.claySettings=settings;
+  if(!batch)s.uniforms.clayRecipe={value:new T.Vector4(...recipes[recipe])};
+  const attribute=(batch?'attribute':'uniform')+' vec4 clayRecipe;\n';
+  s.vertexShader=varyings+attribute+s.vertexShader.replace('#include <project_vertex>',vertex+'\n#include <project_vertex>');
+  s.fragmentShader=varyings+'uniform sampler2D pressMap; uniform float pressLevel; uniform vec4 claySettings;\n'+s.fragmentShader
+   .replace('#include <shadowmap_pars_fragment>',shadows)
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+relief)
    .replace('#include <opaque_fragment>',finish+'\n#include <opaque_fragment>');
  };
  return material
 }
-export function clayMat(options){return clay(new T.MeshLambertMaterial(options))}
+export function clayMat(options,recipe){return clay(new T.MeshLambertMaterial(options),recipe)}
 
 // Mould the interface with the same stamp field as the models.
 export function skin(){
@@ -125,7 +204,7 @@ export function skin(){
  for(let i=0;i<src.length;i+=4){
   const h=(src[i]+src[i+1]*.76+src[i+2]-.5*255*2.76);
   data.data[i]=h>0?255:104;data.data[i+1]=h>0?248:43;data.data[i+2]=h>0?216:21;
-  data.data[i+3]=Math.min(38,Math.abs(h)*.34)
+  data.data[i+3]=Math.min(30,Math.abs(h)*.24)
  }
  g.putImageData(data,0,0);document.documentElement.style.setProperty('--grain','url('+c.toDataURL()+')')
 }
