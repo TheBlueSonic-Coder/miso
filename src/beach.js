@@ -1,4 +1,6 @@
 import {T,scene,town,group,wall,painted,TAU,cos,sin} from './engine.js';
+import {buildShoreline} from './shoreline.js';
+import {buildLido} from './lido.js';
 import {rolled} from './mould.js';
 import {clayMat} from './clay.js';
 import {seaLight,seaColour} from './summer.js';
@@ -122,5 +124,6 @@ export function buildBeach(){
  tidalFlat();
  descent(parkGate,0);descent(quayGate,Math.PI/2);
  parapet(false,7.67,10.72);parapet(false,14.08,34.02);
- parapet(true,22.47,24.92);parapet(true,27.88,39.67)
+ parapet(true,22.47,24.92);parapet(true,27.88,39.67);
+ buildLido();buildShoreline()
 }

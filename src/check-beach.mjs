@@ -58,5 +58,12 @@ export function checkBeach(m){
   const wash=Array.from({length:360},(_,i)=>waterReach(x,z,i*dt));
   assert.ok(Math.min(...wash)<.57&&Math.max(...wash)>1.55)
  }
+ const print={x:25,z:47.5,d:1.15,end:12};
+ for(let i=0;i<300;i++)m.printLife(print,i*dt);
+ assert.ok(print.wiped!=null&&m.printLife(print,5)===0,'Foam removes a wet track');
+ const dry={x:18,z:45,d:4.3,end:10};
+ assert.equal(m.printLife(dry,4),1);assert.equal(m.printLife(dry,10),0);
+ assert.equal(m.looseSand({x:26.53,y:-.36,z:43.12}),false);
+ assert.equal(m.looseSand({x:24.6,y:-.36,z:44.2}),true);
  console.log('Two-way beach walk, companion clearance, return paths and changing tide passed.')
 }

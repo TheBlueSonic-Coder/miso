@@ -1,3 +1,4 @@
+import {terrain} from './shore.js';
 import {T,scene,town,renderer,camera,sun,hemisphere,group,overheadGroup,cyl,orb,plane,line,painted,v,PI,TAU,sin,cos,lerp,clamp} from './engine.js';
 import {look,temperature} from './clay-settings.js';
 import {surface} from './clay.js';
@@ -207,7 +208,7 @@ export function drawLights(){
 }
 export function halo(x,y,z,size,ground=0,sightline){
  bulbs.push({position:v(x,y,z),scale:v(size,size,1),sightline});
- if(ground)pools.push(new T.Matrix4().makeRotationX(-PI/2).scale(v(ground,ground,1)).setPosition(x,.035,z))
+ if(ground)pools.push(new T.Matrix4().makeRotationX(-PI/2).scale(v(ground,ground,1)).setPosition(x,terrain(x,z)+.035,z))
 }
 export function stringLights(x,z,xx,zz,y,n=9,sag=3.147){
  const wire=overheadGroup(town,.42);

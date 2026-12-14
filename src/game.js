@@ -1,5 +1,8 @@
 import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clamp,lerp,v,spots,blocks,inside,move,floorAt,spot,painted,visibility,geo,shadowResolution,autoBudget,canRestore,recoveryFrames} from './engine.js';
-import {coveStart,inCove} from './shore.js';
+import {beachTracks,looseSand} from './tracks.js';
+import {rockLife,underHull} from './shoreline.js';
+import {lidoHour} from './lido.js';
+import {coveStart,inCove,terrain,shoreDistance,waterReach} from './shore.js';
 import {moving,prepareMotion,drawMotion} from './motion.js';
 import {drawClay} from './finish.js';
 import {readFocus,portraitFrame} from './focus.js';
@@ -11,7 +14,7 @@ import {buildTown,worldTick,catData,fishData} from './world.js';
 import {boxExit,piazzaBox,scents,interest} from './curiosity.js';
 import {Cat,prepareCats,drawCats,setCatStage} from './cats.js';
 import {arrive,arrivals,basket,besideBasket,besideSeat,entrance,exit,centre,roomSpots,cafeRoom,ceiling} from './cafe.js';
-import {showMenu,bindControls,playSound} from './ui.js';
+import {showMenu,bindControls,playSound,beachSound} from './ui.js';
 import {support,heightAt,ring} from './engine.js';
 import {perches,roofChoices,startRoute,updateRoute,tickRoofs} from './roofs.js';
 import {profiles,goal,activity,startTrail,walkTrail,leaveTrail,restore,serialize} from './friends.js';
@@ -39,7 +42,7 @@ function save(){
 S.saveNow=save;
 skin();
 S.people=createPeople();S.customers=createCustomers();buildTown(S.people,S.customers);
-const flock=wildlife();
+const flock=wildlife(),tracks=beachTracks(playSound);
 let flutterDelay=0;
 for(const p of S.people){
  const a=p.tag=document.createElement('div');a.className='marker local';a.textContent=p.name;
@@ -473,7 +476,7 @@ function restoreCat(slot,data){
  for(const sparkle of flecks)sparkle.obj.removeFromParent();
  flecks.length=0;
  S.prowl=false;S.dash=S.cool=0;
- S.time=0;S.tired=false;
+ S.time=0;S.tired=false;tracks.clear();
  recall(null);resize()
 }
 S.replaceSave=item=>{
@@ -496,6 +499,7 @@ S.creator=(i=book.active)=>{
 };
 $('#status').onclick=()=>S.creator();
 function menu(which){
+ if(which)beachSound();
  stopCharge();S.paused=which;S.keys.clear();S.stepX=S.stepY=0;$('#stick').style.transform='';
  showMenu(S,menu,save,()=>recall(null),()=>{
   const fresh=restore({sound:S.sound,quality:S.quality,look:{...S.look,trim:S.look.trim>5?S.look.trim:0}});
@@ -632,6 +636,7 @@ function player(dt){
  S.energy=clamp(S.energy+dt*(run?-.53:mag?.543:1.18),0,5);
  if(holding&&grounded>0){charge=Math.min(.65,charge+dt);cat.crouch=clamp(charge/.52,0,1)}
  let a=mag>.01?S.yaw+Math.atan2(-dx,-dz):cat.yaw;
+ if(underHull(cat.x,cat.z))jumpBuffer=0;
  if(jumpBuffer>0&&grounded>0){
   cat.vy=7.93+power*1.72;grounded=0;jumpBuffer=0;playSound('jump');
   airYaw=a;airSpeed=power>.01?lerp(mag>.01?3.95:0,7.78,power):0;
@@ -639,6 +644,7 @@ function player(dt){
  }
  jumpBuffer-=dt;grounded-=dt;
  let speed=(S.dash>0?10.68:S.prowl?1.48:run?7.28:3.96)*Math.min(1,mag)*(1-(cat.crouch||0)*.933);
+ if(run&&looseSand(cat))speed*=.916;
  if(airSpeed>0){a=airYaw=turn(airYaw,a,mag>.01?dt*2.31:0);speed=Math.max(speed,airSpeed);}
  cat.speed=lerp(cat.speed,speed,1-Math.exp(-dt*15));
  const under=support(cat.x,cat.z,cat.y,.324),prevY=cat.y;
@@ -677,7 +683,13 @@ function player(dt){
  if(grounded>0&&cat.vy===0&&prevY-f<=.26)cat.y=f;
  cat.vy-=dt*19.833;cat.y+=cat.vy*dt;
  if(cat.y<=f){
-  if(cat.vy< -4.83){playSound('land');cat.landing=.29}
+  if(cat.vy< -4.83){
+   if(inCove(cat.x,cat.z)&&f<-.33){
+    const wet=shoreDistance(cat.x,cat.z)<waterReach(cat.x,cat.z,S.time);
+    tracks.puff(cat.x,f,cat.z,wet);playSound(wet?'splash':'sandfall')
+   }else playSound('land');
+   cat.landing=.29
+  }
   cat.y=f;cat.vy=airSpeed=0;grounded=.114
  }
  nap=Math.max(0,nap-dt)
@@ -712,7 +724,7 @@ function ai(dt){
    if(dist(c,toy)<1.144&&toy.y<1.37){
     kick(toy,5.4,c);c.pat=.55;c.happy=1.27;c.ballWait=3.361
    }else{
-    c.speed=3.73;move(c,-sin(c.yaw)*dt*c.speed,-cos(c.yaw)*dt*c.speed,.32,1.21)
+    c.speed=3.73;move(c,-sin(c.yaw)*dt*c.speed,-cos(c.yaw)*dt*c.speed,.32,1.21);c.y=terrain(c.x,c.z)
    }
   }else updateRoutine(c,S,dt)
  }
@@ -724,6 +736,7 @@ function physics(dt,t){
  actionDelay-=dt;
  advanceClock(S,dt);movePeople(S.people,S,dt);moveCustomers(S.customers,S,dt);
  player(dt);ai(dt);
+ tracks.step(cat,t,true);tracks.step(S.companion,t,false);
  if(S.insideCafe){
   if(cafeRoom().cutlery.step(dt))playSound('tink');
   return
@@ -940,7 +953,10 @@ function animate(dt,t){
    a.o.rotation.y=.497*sin(t*2+a.i);a.o.rotation.z=.184+.133*sin(2.45*t);
    a.glow.position.copy(a.o.position)
   }
-  flock.draw(S,t);drawLights();drawMotion()
+  tracks.draw(dt,t,cat);
+  const sand=inCove(cat.x,cat.z);
+  beachSound(sand?clamp(1.18-shoreDistance(cat.x,cat.z)*.127,.19,1):0,sand?waterReach(cat.x,cat.z,t)*.5:0);
+  flock.draw(S,t);lidoHour(S.hour,cat);rockLife(dt,t,cat);drawLights();drawMotion()
  }
  drawCats(stage,S);
  for(let i=flecks.length-1;i>=0;i--){
@@ -980,7 +996,7 @@ function advance(){
 }
 // Settle any elapsed movement before changing the key state, even on short taps.
 addEventListener('keydown',advance,true);addEventListener('keyup',advance,true);
-document.addEventListener('visibilitychange',()=>simTime=performance.now());
+document.addEventListener('visibilitychange',()=>{simTime=performance.now();if(document.hidden)beachSound()});
 function frame(now){
  const delta=now-last,dt=clamp(delta*.001,0,.135);last=now;
  advance();

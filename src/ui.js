@@ -20,6 +20,44 @@ export function startAudio(){
  if(!store.sound)return;
  try{if(!ctx)ctx=new AudioContext();if(ctx.state==='suspended')ctx.resume()}catch{}
 }
+// Use one locally synthesised noise buffer for footsteps, spray and surf.
+// Keep the surf loop alive only while the outdoor cove is in earshot.
+let noise,surf;
+function hiss(cutoff,volume,seconds,falloff=0){
+ noise??=(()=>{
+  const b=ctx.createBuffer(1,Math.round(ctx.sampleRate*2.37),ctx.sampleRate);
+  const data=b.getChannelData(0);
+  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+  return b
+ })();
+ const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),now=ctx.currentTime;
+ source.buffer=noise;source.loop=!seconds;
+ filter.type='bandpass';filter.frequency.value=cutoff;filter.Q.value=.72;
+ if(falloff)filter.frequency.exponentialRampToValueAtTime(falloff,now+seconds);
+ source.connect(filter);filter.connect(gain);gain.connect(ctx.destination);
+ gain.gain.value=0;
+ source.start(now,seconds?Math.random():0);
+ if(seconds){
+  gain.gain.setValueAtTime(.00001,now);gain.gain.linearRampToValueAtTime(volume,now+.014);
+  gain.gain.exponentialRampToValueAtTime(.00001,now+seconds);source.stop(now+seconds+.01)
+ }
+ return {source,filter,gain:gain.gain}
+}
+export function beachSound(strength=0,swell=0){
+ if(!ctx)return;
+ if(!store.sound||store.paused||strength<=0||document.hidden){
+  if(surf){
+   surf.gain.setTargetAtTime(0,ctx.currentTime,.019);
+   surf.source.stop(ctx.currentTime+.126);surf=null
+  }
+  return
+ }
+ if(!surf)surf=hiss(726,0,0);
+ if(ctx.currentTime<(surf.next||0))return;
+ surf.next=ctx.currentTime+.097;
+ surf.filter.frequency.setTargetAtTime(544+510*swell,ctx.currentTime,.22);
+ surf.gain.setTargetAtTime(strength*(.023+.049*swell),ctx.currentTime,.206)
+}
 export function playSound(type){
  if(!store.sound||!ctx)return;
  let time=ctx.currentTime;
@@ -33,6 +71,11 @@ export function playSound(type){
   case 'coin':case 'win':(type==='coin'?[784,1175,1568]:[523,659,784,1047,1319,1568]).forEach((f,i)=>bell(f,f,.52,i*.086,.105));break;
   case 'chime':[523,784,1046].forEach((f,i)=>bell(f,f,.83,.15*i,.063));break;
   case 'jump':bell(268,629,.253,0,.055);break;
+  case 'sand':hiss(1233,.086,.148,412);break;
+  case 'sandfall':hiss(813,.171,.267,316);bell(107,56,.139,0,.035);break;
+  case 'wade':hiss(1700,.074,.27,790);bell(392,628,.139,.027,.018);break;
+  case 'splash':hiss(1814,.143,.44,386);bell(429,836,.219,.034,.038);bell(368,552,.129,.136,.026);break;
+  case 'gull':bell(1121,768,.36,0,.029,'triangle');bell(947,718,.232,.33,.016);break;
   case 'land':bell(106,53,.153,0,.052);bell(149,91,.103,.067,.034);break;
   case 'tink':bell(1840,1832,.29,0,.055);bell(2770,2762,.21,.034,.027);break;
   case 'rustle':for(let j=0;j<6;j++)bell(163+19*j,67,.064,j*.036,.035,'triangle');break;
@@ -375,7 +418,7 @@ export function showMenu(S,menu,save,home,reset){
   };
   $('#editKitty').onclick=()=>S.creator();
   $('#showMap').onclick=()=>menu('map');$('#home').onclick=home;$('#reset').onclick=()=>menu('shelf');
-  $('#sound').onclick=()=>{S.sound=!S.sound;save();$('#sound').textContent=sound();if(S.sound){startAudio();playSound('boop')}}
+  $('#sound').onclick=()=>{S.sound=!S.sound;save();$('#sound').textContent=sound();if(S.sound){startAudio();playSound('boop')}else beachSound()}
  }
  const nodes=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);
  while(nodes.nextNode())if(!nodes.currentNode.parentElement.closest('#slots'))nodes.currentNode.nodeValue=nodes.currentNode.nodeValue.replaceAll('Miso',()=>S.look.name);

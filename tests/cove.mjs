@@ -43,8 +43,22 @@ export async function cove({p,tick,shot,walk,graphics,ask}){
  assert.match(await p.locator('#place').innerText(),/Cala dei Limoni/);
  await go('w',6.9);await tick(300);await shot('foam');
  await p.keyboard.press('v');await tick(920);await shot('tide');
- await home();await go('w',7.36);await tick(170);
- await go('a',9.08);await tick(320);await shot('beach');
- await p.keyboard.press('v');await tick(720);await shot('huts');
- await p.keyboard.press('r');await tick(700);await go('a',6.5);await tick(240);await shot('far');
+ const centre=async()=>{
+  await home();await go('w',7.36);await tick(180);
+  await go('a',9.08);await tick(320)
+ };
+ await centre();await shot('beach');
+ await walk('ArrowRight',743);await tick(330);await shot('longshore');
+ await walk('ArrowLeft',1488);await tick(250);await shot('far');
+ await walk('ArrowLeft',744);await tick(260);await shot('huts');
+ if(args.includes('--tour')){
+  await centre();await go('a',11.73);await tick(230);await shot('open-sea');
+  await walk('ArrowLeft',1488);await tick(270);await shot('shelter');
+  await go('d',3.39);await tick(190);
+  await go('s',.75);await tick(240);await walk('ArrowRight',1100);await tick(160);await shot('pools');
+  await home();await go('w',7.36);await tick(180);
+  await go('a',24.63);await tick(180);await go('s',5.9);await tick(200);
+  await walk('ArrowRight',1488);await tick(310);await shot('promenade');
+  await go('w',12.56);await tick(190);await shot('quay')
+ }
 }

@@ -1,3 +1,20 @@
+// Coordinates are shared with the actors and the interaction prompts.
+export const huts=[[18.86,0xf35b4c],[21.34,0x128f9b],[23.82,0xfbb52e]];
+export const umbrellas=[
+ [15.58,42.35,0xe94e50],[26.95,42.18,0x13a5a2],[30.21,42.48,0xffb721],
+ [18.94,47.1,0x198fa9],[38.6,31.18,0xf56549]
+];
+export const towels=[
+ [15.98,43.16,-.27,0xe64c52],[26.53,43.12,.26,0x168d9a],[30.6,43.28,-.18,0xf6a521],
+ [19.84,46.88,.29,0x148baf],[38.27,32.2,.42,0xf05b46]
+];
+export const dinghy={x:33.08,z:41.78};
+export const rockPools=[[39.15,47.1,1.48],[37.06,45.93,.91]];
+export const pail={x:24.08,z:46.61},castle={x:25.78,z:46.61};
+export const shellBeds=[[13.24,47.9,0xff8591],[21.56,46.65,0xffcd68],[32.12,46.64,0xff9884],[37.94,37.65,0x67e2c6],[39.33,28.23,0xf99fb2]];
+export const netSpot={x:35.11,z:36.85};
+export const gelatoStop={x:35.28,z:31.18};
+
 // Cala dei Limoni. Keep the shore independent of Three.js. The map, sand,
 // waterline, footprints and collision all sample the same continuous coast.
 const {sin,cos,min,max,abs}=Math;
