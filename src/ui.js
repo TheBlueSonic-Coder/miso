@@ -139,13 +139,28 @@ export function bindControls(S,menu,interact,meow,jump,release,cancel){
   const r=pad.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,z=e.clientY-r.top-r.height/2,n=Math.max(43,Math.hypot(x,z));
   S.stepX=x/n;S.stepY=z/n;$('#stick').style.transform='translate('+S.stepX*36+'px,'+S.stepY*36+'px)'
  };
- pad.onlostpointercapture=()=>{S.stepX=S.stepY=0;stick=null;$('#stick').style.transform=''};
+ pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{
+  if(e.pointerId!==stick)return;
+  S.stepX=S.stepY=0;stick=null;$('#stick').style.transform=''
+ };
  $('#leap').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);jump()};
  $('#leap').onpointerup=release;$('#leap').onpointercancel=cancel;$('#mew').onpointerdown=meow;
  $('#friendsBtn').onclick=()=>menu('journal');$('#roofsBtn').onclick=()=>menu('roofs');
  $('#clock').onclick=$('#trailTip').onclick=()=>menu('life');
  $('#acts').onclick=()=>menu('actions');
- $('#ask').onclick=interact;$('#pauseBtn').onclick=()=>menu('pause');
+ $('#ask').onclick=interact;
+ // After a joystick drag the browser sometimes omits the synthetic
+ // click on the next tap. Handle one touch release on the HUD and
+ // suppress its generated click. Leave mouse and keyboard activation,
+ // jumping, meowing and scrolling through menus to their own controls.
+ $('#hud').addEventListener('touchend',e=>{
+  const btn=e.target.closest('button');
+  if(!btn?.onclick)return;
+  if(e.cancelable)e.preventDefault();
+  const b=btn.getBoundingClientRect(),{clientX:x,clientY:y}=e.changedTouches[0];
+  if(x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom)btn.click()
+ },{passive:false});
+ $('#pauseBtn').onclick=()=>menu('pause');
  document.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>menu(b.closest('nav')&&S.cat.y>5?'roofs':'map'));
  $('#layer').onclick=e=>{if(e.target===$('#layer'))menu('')}
 }

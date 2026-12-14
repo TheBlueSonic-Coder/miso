@@ -9,11 +9,12 @@ const args=process.argv.slice(2);
 const file=args.find(f=>!f.startsWith('--'))||fileURLToPath(new URL('../outputs/clay/Porto Miao.html',import.meta.url));
 const minutes=Number(args.find(s=>s.startsWith('--minutes='))?.split('=')[1]||30);
 assert.ok(Number.isInteger(minutes)&&minutes>=1&&minutes<=120);
-const output=process.env.PORTO_SHOTS,scenery=args.includes('--scenery');
+const output=process.env.PORTO_SHOTS,scenery=args.includes('--scenery'),beach=args.includes('--beach');
+assert.ok(!(scenery&&beach),'Choose one timed route');
 if(output)mkdirSync(output,{recursive:true});
 const viewport={width:1280,height:764};
 const report={hash:createHash('sha256').update(readFileSync(file)).digest('hex'),viewport,minutes,
- scenery,stopMotion:args.includes('--stop-motion'),started:new Date().toISOString(),samples:[],stalls:[]};
+ scenery,beach,stopMotion:args.includes('--stop-motion'),started:new Date().toISOString(),samples:[],stalls:[]};
 const browser=await chromium.launch({channel:'chrome',args:['--mute-audio']});
 const errors=[];
 function stats(rows){
@@ -52,13 +53,13 @@ try{
  await p.locator('#incoming').setInputFiles({name:'Miso.json',mimeType:'application/json',buffer});
  await p.getByText('Imported Miso into save 2.').waitFor();
  await p.locator('#slots .slot:nth-child(2)').click();
- await p.evaluate(({minutes,scenery})=>{
+ await p.evaluate(({minutes,scenery,beach})=>{
   const canvas=document.querySelector('#world'),key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code}));
   const press=code=>{key(code,true);key(code,false)};
   const click=id=>document.querySelector(id).click();
   // The recalls already open the real menu in each lap. Read it
   // before the click so the timing loop needs no extra rendering hooks.
-  let focusChecks=[];
+  let focusChecks=[],tried=[];
   const recall=id=>{
    press('Escape');
    focusChecks.push(+!document.querySelector('#focus').disabled);
@@ -71,9 +72,33 @@ try{
   let index=0,lap=0,start=0,last=0,warm=50,rows=[],places=new Set(),segment='';
   function visit(name){segment=name}
   at(0,()=>{
-   recall('#home');press('KeyT');click('[data-hour="'+hours[lap%5]+'"]');visit(scenery?'park':'square')
+   recall(beach?'#beach':'#home');press('KeyT');click('[data-hour="'+hours[lap%5]+'"]');visit(beach?'shore':scenery?'park':'square')
   });
-  if(scenery){
+  if(beach){
+   // Keep the real clock, the live Auto budget and the DOM interaction
+   // prompts. Key times allow for a frame or two of variation on the N95.
+   const act=()=>{
+    const prompt=document.querySelector('#ask');
+    if(!prompt.hidden&&prompt.innerText)tried.push(prompt.innerText.replace(/^E\s*/,''));
+    press('KeyE')
+   };
+   hold(460,'KeyW',3760);
+   at(4740,act);
+   at(11310,()=>{recall('#beach');visit('huts')});
+   hold(11720,'KeyW',1990);hold(13970,'KeyA',2340);
+   at(16700,act);hold(19050,'KeyA',1080);
+   at(20360,act);hold(22360,'ArrowLeft',1501);
+   at(24500,()=>{recall('#beach');visit('shelter')});
+   hold(24900,'KeyW',1930);hold(27080,'KeyA',5280);hold(32650,'KeyS',420);
+   at(33420,act);
+   at(36900,()=>{recall('#beach');visit('pools')});
+   hold(37250,'KeyW',1940);hold(39450,'KeyA',6290);
+   at(46150,act);
+   at(49000,()=>visit('boardwalk'));
+   hold(49000,'KeyS',3750);hold(53100,'ArrowRight',1550);
+   at(55440,()=>press('KeyQ'));
+   hold(56400,'KeyW',2190);hold(58800,'ArrowRight',770)
+  }else if(scenery){
    // These walks cross the outdoor sets without a fixed clock or readback.
    // Allow Miso to settle between the approaches so each turn starts at rest.
    hold(650,'KeyS',5480);hold(6370,'KeyD',294);
@@ -126,24 +151,25 @@ try{
    last=now;
    if(document.hidden)throw Error('Page was hidden');
    if(now-start>=60000*(lap+1)){
-    window.completeLaps.push({rows,places:[...places],hour:hours[lap%5],focusChecks});
+    window.completeLaps.push({rows,places:[...places],hour:hours[lap%5],focusChecks,tried});
     if(++lap===minutes)return;
-    rows=[];places.clear();focusChecks=[];index=0
+    rows=[];places.clear();focusChecks=[];tried=[];index=0
    }
    while(index<route.length&&now-start-lap*60000>=route[index][0])route[index++][1]();
    requestAnimationFrame(frame)
   };
   requestAnimationFrame(frame)
- },{minutes,scenery});
- const required=scenery?['Windmill Park','Sunset Terrace','Porto Miao','Lemon Grove']:['Caffè Sole','Piazza del Sole'];
+ },{minutes,scenery,beach});
+ const required=beach?['Windmill Park','Cala dei Limoni']:scenery?['Windmill Park','Sunset Terrace','Porto Miao','Lemon Grove']:['Caffè Sole','Piazza del Sole'];
  const all=[];
  for(let i=0;i<minutes;i++){
   await p.waitForFunction(n=>window.completeLaps.length>n,i,{timeout:120000,polling:500});
-  const {rows,places,hour,focusChecks}=await p.evaluate(n=>window.completeLaps[n],i);
+  const {rows,places,hour,focusChecks,tried}=await p.evaluate(n=>window.completeLaps[n],i);
   assert.deepEqual(errors,[]);
   for(const place of required)assert.ok(places.includes(place),'Missed '+place+' on lap '+(i+1)+'. Saw '+places.join(', '));
-  assert.equal(focusChecks.length,scenery?4:6);
-  const lap={minute:i+1,hour,places,focusChecks,...stats(rows)};
+  assert.equal(focusChecks.length,scenery||beach?4:6);
+  if(beach)assert.ok(tried.includes('Test the water')&&tried.length>=3,'Beach lap '+(i+1)+' reached '+tried.join(', '));
+  const lap={minute:i+1,hour,places,focusChecks,tried,...stats(rows)};
   for(let j=0;j<rows.length;j++){
    const [dt,size,scene,time]=rows[j];
    if(dt<=250)continue;

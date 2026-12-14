@@ -96,15 +96,20 @@ export const seaColour=weather+`
   // The surface consists of broad, rolled blue strips. Fade the crests
   // at grazing angles before they become a flashing one-pixel line.
   vec4 stamp=texture2D(palm,wp.xz*vec2(.098,.287)+time*vec2(.003,-.013))-.5;
-  float row=wp.z*4.38+.717*sin(wp.x*.957+time*.71)+time*.846;
+  // Bend neighbouring wave fronts at different rates around the cape.
+  // Break up the rows of regular highlights in a long view from the sand.
+  float gulf=smoothstep(20.,45.,wp.z)*smoothstep(-19.,5.,wp.x);
+  float curl=gulf*(sin(wp.x*.453+wp.z*.597-time*.574)+.652*sin(wp.x*.804-wp.z*.287+time*.43));
+  float row=wp.z*4.38+.717*sin(wp.x*.957+time*.71)+time*.846+1.43*curl;
   float lip=cos(row+stamp.b*.86);
-  float ripple=sin(wp.x*2.143+wp.z*1.183-time*.73);
+  float ripple=sin(wp.x*2.143+wp.z*1.183-time*.73+2.14*curl);
   float detail=1.-smoothstep(.585,4.18,fwidth(row));
   // Broad flattened rolls survive a grazing view from the square.
   // Let a few of their raised lips hold a broken line of reflected light.
-  float swell=wp.z*1.38+.521*sin(wp.x*1.174+wp.z*.38+time*.642)+time*.469;
+  float swell=wp.z*1.38+.521*sin(wp.x*1.174+wp.z*.38+time*.642)+time*.469+1.07*curl;
   float ridge=(1.-smoothstep(1.4,5.,fwidth(swell)))*cos(swell+stamp.r*.532);
   float rippleEdge=smoothstep(.39,.956,ridge)*smoothstep(-.4,.62,ripple+stamp.b);
+  rippleEdge*=1.-.70*gulf*smoothstep(-.65,.75,cos(wp.x*1.23-wp.z*1.37+curl+time*.47));
   float rip=detail*(lip*.532+ripple*.233+stamp.b*1.14)+.314*ridge;
   vec3 nearC=blendSky(vec3(.084,.794,.794),vec3(.199,.412,.716),vec3(.052,.32,.421));
   vec3 farC=blendSky(vec3(.041,.477,.819),vec3(.314,.235,.628),vec3(.067,.119,.321));
@@ -118,7 +123,7 @@ export const seaColour=weather+`
   vec3 lagoon=blendSky(vec3(.146,.816,.788),vec3(.372,.616,.778),vec3(.065,.316,.417));
   col=mix(col,lagoon+(.036+.046*uDay)*rip+vec3(.14,.15,.12)*rippleEdge,shallow*.94);
   col+=pressure*vec3(.041,.073,.084)*stamp.g;
-  col+=rippleEdge*mix(vec3(.118,.192,.179),vec3(.253,.092,.119),uGold);
+  col+=rippleEdge*mix(vec3(.118,.192,.179),vec3(.253,.092,.119)+gulf*vec3(.16,.083,.019),uGold);
   vec2 eye=normalize(delta);
   float b=pow(max(dot(eye,normalize(uSun.xz)),0.),43.)*uGold;
   float m=pow(max(dot(eye,normalize(uMoon.xz)),0.),92.)*uMoonlight;

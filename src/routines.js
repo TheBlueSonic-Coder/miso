@@ -4,6 +4,13 @@ import {walkingMap,walkPath} from './streets.js';
 // Stops use the town clock. An overnight stop continues through midnight.
 // Each pair of meeting spots faces inward, leaving room for a third cat.
 const stop=(at,place,x,z,doing,pose,yaw=0)=>({at,place,x,z,doing,pose,yaw});
+// Another cat can claim the same towel for a roll or a nap. Walk to
+// a clear patch alongside it, then return when the visitors have left.
+function towelStop(at,index,x,z,doing,yaw,side){
+ const nap=stop(at,'Cala dei Limoni',x,z,doing,'nap',yaw);
+ nap.towel=index;nap.aside={...nap,x:side,z:43.57};
+ return nap
+}
 export const days=[null,
  [ // Luna
   stop(6,'the fountain',-.3,-3,'Watching the ripples','wash',1.57),
@@ -17,7 +24,7 @@ export const days=[null,
   stop(7.5,'the east quay',18.9,-13,'Warming up in the sun','stretch'),
   stop(10,'Lemon Grove',24.2,-8.1,'Napping by the bench','nap',1.7),
   stop(13,'the café steps',3.2,3,'Washing after lunch','wash',-2.1),
-  stop(13.83,'Cala dei Limoni',26.58,43.25,'Napping on a blue towel','nap',-2.7),
+  towelStop(13.83,1,26.58,43.25,'Napping on a blue towel',-2.7,24.17),
   stop(15.5,'Lemon Grove',24.75,-1.7,'Dozing under the trees','nap',-1),
   stop(18.5,'the east quay',27.6,-13,'Watching the sunset','sit'),
   stop(21,'Lemon Grove',25.36,-3.5,'Sound asleep','nap',2)
@@ -42,7 +49,7 @@ export const days=[null,
   stop(6,'the windmill',3.7,32,'Chasing blade shadows','bat',3.14),
   stop(9,'Windmill Park',16.4,32,'Rolling under the trees','roll',-1.8),
   stop(12,'the park bench',10,32.72,'Napping in the sunshine','nap',1.4),
-  stop(13.25,'Cala dei Limoni',16.03,43.34,'Asleep under a parasol','nap',2.524),
+  towelStop(13.25,0,16.03,43.34,'Asleep under a parasol',2.524,18.24),
   stop(15,'the butterfly patch',9.74,30.8,'Looking for butterflies','bat',1.5),
   stop(18,'Windmill Park',8.8,30.15,'Showing off a new trick','roll',1.57),
   stop(18.84,'Cala dei Limoni',14.17,46.25,'Watching the last little waves','sit',3.12),
@@ -76,7 +83,9 @@ function look(c,yaw,dt){
  c.yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*5)
 }
 export function updateRoutine(c,S,dt){
- const cat=S.cat,d=distance(c,cat),spot=plan(c.id,S.hour);
+ const cat=S.cat,d=distance(c,cat),usual=plan(c.id,S.hour);
+ const sharing=usual.aside&&usual.towel===(cat.seaside?.towel??cat.restPoint?.towel);
+ const spot=sharing?usual.aside:usual;
  c.routinePose='';c.speed=0;
  if(c.parked){
   // A manual goodbye on a roof leaves the friend there until out of view.
@@ -93,7 +102,7 @@ export function updateRoutine(c,S,dt){
   // Leave on time even if the player has been standing beside us.
   c.departing=5
  }
- if(c.talk>0||awake&&(!c.departing||distance(cat,spot)<1.7&&d<2.5)){
+ if(!sharing&&(c.talk>0||awake&&(!c.departing||distance(cat,spot)<1.7&&d<2.5))){
   if(awake)c.visiting=0;
   look(c,Math.atan2(c.x-cat.x,c.z-cat.z),dt);return
  }

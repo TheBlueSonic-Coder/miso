@@ -134,7 +134,9 @@ export function scenery(){
  for(let i=0;i<600;i++){
   let x=R(-66,66),z=R(-60,64);if(Math.abs(x)<34&&z>-16&&z<40)continue;
   const m=orb(town,pick([0xd8ffff,0x80f8eb,0x66e9f8]),x,-.824,z,R(.14,1.37),.014,R(.021,.104),6);
-  if(x>2&&x<48&&z>22&&z<58)m.removeFromParent();
+  // The cove has its own rolling highlights. At this lower angle the
+  // old flat flecks slice through them as isolated one-pixel lines.
+  if(x>-6&&x<55&&z>22)m.removeFromParent();
   m.castShadow=false;
  }
  for(let j=0;j<55;j++){

@@ -115,7 +115,7 @@ function canopyPanel(){
  return g
 }
 function beachShade(x,z,c,index){
- const y=terrain(x,z),post=overheadGroup(town,.237),p=group(post,x,y,z,0,'wood');
+ const y=terrain(x,z),post=overheadGroup(town,.586),p=group(post,x,y,z,0,'wood');
  wall(x,z,.125,.125,y+2.481,y-.23,'pole');
  cyl(p,wood,0,1.31,0,.067,.073,2.722,10);
  cyl(p,milk,0,.126,0,.156,.219,.356,10);
@@ -170,6 +170,7 @@ export function basket(p,x,y,z,r){
  return g
 }
 function ringBuoy(x,z,angle,c){
+ wall(x,z,.932,.524,terrain(x,z)+1.082,-.46,'lifebuoy');
  const g=group(town,x,terrain(x,z)+.58,z,angle,'glaze');
  g.rotation.x=-.23;
  ring(g,milk,0,0,0,.426,.161,24).rotation.x=0;
@@ -189,8 +190,11 @@ export function buildLido(){
  stringLights(16.815,42.72,25.863,42.72,2.982,13,1.894);
  umbrellas.forEach(([x,z,c],i)=>beachShade(x,z,c,i));
  for(const t of towels)towel(...t);
- basket(town,14.863,-.357,43.48,1.1);
- basket(town,27.967,-.357,42.657,.87);
+ // Leave the ends of the towels clear for a second sleeping cat.
+ for(const [x,z,r] of [[14.046,42.776,1.1],[28.312,42.524,.87]]){
+  const y=terrain(x,z);
+  basket(town,x,y+.003,z,r);wall(x,z,.667*r,.641*r,y+.644*r,y-.022,'picnic')
+ }
  ringBuoy(17.646,42.68,-.68,red);ringBuoy(24.945,42.58,.33,blue);
  for(const x of [16.873,25.821]){
   const screen=overheadGroup(town,.381);

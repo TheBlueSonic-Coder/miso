@@ -13,14 +13,22 @@ const clays=[0xd39164,0xedb781,0xd89e75,0xf4c491,0xc58365];
 const shoal=[];
 let boatCover;
 export const boatVisible=()=>!boatCover?.hidden;
-export function underHull(x,z){
- return Math.abs(x-dinghy.x)<1.96&&Math.abs(z-dinghy.z)<1.139
+export function underHull(x,z,y){
+ return y<1.251&&Math.abs(x-dinghy.x)<2.145&&Math.abs(z-dinghy.z)<1.136
 }
 function shelter(){
  // An overturned fishing boat on two timber trestles. Share the shape
  // and the rolled gunwale of the boats bobbing beyond the harbour.
  const {x,z}=dinghy,y=terrain(x,z);
  const p=group(town,x,y,z,0,'wood');
+ // The upside-down hull has clearance below the gunwale. Leave the
+ // rug accessible from either side, but stop a pounce going through it.
+ const hullTop=wall(x,z,3.642,1.624,y+2.625,1.251,'hull');
+ hullTop.surface=(px,pz)=>{
+  const u=clamp((px-x)/2.19,-1,1),width=1.174*(1-.153*u)*(1-.535*u*u);
+  const side=clamp(Math.abs((pz-z)/width),0,1);
+  return y+2.58-.32*u*u-.049*u-.116*side-.539*side**4
+ };
  const roof=overheadGroup(p,.042);boatCover=roof.userData.sightline;
  const boat=group(roof,0,2.276,0);boat.rotation.x=PI;boat.scale.set(1.034,1.028,1.237);
  mesh(boat,geo('boat-shell',()=>hull(false)),0x2173a1,0,0,0);

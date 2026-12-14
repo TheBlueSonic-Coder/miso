@@ -95,6 +95,18 @@ const fragmentShader=`
 const size=new T.Vector2(),span=new T.Vector2(),pixel=new T.Vector2(),softness={value:0},depthOfField=new T.Vector3();
 const screen=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
 let target,aperture=0;
+// Compile the one special shoreline material for the actual output
+// target while the initial view is on screen. Its first visit can be
+// a jump straight from the square, with no approach frames to spare.
+let primed=false;
+function primeCove(renderer,stage,camera){
+ if(primed)return;
+ const sand=stage.getObjectByName('Cala dei Limoni');
+ if(!sand)return;
+ primed=true;
+ renderer.initTexture(sand.material.map);
+ renderer.compileAsync(sand,camera,stage)
+}
 export function drawClay(renderer,stage,camera,quality,S,dt){
  // Switching the whole scene to the default framebuffer on the fly
  // recompiles its materials. Auto can keep the same colour target and
@@ -103,7 +115,7 @@ export function drawClay(renderer,stage,camera,quality,S,dt){
  if(fast&&S.quality!=='Auto'){
   aperture=0;
   if(target){target.dispose();target=null;screen.children[0].material.dispose();screen.children[0].geometry.dispose();screen.clear()}
-  renderer.render(stage,camera);return
+  renderer.render(stage,camera);primeCove(renderer,stage,camera);return
  }
  renderer.getDrawingBufferSize(size);
  const w=size.x,h=size.y;
@@ -133,6 +145,6 @@ export function drawClay(renderer,stage,camera,quality,S,dt){
  target.setSize(w,h);
  const proj=camera.projectionMatrix.elements;
  span.set(2/proj[0],2/proj[5]);
- renderer.setRenderTarget(target);renderer.render(stage,camera);
+ renderer.setRenderTarget(target);renderer.render(stage,camera);primeCove(renderer,stage,camera);
  renderer.setRenderTarget(null);renderer.render(screen,lens)
 }

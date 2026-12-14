@@ -13,18 +13,27 @@ export async function cove({p,tick,shot:snap,shots,walk,graphics}){
   console.log(name,stats[name])
  };
  const args=process.argv,phone=args.includes('--touch');
+ if(phone&&args.includes('--events')){
+  p.on('console',m=>{if(m.text().startsWith('input '))console.log(m.text())});
+  await p.evaluate(()=>{
+   for(const k of ['pointerdown','pointerup','pointercancel','touchend','click'])addEventListener(k,e=>{
+    console.log('input '+[e.type,e.target.id||e.target.closest('button')?.id||e.target.tagName,e.pointerId,e.clientX,e.clientY].join(' '))
+   },true)
+  })
+ }
  const click=async selector=>{
   const button=p.locator(selector);
   if(phone){await button.scrollIntoViewIfNeeded();await button.tap({force:true})}
   else await button.dispatchEvent('click')
  };
  const home=async()=>{
-  await p.keyboard.press('Escape');
+  if(phone)await click('#pauseBtn');else await p.keyboard.press('Escape');
   await click('#beach');await tick(290)
  };
  if(!args.includes('--auto'))await graphics('Auto');
  if(args.includes('--eco'))await graphics('High');
- await p.keyboard.press('t');await p.locator('#hold').dispatchEvent('click');
+ if(phone)await click('#clock');else await p.keyboard.press('t');
+ await click('#hold');
  const hour=args.includes('--dusk')?20:args.includes('--night')?22.25:args.includes('--morning')?8:12;
  if(args.includes('--afternoon'))await p.keyboard.press('Escape');
  else await p.locator('[data-hour="'+hour+'"]').dispatchEvent('click');
@@ -47,7 +56,8 @@ export async function cove({p,tick,shot:snap,shots,walk,graphics}){
   const prompt=p.locator('#ask');
   assert.ok(await prompt.isVisible());assert.equal((await prompt.innerText()).replace(/^E\s*/,''),label);
   if(phone)await prompt.tap({force:true});else await p.keyboard.press('e');
-  await tick(170)
+  await tick(170);
+  if(label!=='Greet Luna')assert.ok(!await prompt.isVisible(),label+' should start on the first input')
  };
  const advance=async(ms,frame=100)=>{
   while(ms>frame){await tick(frame);ms-=frame}
@@ -77,12 +87,84 @@ export async function cove({p,tick,shot:snap,shots,walk,graphics}){
   assert.doesNotMatch(await p.locator('#place').innerText(),/Cala dei Limoni/);
   return
  }
+ if(args.includes('--towels')){
+  // Arrive at the two towels while Sunny and Olive are using them.
+  const {sunsetStory}=await import('./homecoming.mjs');
+  await sunsetStory(p,tick,{hour:14.5});
+  for(const [name,x] of [['sunny',15.96],['olive',26.58]]){
+   await along(x);await go('s',.53);await tick(235);await shot(name+'-guest');
+   await interact('Roll on the towel');await advance(1794,126);await shot(name+'-stretch');
+   await advance(3970,130);await shot(name+'-nap');
+   assert.equal(await p.locator('#actName').innerText(),'Napping');
+   await go('w',1.4);await tick(245)
+  }
+  return
+ }
+ if(args.includes('--controls')){
+  const book=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('porto-miao-clay-c5')));
+  const before=await book();
+  await home();await go('w',9.72);await tick(225);
+  const ask=p.locator('#ask');
+  assert.match(await ask.innerText(),/Uncover a shell/);
+  if(phone){
+   assert.equal(await p.locator('#stick').evaluate(el=>el.style.transform),'');
+   const bounds=async(name,width,height)=>{
+    await p.setViewportSize({width,height});
+    await p.waitForFunction(w=>innerWidth===w,width,{polling:100,timeout:3500});
+    await tick(123);
+    const covers=await p.evaluate(()=>['ask','leap','acts','mew','pad','pauseBtn','clock'].filter(id=>{
+     const el=document.getElementById(id),b=el.getBoundingClientRect();
+     return b.width<32||b.height<32||b.left<0||b.top<0||b.right>innerWidth||b.bottom>innerHeight||
+      !el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
+    }));
+    assert.deepEqual(covers,[],name+' controls reachable');
+    await shot(name)
+   };
+   await ask.evaluate(el=>{
+    window.taps=0;
+    el.addEventListener('click',()=>window.taps++)
+   });
+   const b=await ask.boundingBox(),pt={x:b.x+b.width/2,y:b.y+b.height/2};
+   // Both native interruption and sliding off the button should leave
+   // the shell where it was. The next ordinary tap should still work.
+   await touch('touchStart',[pt]);await touch('touchCancel');await tick();
+   assert.ok(await ask.isVisible());
+   await touch('touchStart',[pt]);await touch('touchMove',[{x:pt.x,y:pt.y-95}]);await touch('touchEnd');await tick();
+   assert.ok(await ask.isVisible());
+   assert.equal(await p.evaluate(()=>window.taps),0,'Cancelling leaves the prompt untouched');
+   await bounds('compact',375,667);await bounds('sideways',745,430);
+   await touch('touchStart',[{x:411,y:185}]);await touch('touchMove',[{x:336,y:169}]);await touch('touchEnd');
+   await tick(256);await interact('Uncover a shell');
+   assert.equal(await p.evaluate(()=>window.taps),1,'A touch takes the action just once')
+  }else{
+   await p.mouse.move(461,313);await p.mouse.down();await p.mouse.move(543,368);await p.mouse.up();
+   await p.mouse.wheel(0,195);await tick(344);
+   await ask.click({force:true});await tick(172);assert.ok(!await ask.isVisible())
+  }
+  await advance(1192);await shot('found-with-pointer');
+  assert.match(await p.locator('#toast').innerText(),/1 \/ 5 shells/);
+  if(phone){
+   await p.setViewportSize({width:430,height:745});await tick(240);await click('#clock');
+   assert.match(await p.locator('#coastLife').innerText(),/1 of 5/);
+   await click('#beachGate');await tick(330);
+   assert.match(await p.locator('#place').innerText(),/Windmill Park/)
+  }
+  assert.deepEqual(await book(),before,'Shells never change the held story');
+  await p.reload();await tick(195);await click('#clock');
+  assert.match(await p.locator('#coastLife').innerText(),/0 of 5/);
+  assert.deepEqual(await book(),before,'Story survives a reload');
+  return
+ }
  if(args.includes('--finds')){
   const dig=async n=>{
    await tick(190);await shot('bed-'+n);
-   await interact('Uncover a shell');await advance(1290,129);
-   const text=await p.locator('#toast').innerText();
-   assert.ok(text.includes(n<5?n+' / 5 shells':'string of shells'),text);
+   await interact('Uncover a shell');
+   const result=n<5?n+' / 5 shells':'string of shells',toast=p.locator('#toast');
+   for(let i=0;i<20;i++){
+    await tick(129);
+    if(await toast.isVisible()&&(await toast.innerText()).includes(result))break
+   }
+   assert.ok((await toast.innerText()).includes(result),'Expected '+result+', saw '+await toast.innerText());
    await advance(1173,132)
   };
   await home();await go('w',9.72);await dig(1);
@@ -135,6 +217,50 @@ export async function cove({p,tick,shot:snap,shots,walk,graphics}){
   assert.match(await p.locator('#place').innerText(),/Piazza del Sole/);
   return
  }
+ if(args.includes('--postcards')){
+  // Real controls and the public file picker. The example save only
+  // provides a time of day and a familiar, complete HUD for the album.
+  const {sunsetStory}=await import('./homecoming.mjs');
+  await sunsetStory(p,tick,{hour:args.includes('--afternoon')?15.8:hour,feathers:[0,1,2,3,4,5]});
+  const sit=async()=>{
+   if(phone)await click('#acts');else await p.keyboard.press('b');
+   const btn=p.getByRole('button',{name:'Sit',exact:true});
+   if(phone){
+    assert.ok(await p.locator('#panel.actions').isVisible(),'Opened the actions menu');
+    assert.ok(await btn.isVisible(),'Sit should be reachable on the first tap');
+    await btn.tap()
+   }else await btn.dispatchEvent('click');
+   await advance(1260,126);await p.keyboard.press('v');await advance(1050,132);
+   assert.equal(await p.locator('#actName').innerText(),'Sitting')
+  };
+  await along(23.52);await sit();await shot('sunset');
+  // A short orbit between the huts and the bucket used to leave only
+  // the ears above the toolbar. Check for the eyes in the centre of
+  // this known, daylight or sunset view of an orange cat on pale sand.
+  if(hour!==22.25){
+   const eyes=await p.evaluate(()=>{
+    const c=document.createElement('canvas');c.width=160;c.height=100;
+    const ctx=c.getContext('2d');
+    window.step(0);ctx.drawImage(document.querySelector('#world'),0,0,160,100);
+    const px=ctx.getImageData(34,29,92,41).data;
+    let n=0;
+    for(let i=0;i<px.length;i+=4)if(px[i]<53&&px[i+1]<53&&px[i+2]<55)n++;
+    return n
+   });
+   assert.ok(eyes>32,'Keep the face above the controls. Dark pixels in frame '+eyes)
+  }
+  await walk('ArrowLeft',198);await tick(450);await shot('bay');
+  await walk('ArrowRight',283);await tick(340);await shot('tramonto');
+  await along(16.1);await go('w',1.32);await tick(250);await go('a',.85);await sit();await shot('lemon');
+  await walk('ArrowRight',241);await tick(450);await shot('windmill');
+  await along(26.22);await go('w',.876);await tick(230);await sit();await shot('striato');
+  await walk('ArrowRight',192);await tick(320);await shot('changing-rooms');
+  await along(33.37);await go('w',.541);await tick(160);await go('a',2.135);await sit();await shot('cove');
+  await walk('ArrowRight',196);await tick(330);await shot('hideaway');
+  await along(37.04);await go('s',6.42);await tick(260);await sit();await shot('boardwalk');
+  await walk('ArrowLeft',211);await tick(350);await shot('pools-card');
+  return
+ }
  if(args.includes('--visits')){
   await home();await go('w',4.29);await tick(189);await shot('sunny');
   await go('w',3.84);await advance(3764,132);await shot('watching');
@@ -164,16 +290,21 @@ export async function cove({p,tick,shot:snap,shots,walk,graphics}){
   await shot('toss');await go('s',1.2);
   await along(24.13);await go('w',.46);await tick(170);
   await shot('bucket');await interact('Tip the bucket');await advance(783);await shot('spill');
+  assert.match(await p.locator('#speech').innerText(),/fell over/);
   await advance(680);await go('a',1.72);await tick(210);await shot('castle');
   await interact('Flatten the castle');await advance(1022);await shot('toppled');
+  assert.match(await p.locator('#speech').innerText(),/Much flatter/);
   await along(15.96);await go('s',1.02);await tick(220);await shot('towel');
   await interact('Roll on the towel');await advance(2178,132);await shot('roll');
-  await advance(3191,132);await shot('rest');await go('w',1.34);await tick(210);
+  await advance(3191,132);await shot('rest');assert.equal(await p.locator('#actName').innerText(),'Napping');await go('w',1.34);await tick(210);
   await along(33.09);await go('s',1.41);await tick(220);await shot('boat');
   await interact('Hide under the boat');await advance(1741);await shot('hide');
+  if(phone)await click('#leap');else await p.keyboard.press('Space');
+  await tick(95);assert.match(await p.locator('#speech').innerText(),/Mind my ears/);
   await go('w',2.44);await tick(210);await shot('out');
   await along(37.11);await tick(180);await shot('fish');
   await interact('Dip a paw');await advance(967);await shot('dip');await advance(1733,132);
+  assert.match(await p.locator('#speech').innerText(),/tickle/);
   await along(20.31);await tick(220);await shot('bird');await interact('Pounce on a gull');await advance(284);await shot('pounce');
   await tick(460);await go('a',1.31);await tick(190);await shot('back-in-control');
   return

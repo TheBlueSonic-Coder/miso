@@ -82,6 +82,29 @@ export function checkBeachDay(m,visitors){
   S.hour=hour;visitBeach(visitors,S,0);assert.equal(live().map(p=>p.role).join(' '),expected)
  }
  S.hour=12;S.insideCafe=true;visitBeach(visitors,S,0);assert.equal(live().length,0);S.insideCafe=false;
+ // Claim an occupied towel. A house cat must give both Miso and an
+ // invited friend enough space, then be able to return by the same path.
+ const lounge={cat:{},hour:14.5,friends:new Set()};
+ for(const [id,i] of [[5,0],[2,1]]){
+  const guest={id},hero=lounge.cat,[x,z,angle]=m.towels[i];
+  placeForHour(guest,lounge.hour);
+  Object.assign(hero,{x,z:z+1.3,y:terrain(x,z),speed:0,seaside:{towel:i},restPoint:null});
+  const pal={x:x-.728*Math.cos(angle),z:z+.728*Math.sin(angle)};
+  for(const b of blocks.filter(b=>b.kind==='picnic'))assert.ok(!inside(b,pal.x,pal.z,.86),'Clear the basket');
+  for(let j=0;j<384;j++){
+   if(j===29){hero.x=x+.661*Math.cos(angle);hero.z=z-.661*Math.sin(angle)}
+   if(j===235){hero.seaside=null;hero.restPoint={...pal,towel:i}}
+   m.updateRoutine(guest,lounge,1/60);
+   assert.equal(guest.y,terrain(guest.x,guest.z));
+   if(j>95)for(const c of [hero,pal]){
+    assert.ok(Math.hypot(c.x-guest.x,c.z-guest.z)>1.36,'Space for three on towel '+i)
+   }
+  }
+  assert.ok(guest.sleeping);
+  hero.x=1;hero.z=9;hero.restPoint=null;
+  for(let j=0;j<300;j++)m.updateRoutine(guest,lounge,1/60);
+  assert.ok(guest.sleeping&&Math.hypot(x-guest.x,z-guest.z)<.24,'Take back towel '+i)
+ }
  const sunny={id:5};placeForHour(sunny,12);
  Object.assign(hero,{x:12.4,y:0,z:37.64});
  let calls=0;const call=()=>calls++;
@@ -116,6 +139,14 @@ export function checkBeach(m){
  assert.equal(onLand(26,50),false);
  assert.equal(onLand(34.1,19),false);
  assert.equal(onLand(46,33),false);
+ const hull=blocks.find(b=>b.kind==='hull');
+ assert.ok(hull&&hull.bottom>1.21);
+ const below={id:0,x:hull.x,y:terrain(hull.x,hull.z),z:hull.z+1.69,vy:0};
+ const leap={...below,y:.566,vy:3};
+ for(let i=0;i<27;i++){move(below,0,-.061,.324,1.19);move(leap,0,-.061,.324,1.19)}
+ assert.ok(Math.abs(below.z-hull.z)<.1&&leap.z>hull.front,'Walk under the boat but block a jump through it');
+ assert.equal(floorAt(below.x,below.z,below.y),below.y);
+ assert.ok(floorAt(below.x,below.z,4)>2,'Hull supports a landing from above');
  for(const path of [beachLoop,[...beachLoop].reverse()]){
   const player={id:0,x:0,z:9,y:0,speed:3.96,yaw:0,vy:0};
   const companion={...player,id:5,x:1.3,z:9.4};

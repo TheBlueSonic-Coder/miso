@@ -67,7 +67,12 @@ export function beachPlay(S,fx){
   const {yaw,pitch,zoom}=S;
   const rest=a.verb==='boat'||a.verb==='towel';
   let turn=wrap(a.aim-yaw);
-  if(rest)turn=wrap(turn+PI+(a.verb==='boat'?-.049:.649));
+  // Look across both cats instead of stacking their heads when they
+  // share a towel. Leave room for Sunny beside the red parasol too.
+  if(rest){
+   const offset=a.verb==='boat'?-.049:(a.index===0||S.companion)?.087:.649;
+   turn=wrap(turn+PI+offset)
+  }
   else if(a.verb==='gull')return;
   else{
    // Prefer a side view of the paw and its target. Keep a view the
@@ -77,7 +82,7 @@ export function beachPlay(S,fx){
    else turn=0
   }
   shot={turn,start:yaw,lift:pitch,zoom,progress:0,rest,
-   pitch:a.verb==='boat'?.034:a.verb==='pool'?.446:rest?.191:.25}
+   pitch:a.verb==='boat'?.034:a.verb==='pool'?.446:rest?.233:.25}
  }
  function cancel(){
   if(!act)return;
@@ -100,6 +105,7 @@ export function beachPlay(S,fx){
    act.destination={x:x+(pair?.661:.025)*cos(yaw),z:z-(pair?.661:.025)*sin(yaw)};
    act.rest={x:x-.728*cos(yaw),z:z+.728*sin(yaw)};
    act.rest.y=terrain(act.rest.x,act.rest.z);
+   if(verb==='towel')cat.seaside.towel=act.rest.towel=index;
    act.aim=yaw+PI+.14;
   }else if(verb==='tide'){
    const d=shoreDistance(cat.x,cat.z)-1.494;

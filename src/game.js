@@ -340,6 +340,7 @@ function pop(){
 function beginJump(){
  if(cat.hiding){pop();return}
  if(cat.route||arrival||S.paused||holding)return;
+ if(underHull(cat.x,cat.z,cat.y)){say(cat,'Mind my ears!',1.3);return}
  beach.cancel();
  cat.trick='';S.dash=0;nap=eat=0;holding=true;charge=0
 }
@@ -659,7 +660,7 @@ function player(dt){
  S.energy=clamp(S.energy+dt*(run?-.53:mag?.543:1.18),0,5);
  if(holding&&grounded>0){charge=Math.min(.65,charge+dt);cat.crouch=clamp(charge/.52,0,1)}
  let a=mag>.01?S.yaw+Math.atan2(-dx,-dz):cat.yaw;
- if(underHull(cat.x,cat.z))jumpBuffer=0;
+ if(underHull(cat.x,cat.z,cat.y))jumpBuffer=0;
  if(jumpBuffer>0&&grounded>0){
   cat.vy=7.93+power*1.72;grounded=0;jumpBuffer=0;playSound('jump');
   airYaw=a;airSpeed=power>.01?lerp(mag>.01?3.95:0,7.78,power):0;
@@ -799,7 +800,7 @@ function view(dt){
  const dy=sin(pitch+.08),flat=cos(pitch+.08);
  let max=(S.insideCafe?Math.min(S.zoom,5.45):S.zoom)/Math.cos(.327);
  for(const b of blocks){
-  if(b.top<=base+.12||b.w<.52&&b.d<.52||b.kind==='beam'||b.kind==='deck'||b.house&&cat.y>b.house.h-.08)continue;
+  if(b.top<=base+.12||b.w<.52&&b.d<.52||b.kind==='beam'||b.kind==='deck'||b.kind==='hull'||b.house&&cat.y>b.house.h-.08)continue;
   // Street-level flowers and shutters project beyond the wall. Taper
   // the camera margin when the player backs right up to the façade.
   const pad=b.kind==='room'?.39:b.house&&cat.y<3?
@@ -811,8 +812,14 @@ function view(dt){
   if(end>start&&start<max&&base+dy*start<heightAt(b,cx+sx*flat*start,cz+sz*flat*start)+.11)max=Math.max(.17,start-.11)
  }
  camDist=max<camDist?max:lerp(camDist,max,1-Math.exp(-dt*9));
- const closeSand=inCove(cx,cz)&&!S.portrait?clamp((Math.min(4.79,S.zoom-.3)-camDist)/2.16,0,1):0;
- const nearWall=Math.max(closeSand,clamp(1-camDist/3,0,1)),h=base+dy*camDist+nearWall*1.967;
+ // A seated portrait starts higher and farther back. When a bathing
+ // hut shortens the orbit, aim down early enough to keep both eyes in
+ // the frame. Ease out as the full view opens up beyond the last hut.
+ const sand=inCove(cx,cz),sitting=sand&&S.portrait&&S.portraitSeat;
+ const ease=sitting?(camera.aspect<1?2.02:3.23):2.16;
+ const closeSand=sand?clamp((Math.min(sitting?6.17:4.79,S.zoom-.3)-camDist)/ease,0,1):0;
+ const nearWall=Math.max(closeSand,clamp(1-camDist/3,0,1));
+ const h=base+dy*camDist+nearWall*(sitting?1.12:1.967);
  camera.position.set(cx+sx*camDist*flat,S.insideCafe?Math.min(h,ceiling-.57):h,cz+sz*camDist*flat);
  const compose=S.portrait&&cat.trick==='sit'?S.framing.offset*(1-nearWall):0;
  camera.rotation.set(-lerp(pitch,Math.atan2(h-cat.y-.718,camDist*flat),nearWall),yaw+compose,0,'YXZ');
