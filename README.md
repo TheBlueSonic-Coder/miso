@@ -1,14 +1,18 @@
-# Porto Miao · Clay Edition C7 · The Puppet Workshop
+# Porto Miao · Clay Edition C8 · The Handcrafted Piazza
 
 This local art experiment builds on **4.4 · Life in the Piazza**. After building, open [Porto Miao.html](outputs/clay/Porto%20Miao.html) directly in a browser with hardware-accelerated WebGL 2. You can play the whole game offline.
 
-For the sunset view, start in **Piazza del Sole** beside the lemon box. Choose **T → Sunset**, then **B → Sit**. Drag up slightly and a little to the left, then zoom out a touch. On a touchscreen, use the clock and paw buttons and swipe the view. Start on **Auto** on the reference N95 mini PC. Try **High** for a close-up.
+**Try the sunset portrait.** Use **Pause → Go to square** to start by the LIMONI box in Piazza del Sole, facing the fountain. Choose **T → Sunset**, then **B → Sit** and press **V**. Leave Miso sitting for about four seconds. A petal drifts off the flowers and Miso follows it with an ear flick, a glance and a slow blink. **V** again or **R** puts the camera behind Miso. Use **V** while standing for the close-up.
+
+On a phone, tap **the clock → Sunset**, **Actions → Sit**, then **Sitting → Face camera**. Turn the phone for a wider view. To return, tap **Sitting → Follow view**. You can still swipe to look around.
+
+Start on **Auto** on the N95 and on phones. **High** is useful for stills. **Eco** keeps the pressed clay grain with lighter shading. The sunset portrait works in all three modes. On the fanless N95, the [30-minute Auto walks](docs/DEVELOPMENT.md#c8-measurements-and-verification) averaged about 29 fps in either animation mode. The phone checks cover touch layout in Chrome emulation. Performance on a physical iPhone is still unmeasured.
 
 **Press N while playing or choose Pause → Stop motion.** Miso’s ears lead a head tilt and the tail follows. Watch a customer sip coffee, call to Sofia, or meow near the pigeons. The characters hold their expressions for 12 poses a second while movement, jumping and camera controls stay continuous. Press N again for the original smooth timing. Smooth is the default. Animation works on Eco, Auto and High and also applies to the creator preview.
 
 Try **B → Wash**. Miso licks the raised paw and sweeps it across one cheek. Watch the whiskers as the paw goes past. On the terrace, Marco wears a coral shirt with three cream stripes.
 
-Look for the dark edges around Miso’s tinted irises, the pressed toes, the curl of each lemon-box flap and the folds in Sofia’s apron. Flowers overlap in layers above the pots. After sunset the glass in the street lamps glows amber. Visit the café and follow the street down to the harbour. If Sofia has given your cat a second home, check the name on the outdoor window seat.
+Look closely at the folds of the box, the pinched petals and the fine rings on the pots. The softer clay around Miso’s nose picks up the sunset light. Look past the lantern at sunset for the sailboat, the layers of cloud and the raised crests on the water. If Sofia has given your cat a second home, check the name on the outdoor window seat.
 
 **Soft focus** starts on. When you rest, distant scenery gently softens. The effect leaves your cat, close companions and controls clear. Walking, jumping and climbing restore the sharp view. Use **Pause → Soft focus** to switch it off. Eco keeps the whole scene sharp. Auto can switch to Eco in a demanding view and restore detail once play runs comfortably again. Choosing High brings the switch back. The preference stays on this device, separate from your saved cats.
 
@@ -23,9 +27,9 @@ Press **L** or choose **Pause → Clay Workshop**. The town keeps moving. Try **
 
 **Auto** adjusts to the device. **High** keeps the detailed surface, full sun map and extra contact shading. **Eco** uses a lighter texture projection that still catches the light. Switch graphics settings in the pause menu.
 
-Open [C6 and C7 side by side](work/qa-clay-c7/Compare.html) for a local review. **In motion** lets you play two matched performances together. Tap **1×** to slow them down, or move through the frames with the slider. **Six stages** shows the visual changes from the C6 sunset. **Gallery** includes the harbour, different times of day and the supplied reference if available. The review runs offline separately from the game.
+Open [the C8 comparison](work/qa-clay-c8/Compare.html) on a computer for a separate offline review. It includes 102.5 MB of images, animation frames and controls. Drag the divider between the original sunset concept and a frame from the game. Choose **Piazza** for the same camera gesture in C7.8 and C8, **Build stages** for the eight steps, or **In motion** to compare Smooth and Stop motion. The speed button and slider let you inspect the petal sequence frame by frame.
 
-Previous local copies include [the original C7](outputs/clay-c7/Porto%20Miao.html), [C6](outputs/clay-c6/Porto%20Miao.html), [C5.1](outputs/clay-c51/Porto%20Miao.html), [C5](outputs/clay-c5/Porto%20Miao.html) and [the C6 comparison](work/qa-clay-c6/Compare.html). See the [development notes](docs/DEVELOPMENT.md) for the reference machine, testing and rollback.
+The [C7.8 rollback copy](outputs/clay-c78/Porto%20Miao.html) and [C6 to C7 comparison](work/qa-clay-c7/Compare.html) are preserved locally. See [development notes](docs/DEVELOPMENT.md) for the earlier builds, performance, testing and rollback.
 
 The experiment keeps separate progress. It can copy an existing edition 4 book if both games can see the same browser storage. To bring a cat over from a different file or address, choose **Your cats & saves → Save file** in the original and **Import file** in Clay Edition.
 
@@ -114,7 +118,8 @@ Select **Find people** in Town life or **People** on the map to locate each neig
 | Move relative to the camera | W, A, S, D |
 | Run | Hold Shift while moving |
 | Look around | Drag or use arrow keys |
-| Camera close-up · behind your cat | V · R |
+| Face camera · follow view | V to toggle or R to follow |
+| Wider outdoor portrait | B → Sit, then V |
 | Prowl at a low, slow walk | C to toggle |
 | Zoomies | F to dash, steer with movement keys |
 | Actions | B or the Actions button |
@@ -183,6 +188,7 @@ For an optional local preview from src, run `npm run preview` and open http://12
 | File | What it controls |
 | --- | --- |
 | curiosity.js | Delivery boxes, scent targets, gaze priority and the teaspoon |
+| petal.js | Drifting petal, attention, ear flick and blink in the starting square |
 | cafe.js | Door positions, indoor arrival, furniture collision and resting spots |
 | salon.js | Café model, art, lights, windows and overhead visibility |
 | summer.js | Clock, sky, sea, lighting and shadows |
@@ -207,13 +213,14 @@ For an optional local preview from src, run `npm run preview` and open http://12
 | imprint.js | Rubbed areas and warm creases baked into each model |
 | engine.js | Rendering, lighting, visibility and collision helpers |
 | ui.js and index.html | Map, sound, input, menus and HUD |
-| clay.js and clay.css | Thumbprints, material profiles, lighting response and interface appearance |
+| clay.js and materials.js | Surface recipes, five kinds of grain and their response to light |
+| clay.css | Clay interface, touch controls and projected markers |
 | clay-settings.js and workshop.js | Presets, six live controls and separate browser settings |
 | motion.js and cast.js | Moving scenery and soft street shadows |
 | sculpt.js and lettering.js | Rolled clay lines, pressed blocks, turned pots and raised type |
 | mould.js and set-pieces.js | Foliage, cobbles, boxes, signs and little scene details |
 | harbour.js | Clouds, sails, hulls and gulls |
-| finish.js and focus.js | Contact shading, depth of field and its separate preference |
+| finish.js and focus.js | Contact shading, seated portrait framing, depth of field and its preference |
 | check-animation.mjs | Pose timing, continuous movement, jumping, outfit changes and offscreen animation checks |
 | check.mjs and check-clay.mjs | Town routes, companions, saves, material alignment, shadow passes and paw contacts |
 | build.mjs | Single-file bundling and licence inclusion |

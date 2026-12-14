@@ -1,10 +1,36 @@
 # Porto Miao · Development handover
 
-**Clay Edition C7 · The Puppet Workshop** · Local experiment on `experiment/clay-piazza` based on the 4.4 playtest at `98b6c23`. Local main and the published release remain at 4.3.
+**Clay Edition C8 · The Handcrafted Piazza** · Local experiment on `experiment/clay-piazza` based on the 4.4 playtest at `98b6c23`. C8 has not been merged, published or pushed. The 4.3 release and the separate 4.4 playtest are unchanged.
 
-## The Puppet Workshop
+## The Handcrafted Piazza
 
-Open [the local game](outputs/clay/Porto%20Miao.html) in the same browser and file location as C6. Use **Auto** for the N95. For the reference view choose **T → Sunset**, **B → Sit**, then drag slightly up and left. Choose **High** to inspect fine detail.
+Open [the game](outputs/clay/Porto%20Miao.html) in the usual browser and file location. Choose **Pause → Go to square** to start beside the lemon box. Choose **T → Sunset**, **B → Sit**, then **V**. On touch use **Clock → Sunset**, **Actions → Sit**, then **Sitting → Face camera**. Wait about four seconds for the petal. Watch the ears, eyes and blink. Use **V** again, **R** or **Follow view** to return. A standing cat still gets a close-up. **N** or **Pause → Stop motion** holds poses at 12 per second. Smooth and Auto remain the defaults.
+
+The [offline comparison](work/qa-clay-c8/Compare.html) includes the reference, matched C7.8 and C8 views, eight stages, the gallery and a pair of six-second performances. The original art, screenshots, frames and the generated comparison stay out of the game and Git. The game renders the new composition in 3D. Luna, café customers and the boat move and can be elsewhere when you visit. The day 34 test save includes the named seat, all five friends and all collectibles.
+
+| Stage | Local checkpoint | Main change |
+| --- | --- | --- |
+| C8.0 | `4c6efb6` | Cull hidden scenery behind solid walls and simplify distant props and cats |
+| C8.1 | `47c23a3` | Rose sunset fill, paw and pot contacts, awning shade and folded box shadows |
+| C8.2 | `dbbffa2` | Five patterns of relief, smoother faces and turned pottery |
+| C8.3 | `6bc12e5` | Pinched buds, cupped petals, folded leaves and open trellises |
+| C8.4 | `423a0c0` | Hanging lights, lantern, café sign and seated portrait |
+| C8.5 | `abf95cb` | Settled shoulders and toes, eyes, smile, whiskers and a falling petal |
+| C8.6 | `e1a8144` | Cloud banks, layered headlands, sailboat, gulls and raised wave crests |
+| C8.7 | `9a62e5e` | Reframe the lantern and harbour, preserve the climb with a companion |
+| C8 tuning | `7fada5f` | Eliminate live width measurements of moving labels and refine phone framing |
+| C8 touch | `6b7e02a` | Protect controls, menus and the creator from device cutouts and the home indicator |
+| C8 final | `0599d37` | Fade the moon and its reflection in after the solar disc sets |
+
+**Build verification** · Both files are 1,099,101 bytes with SHA-256 `1e26e0c56c7e078235aef803cb73aa863b6e278e5ee270840844acb8bf4e6b41`. A clean archive of `src/` plus the locked packages installed from the local npm cache produced exactly the same bytes. The simulation tests, 15 archived release files, both game files, 37 browser checks and the offline viewer passed. See [C8 measurements](docs/DEVELOPMENT.md#c8-measurements-and-verification) for the four sustained N95 runs and phone test limits.
+
+**N95 results** · Auto in a 1280 × 764 window averaged 29.10 fps in Smooth and 29.08 in Stop motion, up from 17.17 and 16.73 in C7.8. Both C8 passes kept a 1157 × 691 drawing buffer, full effects at all 180 checks and about 29 fps through the final five minutes. The longest intervals were 216.4 ms and 233.3 ms, both in the opening minute. Touch input, rotation, safe areas and menus passed in Chrome emulation. A physical iPhone and Safari were not tested.
+
+**Rollback** · Close the game. Copy both files from `outputs/clay-c78/` back into `outputs/clay/` to keep the same URL and browser storage. The [C7.8 build](outputs/clay-c78/Porto%20Miao.html) is preserved from `ec1037a`. The same-file tests cover upgrades from C5, C5.1, C6, C7 and C7.8 and a return trip through C6, C7 and C7.8. No edition 4 save conversion is required. Back up a cat with **Your cats & saves → Save file** before moving it between file locations.
+
+## Earlier experiment · C7 · The Puppet Workshop
+
+The archived [C7.8 game](outputs/clay-c78/Porto%20Miao.html) predates the seated C8 camera. Use **Auto** for the N95. For the reference view choose **T → Sunset**, **B → Sit**, then drag slightly up and left. Choose **High** to inspect fine detail.
 
 **N** or **Pause → Stop motion** toggles held expressions for cats, people and wildlife. Smooth is the default. The pose clock can skip a missed exposure without slowing game time. Walking, jumping, controls and the camera use continuous updates. The same switch works in Eco and applies to the next creator preview. The separate key `porto-miao-clay-animation-1` stores `smooth` or `stop`. The edition 4 book, Workshop and focus keys stay unchanged.
 
@@ -22,7 +48,7 @@ Open [the local game](outputs/clay/Porto%20Miao.html) in the same browser and fi
 | C7.7 | `5c9bb2c` | Auto reuses compiled shaders, with final scarf, flower and touch adjustments |
 | C7.8 | `c68d8d1` | Coordinated paw, whiskers and head in Wash, with stripes on Marco's shirt surface |
 
-**Current playtest** — both C7.8 HTML files are 1,087,543 bytes with SHA-256 `b936122eccadb3a76b2e40b0edc5921033fc49242e11b7f7b27b8b33b451d4bb`. The title and file location are unchanged. Choose **B → Wash** in either animation mode. At sunset, look for Marco at the far terrace table in a coral and cream shirt. The [test notes](docs/DEVELOPMENT.md#c7-wash-and-shirt-fixes) cover the two fixes. Existing saves need no conversion.
+**C7.8 archive** — both C7.8 HTML files are 1,087,543 bytes with SHA-256 `b936122eccadb3a76b2e40b0edc5921033fc49242e11b7f7b27b8b33b451d4bb`. The title and file location are unchanged. Choose **B → Wash** in either animation mode. At sunset, look for Marco at the far terrace table in a coral and cream shirt. The [test notes](docs/DEVELOPMENT.md#c7-wash-and-shirt-fixes) cover the two fixes. Existing saves need no conversion.
 
 To undo these two fixes, close the game and copy both files from **outputs/clay-c7/** into **outputs/clay/**. Keep the same file name and browser profile. The [original C7](outputs/clay-c7/Porto%20Miao.html) is preserved at `52583b8`.
 
@@ -124,12 +150,12 @@ Caffè Sole opens from the blue paw door. The other buildings remain closed. The
 | Movement, interaction, camera | `game.js` owns state `S`. Follow `frame()` → `advance()` → `physics()` → `player()`. See `interact()`, `S.action`, `view()` and `hud()`. |
 | Menus, input, sound | `ui.js` and `index.html`. Most menus pause world simulation. The creator renders its own scene. |
 | Clay Workshop | `clay-settings.js` defines Soft, Handmade and Pressed. `workshop.js` manages preview, compare, keep and cancel. `clay.css` covers the overlay and responsive controls. |
-| Surface and light | `clay.js` builds and applies the height derivatives, tint and cavity data. `imprint.js` bakes in rubbed edges and crease colours. `mould.js` builds props. `motion.js` batches moving scenery, `cast.js` projects street shadows and `finish.js` adds ambient occlusion. |
+| Surface and light | `materials.js` generates five relief fields. `clay.js` applies the height derivatives, tint and cavity data. `imprint.js` bakes in rubbed edges and crease colours. `mould.js` builds props. `motion.js` batches moving scenery, `cast.js` projects street shadows and `finish.js` adds ambient occlusion. |
 | Set details | `sculpt.js` makes pressed blocks, rolled shapes and turned profiles. `lettering.js` makes the raised letters. `set-pieces.js` supplies the canopy, café sign, roof tiles and yarn. `harbour.js` builds boats, cloud banks and gull wings. |
-| Focus | `focus.js` calculates the clear range and saves the switch. `finish.js` uses the colour and depth buffers from the current frame. `ui.js` adds the Pause controls. |
+| Focus and portrait | `focus.js` frames seated cats, calculates the clear range and saves the switch. `finish.js` uses the colour and depth buffers from the current frame. `ui.js` adds the Pause controls. |
 | Stop motion | `animation.js` handles the preference and calculates pose times. `game.js`, `cats.js`, `residents.js`, `wildlife.js` and `studio.js` keep the world moving between poses. |
-| Cat art and animation | `cats.js` supplies the shared model. `faces.js` builds the pressed features. `looks.js` validates appearances and draws portraits. `maker.js` and `studio.js` run the editor and 3D preview. |
-| Town and collisions | `engine.js` handles rendering, batching, visibility, floors and collision. `distance.js` manages simpler silhouettes and shared instance buffers. `world.js` places objects. `village.js`, `coast.js` and `roofs.js` build the surroundings and routes. Add both collision and interaction data where needed. |
+| Cat art and animation | `cats.js` supplies the shared model. `faces.js` builds the pressed features. `petal.js` owns the brief ear, gaze and blink response. `looks.js` validates appearances and draws portraits. `maker.js` and `studio.js` run the editor and 3D preview. |
+| Town and collisions | `engine.js` handles rendering, batching, visibility, floors and collision. `distance.js` manages wall visibility, simpler silhouettes and shared instance buffers. `world.js` places objects. `village.js`, `coast.js` and `roofs.js` build the surroundings and routes. Add both collision and interaction data where needed. |
 | Town life | `summer.js` handles the clock and lighting. `neighbours.js` manages resident schedules and adoption. `puppets.js` builds clothing, faces and gestures. `residents.js` animates people. `friends.js` manages cat relationships and following. |
 | Persistence | `saves.js` handles slots and backups. `friends.js` owns `restore()` and `serialize()`. `neighbours.js` owns `loadTown()` and `saveTown()`. Check `restoreCat()` in `game.js` when switching profiles. |
 
@@ -145,7 +171,7 @@ Caffè Sole opens from the blue paw door. The other buildings remain closed. The
 
 ## Verification and remaining checks
 
-For C7, rerun the simulation, the three same-file upgrades, the C6 rollback, the N95 walking circuit and the offline browser routes in [development checks](docs/DEVELOPMENT.md). Test the sunset with focus on and off, walk away, return, climb a roof, then repeat with a companion. Check the controls and frame pacing on a physical phone or tablet before a release decision.
+For C8, repeat the simulation, five same-file upgrades, the rollbacks through C6, C7 and C7.8, the N95 walking circuit and the [offline browser checks](docs/DEVELOPMENT.md). Try the seated sunset portrait with focus on and off and in both animation modes. Walk away mid-petal, turn the camera, return, then climb the left trellis and come back down with a companion. Check the controls and frame pacing on a physical iPhone before a mobile release decision.
 
 ### Original Nine Lives archive
 
