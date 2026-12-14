@@ -1,10 +1,35 @@
 # Porto Miao · Development handover
 
-**Clay Edition C8.1 · The Lemon Grove** · Local playtest on `experiment/clay-piazza` based on the 4.4 work at `98b6c23`. The clay branch is local. The 4.3 release and separate 4.4 playtest are unchanged.
+**Clay Edition C9 · Paws in the Sand** · Local playtest on `experiment/clay-piazza` based on the 4.4 work at `98b6c23`. The clay branch is local. The 4.3 release and separate 4.4 playtest are unchanged.
 
-## The Lemon Grove · 14 December 2026
+## Paws in the Sand · 14 December 2026
 
-Open [the game](outputs/clay/Porto%20Miao.html) in the same browser and file location. From **Pause → Go to square**, walk back towards the windmill. Turn towards the tree between the cypresses in Windmill Park. Compare it with the grove on the east side. On Sunset Terrace, walk up the ten steps. Follow the waterfront west past the fish crates, look for **Take a catnap** by the bench, then walk out to **Watch the fish**.
+[Play C9](outputs/clay/Porto%20Miao.html) · [Twelve postcards](work/qa-clay-c9/Postcards.html) · [Checks and measurements](docs/DEVELOPMENT.md#c9-performance-on-the-n95)
+
+**Getting there** · From the square, head through Windmill Park. Take the steps beside the wooden sign with a starfish. For a shortcut choose **Pause → Visit beach** or **T → Visit beach**. This places Miso at the top of the steps facing the sea. Try **Test the water** at the foam, follow the huts past the sandcastle to the blue boat, dip a paw in the pools and walk north along the boardwalk. The east gate leads back into town. The entire route is outdoors and open all day. The cats stay in the shallows.
+
+**Things to try** · Arrive at the park entrance alone in the morning. When Sunny is nearby, look for an offer to lead the way. The invitation is optional and does not recruit a companion. Arrive with a friend to nap together on a striped towel or under the boat. Try prowling towards a gull, meowing at a crab, batting a bucket and uncovering the five shells. The strand on the boat fills as you go. Tap the clock for the count. Try **Hold clock** before a long search.
+
+| Stage | Source | What changed |
+| --- | --- | --- |
+| C9.0 | `46f8702` | Joined the beach to the park and quay. Added the tide, sand slope, footsteps on uneven ground, map and new route. |
+| C9.1 and C9.2 | `2be3dfe` | Set out the huts, pool rocks, parasols, fishing gear and shelter. Added tracks, splashes, slower sprints on dry sand and local surf. |
+| C9.3 | `e38da82` | Added beach actions, shell garland, water reactions, gulls, crabs and shared rests. |
+| C9.4 | `3b474b9` | Added Sunny’s invitation, visits from the cats, morning net repairs, sandcastle builders, afternoon gelato, evening walks and lights. |
+| C9.5 | `4e38561` | Prepared materials before the first visit, tuned portraits, kept the hull solid, made room on occupied towels and fixed missed taps after movement. |
+| C9.5 checks | `35e21c3` | Updated the editor title and suspended beach sound during edits. This is the source for the two C9 HTML files. |
+
+**Build** · A fresh offline install and rebuild from `35e21c3` gave two identical files of 1,159,748 bytes. SHA-256 is `da9aabb8c298da1baa91f9bf97c2b93373c510b26808191182b643b033def380`. The album is a separate local viewer. Its captures stay outside the game and Git.
+
+**Checks** · The simulation, 15 release files, both playable pages, 68 browser runs and the offline postcard album passed. Tests covered the continuous loop on keyboard and a touch stick, activities, a companion round trip, the five finds and the next-day reset. The suite used disposable profiles for upgrades from C5, C5.1, C6, C7, C7.8, C8 and C8.1. It rolled back and returned to C9 with two intact slots on the last five builds.
+
+**Performance** · At 1280 × 764 on the N95, Auto averaged 47.07 fps in Smooth and 43.07 in Stop motion over five minutes each on the beach. The 30-minute town runs averaged 43.28 fps in Smooth, then 36.56 and 38.11 in Stop motion. A severe slowdown affected the end of the first long Stop motion run and the start of its repeat. The longest gap was 1.69 seconds. The next five-minute launch averaged 33.09 fps with a 249.8 ms maximum frame time. The cause is unresolved. Keep Auto and Smooth as the defaults. See the [timing notes](docs/DEVELOPMENT.md#c9-performance-on-the-n95) for frame times, internal sizes and sampling limits. Chrome emulated the iPhone controls and layout. Safari and the physical phone remain untested.
+
+**Rollback** · The [C8.1 backup](outputs/clay-c81/Porto%20Miao.html) matches source `fdf6f24`, with the C8.1 notes at `4dafd91`. Close the game. Copy both files from `outputs/clay-c81/` over the ones in `outputs/clay/`. Keep the same file name, path and browser profile to continue a cat’s story. Use **Your cats & saves → Save file** for each cat before switching locations, profiles or devices. The Workshop, focus and animation settings are local to the device. To return to C9, rebuild from this branch.
+
+## Earlier experiment · C8.1 · The Lemon Grove · 14 December 2026
+
+Open [the C8.1 copy](outputs/clay-c81/Porto%20Miao.html) to revisit these changes. From **Pause → Go to square**, walk back towards the windmill. Turn towards the tree between the cypresses in Windmill Park. Compare it with the grove on the east side. On Sunset Terrace, walk up the ten steps. Follow the waterfront west past the fish crates, look for **Take a catnap** by the bench, then walk out to **Watch the fish**.
 
 [Compare C8 with C8.1](work/qa-clay-c81/Compare.html) shows the four reported locations in the actual games. Use **Foliage** on desktop for the closest side-by-side view of the tree. The phone images use Chrome touch emulation. The comparison and the captured images are local review files outside the game and Git.
 
@@ -156,8 +181,9 @@ The lockfile pins Three.js 0.180.0, esbuild 0.25.11 and Fredoka and Nunito 5.3.1
 | 4.2 · Curious Paws | More space for friends, expressive turns and idle attention, scent interactions, two delivery boxes and a loose café spoon |
 | 4.3 · Cats About Town | Five daily routines, shared meeting places, greetings, a journal timetable and friends who return to their own plans |
 | 4.4 · Life in the Piazza | Changing resident duties, café customers, pigeons and evening fireflies |
+| Clay C9 · Paws in the Sand | Cala dei Limoni, two entrances, sand and surf, wildlife, beach activities, shared naps and eight scheduled visitors |
 
-Caffè Sole opens from the blue paw door. The other buildings remain closed. The shoreline keeps cats on land.
+Caffè Sole opens from the blue paw door. The other buildings remain closed. The shallow surf marks the limit of the new beach.
 
 ## Where to change things
 
@@ -167,6 +193,9 @@ Caffè Sole opens from the blue paw door. The other buildings remain closed. The
 | Menus, input, sound | `ui.js` and `index.html`. Most menus pause world simulation. The creator renders its own scene. |
 | Clay Workshop | `clay-settings.js` defines Soft, Handmade and Pressed. `workshop.js` manages preview, compare, keep and cancel. `clay.css` covers the overlay and responsive controls. |
 | Surface and light | `materials.js` generates five relief fields. `clay.js` applies the height derivatives, tint and cavity data. `imprint.js` bakes in rubbed edges and crease colours. `mould.js` builds props. `motion.js` batches moving scenery, `cast.js` projects street shadows and `finish.js` adds ambient occlusion. |
+| Beach terrain and set | `shore.js` defines the boundary, two gates, toy locations, heights and waves. `beach.js` builds the sand and surf. `lido.js` and `shoreline.js` place the huts, promenades, boats and pools. |
+| Beach activities | `beach-play.js` handles context prompts, water reactions, poses, camera framing and cancellation. `sand-toys.js` keeps outing state. `tracks.js` handles prints, puffs and splashes. |
+| Beach life | `beach-day.js` schedules visitors using the shared people in `residents.js`. `routines.js` handles cat plans and Sunny’s invitation. `shore-wildlife.js` handles gulls and crabs. |
 | Set details | `sculpt.js` makes pressed blocks, rolled shapes and turned profiles. `lettering.js` makes the raised letters. `set-pieces.js` supplies the canopy, café sign, roof tiles and yarn. `harbour.js` builds boats, cloud banks and gull wings. |
 | Landscape and harbour | `orchard.js` makes the trees and gardens. `sculpt.js` and `mould.js` make the reusable rounded sections. `world.js` places stairs and crates, `coast.js` builds the piers and `village.js` makes the seats and parasols. See `check-scenery.mjs` for geometry checks. |
 | Focus and portrait | `focus.js` frames seated cats, calculates the clear range and saves the switch. `finish.js` uses the colour and depth buffers from the current frame. `ui.js` adds the Pause controls. |
@@ -178,6 +207,8 @@ Caffè Sole opens from the blue paw door. The other buildings remain closed. The
 
 ### Save compatibility
 
+- C9 keeps edition 4, the existing clay book and all item IDs. Shells, the garland and sand toys reset at the next day, on reload or when a cat is loaded. They persist through the walk back to town and a return on the same day. The beach adds no permanent collectible or save field.
+
 - `porto-miao-clay-animation-1` defaults to smooth. Keep pose timing out of physics, movement, timers and saved stories.
 - `porto-miao-clay-focus-1` stores the soft focus choice independently. Missing or unavailable storage defaults to on. Eco bypasses focus without discarding the choice. No story migration is required.
 - The Clay Workshop writes six visual preferences to `porto-miao-clay-workshop-1` only on acceptance. Invalid values fall back to defaults or the nearest allowed step. If storage fails, the edit still works during the session. Keep these preferences out of `serialize()` and single-cat JSON exports.
@@ -188,7 +219,7 @@ Caffè Sole opens from the blue paw door. The other buildings remain closed. The
 
 ## Verification and remaining checks
 
-For C8.1, repeat the simulation, six same-file upgrades, the rollbacks through C6, C7, C7.8 and C8, the N95 walking circuit and the [offline browser checks](docs/DEVELOPMENT.md). Try the seated sunset portrait with focus on and off and in both animation modes. Walk away mid-petal, turn the camera, return, then climb the left trellis and come back down with a companion. Check the controls and frame pacing on a physical iPhone before a mobile release decision.
+For C9, repeat the simulation, [beach checks](docs/DEVELOPMENT.md#repeat-the-cove-checks), the [offline browser suite](docs/DEVELOPMENT.md#browser-regression-suite) and three N95 walking routes. The browser tests cover seven upgrades and five rollbacks from C6 through C8.1. Try the seated sunset portrait with focus on and off and in both animation modes. Walk away mid-petal, turn the camera, return, then climb the left trellis and come back down with a companion. Check the controls and frame pacing on a physical iPhone before a mobile release decision.
 
 ### Original Nine Lives archive
 
@@ -210,7 +241,8 @@ The handover source matched all 22 files in the v4.0 source archive. In a separa
 2. Use **WASD**, **Space**, **C**, **F**, **B**, **V** and **R**. Check movement, a charged pounce, a pose and camera recovery near a wall.
 3. Greet Luna with **E**, bat a ball, climb a trellis and nap on a rooftop rug. Check **J** for friendship progress.
 4. Meet Sofia, eat, nap on the striped cushion, then skip to the next morning with **T**. Check that adoption keeps the rooftop home.
-5. Switch cats, reload and verify that progress stays separate. Use a disposable test slot for backup and reset checks.
+5. Visit the beach. Move after a wave, tap the shell prompt once after using the stick and check the count in Town life. Rest with a companion under the blue boat. Walk out through the east gate.
+6. Switch cats, reload and verify that progress stays separate. Use a disposable test slot for backup and reset checks.
 
 ## 4.4 · Life in the Piazza
 

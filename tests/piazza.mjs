@@ -5,6 +5,7 @@ export async function piazza({p,walk,tick,shot,ask}){
  const clock=async h=>{
   await press('t');await click('[data-hour="'+h+'"]');await tick()
  };
+ const service=p.locator('.piazza').filter({hasText:'Caffè Sole'});
  const life=async()=>{
   await press('t');
   const duties=await p.locator('.duty').allInnerTexts();
@@ -13,7 +14,7 @@ export async function piazza({p,walk,tick,shot,ask}){
  };
  await tick(800);await shot('square-birds');
  assert.match((await life())[0],/pastries/);
- assert.match(await p.locator('.piazza').innerText(),/Two terrace guests.*Celia inside/);
+ assert.match(await service.innerText(),/Two terrace guests.*Celia inside/);
  await shot('life');await press('t');
  await press('q');await tick(430);await shot('flight');await tick(2450);
  await walk('w',2140);await tick();
@@ -26,7 +27,7 @@ export async function piazza({p,walk,tick,shot,ask}){
  await shot('greeting');
  await clock(22.25);await tick();await shot('closing');
  assert.deepEqual(await life(),Array(5).fill('Off duty'));
- assert.match(await p.locator('.piazza').innerText(),/fireflies/);
+ assert.match(await service.innerText(),/fireflies/);
  await press('t');await press('Escape');await click('#home');
  await tick();await tick();await shot('fireflies');
  await clock(8);await tick();

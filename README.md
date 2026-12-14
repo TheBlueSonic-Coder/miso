@@ -1,6 +1,22 @@
-# Porto Miao · Clay Edition C8.1 · The Lemon Grove
+# Porto Miao · Clay Edition C9 · Paws in the Sand
 
-This local art experiment builds on **4.4 · Life in the Piazza**. After building, open [Porto Miao.html](outputs/clay/Porto%20Miao.html) directly in a browser with hardware-accelerated WebGL 2. You can play the whole game offline.
+Open [Porto Miao.html](outputs/clay/Porto%20Miao.html) in the same browser and file location as C8.1. The whole game works offline in one file with hardware-accelerated WebGL 2. This is a local playtest on the clay branch, based on **4.4 · Life in the Piazza**.
+
+## A day at Cala dei Limoni
+
+**For a quick visit**, choose **Pause → Visit beach** and walk straight ahead through the opening beside the starfish sign. On a keyboard use **Esc** to pause and **W** to walk. You can also tap the clock and choose **Visit beach**.
+
+**For the scenic route**, start in Piazza del Sole facing the fountain. Walk backwards towards Windmill Park with **S** or pull down on the stick. Head right past the windmill, turn towards the sea and take the steps down. Follow the sand past the striped huts to the rock pools. The wooden path leads back into town through the east gate. You can walk the whole loop with a friend.
+
+- **Try the waves.** Walk until the foam touches your paws and press **E** or tap **Test the water**. Keep an eye on the pawprints. At the rock pools, try **Dip a paw** and watch the fish scatter. Miso stays in the shallows.
+- **Make a little trouble.** Prowl with **C** or **Actions → Prowl** to sneak up on a gull. Tip the bucket, flatten a turret or meow at a crab. Move to interrupt an action.
+- **Hunt for five shells.** Sniff out the little mounds and bat a shell after you uncover it. The fifth find completes a garland under the blue boat. **T** or the clock shows the count for this outing. It resets at midnight, on reload or when switching cats. Use **Hold clock** for a leisurely search.
+- **Bring company.** Sunny may offer to show you the way if you arrive alone. To invite a friend, greet a cat or ask them to walk with you. Roll on a towel and doze together, or share the rug under the boat.
+- **Come back later.** Find the fisherman by the nets in the morning, the sandcastle builders at noon and the gelato cart in the afternoon. At sunset, the parasols fold up and a couple strolls past the huts. At night, look for the lights along the shore.
+
+[Postcards from Cala dei Limoni](work/qa-clay-c9/Postcards.html) is a separate offline album of real game screenshots. Browse with the arrows or swipe. **Save photo** keeps the original PNG. The pictures stay outside the game.
+
+## More places to explore
 
 **Go lemon spotting.** Choose **Pause → Go to square**. Walk back towards the windmill with **S** or pull down on the stick. Turn to face the lemon tree between the two cypresses. Look for the curved branches, little leaves and ripe fruit in the morning light. There are 14 lemon trees around town. Try the steps at Sunset Terrace, then head to the west pier to see the new stonework, timber and rope.
 
@@ -10,7 +26,7 @@ Use the [local C8 and C8.1 comparison](work/qa-clay-c81/Compare.html) to see the
 
 On a phone, tap **the clock → Sunset**, **Actions → Sit**, then **Sitting → Face camera**. Turn the phone for a wider view. To return, tap **Sitting → Follow view**. You can still swipe to look around.
 
-Start on **Auto** on the N95 and on phones. **High** is useful for stills. **Eco** keeps the pressed clay grain with lighter shading. The sunset portrait works in all three modes. On the fanless N95, the [30-minute Auto walks](docs/DEVELOPMENT.md#sustained-c81-walks) averaged 28.99 fps in Smooth and 28.76 in Stop motion. The [outdoor walk](docs/DEVELOPMENT.md#outdoor-walk-on-the-n95) averaged 33.28 fps. The phone checks cover touch input and layout in Chrome emulation. Performance on a physical iPhone is still unmeasured.
+Start on **Auto** on the N95 and on phones. **High** is useful for stills. **Eco** keeps the pressed clay grain with lighter shading. The sunset portrait works in all three modes. The five-minute [N95 beach walks](docs/DEVELOPMENT.md#c9-performance-on-the-n95) averaged 47.07 fps in Smooth and 43.07 in Stop motion. Smooth is the safer starting point. The longer Stop motion tests in town had two brief periods of heavy stutter. The phone checks cover touch input and layout in Chrome emulation. Performance on a physical iPhone is still unmeasured.
 
 **Press N while playing or choose Pause → Stop motion.** Miso’s ears lead a head tilt and the tail follows. Watch a customer sip coffee, call to Sofia, or meow near the pigeons. The characters hold their expressions for 12 poses a second while movement, jumping and camera controls stay continuous. Press N again for the original smooth timing. Smooth is the default. Animation works on Eco, Auto and High and also applies to the creator preview.
 
@@ -33,11 +49,11 @@ Press **L** or choose **Pause → Clay Workshop**. The town keeps moving. Try **
 
 Open [the C8 comparison](work/qa-clay-c8/Compare.html) on a computer for a separate offline review. It includes 102.5 MB of images, animation frames and controls. Drag the divider between the original sunset concept and a frame from the game. Choose **Piazza** for the same camera gesture in C7.8 and C8, **Build stages** for the eight steps, or **In motion** to compare Smooth and Stop motion. The speed button and slider let you inspect the petal sequence frame by frame.
 
-The [C8 rollback copy](outputs/clay-c8/Porto%20Miao.html), [C7.8 rollback copy](outputs/clay-c78/Porto%20Miao.html) and [C6 to C7 comparison](work/qa-clay-c7/Compare.html) are preserved locally. See [development notes](docs/DEVELOPMENT.md) for the earlier builds, performance, testing and rollback.
+The [C8.1 rollback copy](outputs/clay-c81/Porto%20Miao.html), [C8 rollback copy](outputs/clay-c8/Porto%20Miao.html), [C7.8 rollback copy](outputs/clay-c78/Porto%20Miao.html) and [C6 to C7 comparison](work/qa-clay-c7/Compare.html) are preserved locally. See [development notes](docs/DEVELOPMENT.md) for the earlier builds, performance, testing and rollback.
 
 The experiment keeps separate progress. It can copy an existing edition 4 book if both games can see the same browser storage. To bring a cat over from a different file or address, choose **Your cats & saves → Save file** in the original and **Import file** in Clay Edition.
 
-Play as a cat of your own design on a Mediterranean island. The town is one outdoor area with streets, a market, a windmill, a harbour and 18 connected rooftops. Watch the sun set over the harbour, get to know the residents and find a second home at Caffè Sole. Explore at your own pace.
+Play as a cat of your own design on a Mediterranean island. The town is one outdoor area with streets, a market, a windmill, a harbour, a beach and 18 connected rooftops. Watch the sun set over the harbour, get to know the residents and find a second home at Caffè Sole. Explore at your own pace.
 
 [Play the stable version online](https://thebluesonic-coder.github.io/miso/) · [Stable offline HTML 4.3](releases/v4.3-cats-about-town/Porto%20Miao.html)
 
@@ -136,7 +152,8 @@ Select **Find people** in Town life or **People** on the map to locate each neig
 | Meow | Q |
 | Say goodbye to a companion | X or the cross on their panel |
 | Friendships and scarf colours | J or the paw counter |
-| Clock, neighbours and café story | T or the clock |
+| Clock, neighbours, shell count and café story | T or the clock |
+| Go to the beach steps | Pause → Visit beach or the clock → Visit beach |
 | Town map | M or the folded map icon |
 | Rooftop routes | Feather counter or the rooftop layer of the map |
 | Pause and settings | Esc or P |
@@ -146,7 +163,7 @@ Select **Find people** in Town life or **People** on the map to locate each neig
 
 On a touchscreen, use the stick on the left, swipe the view to look around and tap the action buttons. Push the stick all the way to run. Landscape orientation gives you more room.
 
-The hearts beside your cat show running energy. Zoomies use energy and have a short cooldown. Slow down to recover. To reach a fish on stacked crates, jump onto the smaller crate first. For the longest assisted leaps, use the marked take-off points. The island boundary keeps your cat on dry land. Caffè Sole is the first building you can enter.
+The hearts beside your cat show running energy. Zoomies use energy and have a short cooldown. Slow down to recover. To reach a fish on stacked crates, jump onto the smaller crate first. For the longest assisted leaps, use the marked take-off points. Your cat can paddle in the foam. The island boundary keeps you out of deep water. Caffè Sole is the first building you can enter.
 
 ## Friends and homes
 
@@ -165,6 +182,8 @@ When your companion becomes a close friend, share a nap at any rooftop rug to be
 ## Saved games
 
 Each of the three slots holds a separate cat and story. Open **Your cats & saves** in the pause menu. Choose an empty slot to start another cat, select a different cat to resume its story, or select your current cat to edit it. Each session starts in the square. Invite your companion again to resume a walk.
+
+Beach shells and sand toys belong to this outing. They leave your fish, feathers, friendships and home choices alone.
 
 The browser saves the name, appearance, day, time, clock setting, neighbours, adoption progress, fish, feathers, friendships, homes, graphics and sound settings when storage is available. **Reset this cat’s progress** asks before clearing the selected story and earned colours. It keeps the cat’s name and appearance. Eco and High graphics settings are in the pause menu.
 
@@ -213,6 +232,11 @@ For an optional local preview from src, run `npm run preview` and open http://12
 | world.js | Town layout, cats, collectibles, fountain, terrace, crates and windmill |
 | orchard.js | Lemon trees, fruit, foliage, cypresses and garden flowers |
 | village.js | Architecture, plants, market stalls, café tables and props |
+| shore.js and beach.js | Coastline, terrain height, two paths, wet sand, tide and foam |
+| lido.js and shoreline.js | Beach huts, parasols, boats, pools, boardwalk, net rack and gelato cart |
+| tracks.js and sand-toys.js | Pawprints, landing puffs, splash, shells, bucket, castle and garland |
+| beach-play.js and shore-wildlife.js | Player actions, beach camera, gulls and crabs |
+| beach-day.js and routines.js | Beach visitors, daily cat plans and Sunny’s invitation |
 | coast.js | Piers, mooring posts, quay stones, sky layout, distant streets and paving |
 | distance.js | Simplified distant meshes, shadow casters and reusable instance buffers |
 | imprint.js | Rubbed areas and warm creases baked into each model |
@@ -228,6 +252,7 @@ For an optional local preview from src, run `npm run preview` and open http://12
 | finish.js and focus.js | Contact shading, seated portrait framing, depth of field and its preference |
 | check-animation.mjs | Pose timing, continuous movement, jumping, outfit changes and offscreen animation checks |
 | check-scenery.mjs | Canopies, lemons, closed bevels, walkable pier boards and bench clearance |
+| check-beach.mjs | Beach boundaries, visitors, companion routes, toys, naps, surf and interruptions |
 | check.mjs and check-clay.mjs | Town routes, companions, saves, material alignment, shadow passes and paw contacts |
 | build.mjs | Single-file bundling and licence inclusion |
 

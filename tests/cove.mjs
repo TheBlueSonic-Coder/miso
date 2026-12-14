@@ -302,6 +302,11 @@ export async function cove({p,tick,shot:snap,shots,walk,graphics}){
   return
  }
  if(args.includes('--visits')){
+  await p.keyboard.press('t');
+  const coast=await p.locator('#coastLife').innerText();
+  assert.match(coast,/Cala dei Limoni.*0 of 5 shells/);
+  assert.match(coast,hour===8?/mending his nets/:hour===20?/crabs scuttle home/:hour===22.25?/Windmill Park/:/sandcastle/);
+  await p.keyboard.press('t');
   await home();await go('w',4.29);await tick(189);await shot('sunny');
   await go('w',3.84);await advance(3764,132);await shot('watching');
   await along(26.35);await walk('ArrowRight',236);await tick(290);await shot('at-work');

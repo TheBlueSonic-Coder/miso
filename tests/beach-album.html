@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cala dei Limoni · Postcards from Porto Miao</title>
+<style>
+@font-face{font-family:Fredoka;font-weight:600;src:url(data:font/woff2;base64,FONT_DATA)}
+:root{--sea:#156d71;--ink:#1b3845;--page:#fff6de;--red:#c74636;--paper:#ffecc2;--frame:14px;--short:100vh}
+@supports(height:100svh){:root{--short:100svh}}
+*{box-sizing:border-box}
+body{margin:0;min-height:var(--short);padding:clamp(10px,2vh,30px) 2vw;
+ display:grid;place-items:center;font:600 17px/1.28 Fredoka,'Trebuchet MS',sans-serif;color:var(--ink);
+ background-color:#196e74;background-image:radial-gradient(ellipse at center,#25787bed,#0b5360a8),
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='36' viewBox='0 0 68 36'%3E%3Cpath d='M0 0Q17 14 34 0Q51 14 68 0M-17 18Q0 32 17 18Q34 32 51 18Q68 32 85 18' fill='none' stroke='%236abfc3' stroke-opacity='.3' stroke-width='2.4'/%3E%3C/svg%3E")}
+button,a{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{display:inline-grid;place-content:center;border:0;padding:0;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #e58a23;outline-offset:3px}
+svg{display:block}
+main{position:relative;border-radius:15px;max-width:96vw;
+ width:min(1530px,max(610px,calc((var(--short) - 209px) * 1.675 + 28px)));
+ padding:0 var(--frame) var(--frame);background:var(--page);
+ box-shadow:0 3px #dfb584,0 6px #e9d5ae,0 8px 2px #3047456b,0 13px 36px #04252d85}
+main:before{content:'';display:block;height:8px;border-radius:14px 14px 0 0;margin:0 calc(-1 * var(--frame));
+ background:repeating-linear-gradient(-55deg,#e36850 0 15px,#fff4d5 15px 30px,#299297 30px 45px,#fff4d5 45px 60px)}
+header,footer,nav,.brand{display:flex;align-items:center}
+header{justify-content:space-between;min-height:72px;padding:6px 7px;gap:9px}
+.brand{gap:12px;line-height:1.04}
+.seal{width:53px;height:53px;transform:rotate(-8deg);filter:drop-shadow(0 2px 0 #ba87575c)}
+h1,p,figure,h2{margin:0}h1{font-size:clamp(23px,2vw,34px);font-weight:600}
+.kicker{display:block;color:var(--sea);font-size:13px;letter-spacing:.085em;margin-bottom:3px}
+nav{gap:12px}
+nav button,.save{min-height:43px;min-width:43px;border-radius:50%;background:#16757b;color:#fff8e2;box-shadow:0 3px #084e57}
+nav svg,.save svg{width:20px;height:20px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.5;fill:none}
+nav button:hover,.save:hover{background:#0b5862}
+nav button:active,.save:active{transform:translateY(2px);box-shadow:0 1px #084e57}
+#count{display:inline-block;text-align:center;min-width:54px;color:#21585b;font-size:17px;font-variant-numeric:tabular-nums}
+figure{border-radius:5px;background:#0b4350;overflow:hidden;position:relative;touch-action:pan-y pinch-zoom}
+#photo{width:100%;height:auto;display:block;user-select:none;-webkit-user-drag:none}
+footer{padding:12px 5px 0 10px;min-height:69px;gap:12px}
+#time{align-self:center;margin-right:3px;font-size:19px;color:var(--red);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.note{flex:1;border-left:2px dotted #cdac7b;padding-left:16px}
+h2{font-size:22px;font-weight:600;line-height:1.16}
+#caption{color:#42616a;font-size:16px;margin-top:3px}
+.save{display:grid;place-items:center;text-decoration:none;border-radius:13px;font-size:15px;grid-template-columns:auto auto;gap:8px;padding:0 15px;background:#ffdb86;color:#53341f;box-shadow:0 3px #d99d48}
+.save:hover{background:#f8c860}
+.save svg{width:18px}
+@media(max-width:699px){
+ :root{--frame:8px}
+ body{font-size:15px;padding:12px 1.7vw}
+ main{width:96vw}
+ header{min-height:60px;padding:5px 2px}
+ .brand{gap:7px}.seal{height:39px;width:39px}
+ .kicker{font-size:10px;letter-spacing:.04em}
+ h1{font-size:clamp(17px,5.2vw,24px)}nav{gap:7px}#count{min-width:38px;font-size:14px}
+ nav button,.save{min-height:42px;min-width:42px}
+ footer{padding:12px 4px 4px;gap:9px}
+ #time{display:none}.note{border-left:0;padding-left:1px}
+ h2{font-size:19px}#caption{font-size:15px}
+ .save{padding:0;grid-template-columns:auto}.save span{display:none}
+}
+@media(max-width:374px){.seal{display:none}.kicker{font-size:9px}nav{gap:5px}}
+@media(orientation:landscape) and (max-height:569px){
+ :root{--frame:4px}body{padding:4px 0}
+ main{width:calc((var(--short) - 22px) * 1.667);max-width:calc(100vw - 110px);padding:4px}
+ main:before,.brand,footer,#count{display:none}
+ header,nav{display:contents}
+ nav button{position:absolute;top:calc(50% - 22px);z-index:2;background:var(--page);color:var(--sea)}
+ nav button:hover{color:white}
+ #prev{left:-50px}#next{right:-50px}
+}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">MISO_STAMP</svg>
+<main aria-label="Postcards from Porto Miao">
+ <header>
+  <div class="brand">
+   <svg aria-hidden="true" class="seal" viewBox="0 0 90 90"><use href="#face"/></svg>
+   <div><span class="kicker">POSTCARDS FROM PORTO MIAO</span><h1>Cala dei Limoni</h1></div>
+  </div>
+  <nav aria-label="Browse postcards">
+   <button id="prev" aria-label="Previous postcard" title="Previous postcard (←)"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M12.5 4 6 10l6.5 6"/></svg></button>
+   <span id="count"></span>
+   <button id="next" aria-label="Next postcard" title="Next postcard (→)"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7.5 4 6.5 6-6.5 6"/></svg></button>
+  </nav>
+ </header>
+ <figure id="card"><img id="photo" draggable="false" alt=""></figure>
+ <footer>
+  <span id="time"></span>
+  <div class="note" aria-live="polite" aria-atomic="true"><h2 id="title"></h2><p id="caption"></p></div>
+  <a class="save" id="save" download aria-label="Save this screenshot" title="Save the original game screenshot">
+   <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+   <span>Save photo</span>
+  </a>
+ </footer>
+</main>
+<script>
+const photos=POSTCARD_DATA;
+const el=id=>document.getElementById(id);
+let current=-1,gesture=null;
+function show(n){
+ current=(n+photos.length)%photos.length;
+ const {scene,hour,title,note,url,w,h}=photos[current];
+ const pic=el('photo');
+ pic.width=w;pic.height=h;pic.alt=scene;pic.src=url;
+ el('count').textContent=(current+1)+' / '+photos.length;
+ el('time').textContent=hour;
+ el('title').textContent=title;
+ el('caption').textContent=note;
+ el('save').href=url;
+ el('save').download='Porto Miao - '+title+'.png'
+}
+el('next').onclick=()=>show(current+1);
+el('prev').onclick=()=>show(current-1);
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey)return;
+ const to={Home:0,End:photos.length-1,ArrowRight:current+1,ArrowLeft:current-1}[e.key];
+ if(to!==undefined){e.preventDefault();show(to)}
+});
+const card=el('card');
+card.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0){gesture=null;return}
+ card.setPointerCapture(e.pointerId);
+ gesture={id:e.pointerId,x:e.clientX,y:e.clientY}
+};
+card.onpointercancel=card.onlostpointercapture=()=>{gesture=null};
+card.onpointerup=e=>{
+ if(gesture?.id!==e.pointerId)return;
+ const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+ gesture=null;
+ if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)*1.4)show(current-Math.sign(dx))
+};
+show(0)
+</script>
+</body>
+</html>

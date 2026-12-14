@@ -1,8 +1,158 @@
 # Developing Porto Miao
 
+## Clay Edition C9 · Paws in the Sand · 14 December 2026
+
+[Play C9](../outputs/clay/Porto%20Miao.html) · [Beach postcards](../work/qa-clay-c9/Postcards.html) · [Restore C8.1](../HANDOVER.md#paws-in-the-sand--14-december-2026)
+
+Cala dei Limoni joins the south edge of Windmill Park to the east quay. From **Pause → Visit beach**, walk straight down the steps and stop at the foam. Try **Test the water**. Head left as you face out to sea. The striped huts, blue boat, pools, nets and gelato cart mark the route back to the town. Both entrances work on foot and with a companion.
+
+**Reproducible build** · Git source `35e21c3` produced two files of **1,159,748 bytes** each, 52,646 bytes larger than C8.1 (4.76%). SHA-256 is `da9aabb8c298da1baa91f9bf97c2b93373c510b26808191182b643b033def380`. A clean `git archive` of `src/` into a separate folder followed by `npm.cmd ci --offline`, tests and build reproduced both files byte for byte. The previous Lemon Grove build is preserved in `outputs/clay-c81/`. The unmodified C8.1 hash is in the Lemon Grove section.
+
+### How the cove works
+
+- **One shoreline.** `shore.js` supplies `shoreDistance`, `terrain`, `beachLand` and `waterReach`. Keep the tide formula in `beach.js` in sync with `waterReach` so the foam, prints and startled paw agree. A distance field shapes the crescent and the shallow slope. The two staircases drop in 0.09-unit steps to dry sand at −0.36. The open sea is at −0.86. `engine.js` uses the new floor for walking and jumping. Keep the space under the overturned hull open to a walking cat and block jumps through it.
+- **Land area.** On a 0.25-unit grid over −40 ≤ x < 46 and −27 ≤ z < 55 with a 0.324-unit body radius, the five original land rectangles cover 3,819.5625 square units. Including `beachLand` gives 4,222.5625. That is about **10.6% more land** before obstacles and buildings. `check-beach.mjs` separately reports 381.875 square units strictly beyond the old town edges. The larger gain includes the connections to town.
+- **Water and props.** The sea and wet sand share the sea colour function. `beach.js` shades the water film, sunset sheen and foam in the sand pass. `finish.js` uploads the sand texture and starts shader compilation after the first outdoor draw. `lido.js` and `shoreline.js` build the huts, umbrellas, pools, sailing boat, upturned hull, nets and cart. `tracks.js` reuses a single draw for 64 pawprints and a pool of 24 grains or droplets. Loose sand scales running speed by 0.916. The surf in `ui.js` uses filtered noise, fades as the cat leaves and stops when editing, pausing or muting.
+- **Beach life.** `beach-day.js` samples eight visitors by hour and distance along their routes. `routines.js` gives Sunny and Olive a beach stop. Sunny can invite a solo player near the park gate when both cats are nearby. The guide waits and returns to the usual schedule without forcing friendship. `shore-wildlife.js` runs gulls and crabs near the shore. Motion poses can be held at 12 per second while the tide, movement and camera advance normally.
+- **Interaction and saves.** `beach-play.js` chooses the nearest suitable action, animates the approach and hands control back on movement. The reach and flinch use the moving waterline. The towel roll and shelter feed into the existing shared nap. `sand-toys.js` gives one charm per shell. Reload, a change of cat or a new day clears the five finds. `porto-miao-clay-c5`, edition 4, all slot IDs, friendships, homes, collectibles and device settings keep their existing formats.
+- **Input.** The HUD handles a touch release inside the original button once. Cancelling the touch or dragging away leaves the action alone. Keep the mouse click and keyboard paths when changing this code. This fixed dropped taps on Actions and the interaction prompt immediately after using the stick.
+
+### Repeat the cove checks
+
+Run the [build](#build-and-check) and [browser suite](#browser-regression-suite) from the project root. The simulation includes `check-beach.mjs`. Its checks cover the slope and deep water limit, two directions with a companion, visitors across a day, Sunny’s guide, all five shells, interruptions, the tide, shared naps and the hull. The renderer checks covered 435 geometry buffers, 36 moving batches and 68 paired detail batches.
+
+Use a fresh PowerShell window for the following checks. The examples use the local Chrome installation, the packages in `src` and `tests`, and isolated browser storage. Each route runs on the actual offline file. The touch tests use the on-screen stick and real tap events in Chrome emulation. The test harness also uses keyboard input for some camera turns and menu choices. The `--surf` checks observe Web Audio source starts and stops. The `--walk` loop starts and ends in the square without using the beach shortcut.
+
+~~~powershell
+$review = 'work/qa-clay-c9/repeat'
+function Save-CoveView([string]$name, [string[]]$options) {
+    $env:PORTO_SHOTS = "$review/cove/$name"
+    node tests/cafe.mjs --clay --native --cove @options
+    if ($LASTEXITCODE) { throw "Failed on $name" }
+}
+try {
+    $env:PORTO_GAME = '../outputs/clay/Porto Miao.html'
+    Save-CoveView 'shell-mouse' @('--controls')
+    Save-CoveView 'shell-touch' @('--controls','--touch')
+    Save-CoveView 'dusk' @('--postcards','--dusk','--large')
+    Save-CoveView 'afternoon' @('--postcards','--afternoon','--large')
+    Save-CoveView 'sit-mobile' @('--postcards','--dusk','--touch')
+    Save-CoveView 'play' @('--play')
+    Save-CoveView 'play-touch' @('--play','--touch','--stop-motion')
+    Save-CoveView 'walk' @('--walk')
+    Save-CoveView 'walk-touch' @('--walk','--touch')
+    Save-CoveView 'friends' @('--friends','--afternoon')
+    Save-CoveView 'friends-touch' @('--friends','--touch','--afternoon')
+    Save-CoveView 'finds' @('--finds')
+    Save-CoveView 'finds-touch' @('--finds','--touch','--dusk')
+    Save-CoveView 'morning' @('--visits','--morning')
+    Save-CoveView 'sunset' @('--visits','--dusk')
+    Save-CoveView 'cart' @('--visits','--afternoon')
+    Save-CoveView 'steps' @('--tour','--morning','--large')
+    Save-CoveView 'day' @('--tour','--large','--afternoon')
+    Save-CoveView 'evening' @('--tour','--dusk','--large')
+    Save-CoveView 'night' @('--tour','--night')
+    Save-CoveView 'sunset-touch' @('--tour','--touch','--dusk')
+    Save-CoveView 'high' @('--tour','--measure')
+    Save-CoveView 'eco' @('--tour','--eco','--measure')
+    Save-CoveView 'towels' @('--towels')
+    Save-CoveView 'surf' @('--surf')
+    Save-CoveView 'surf-phone' @('--touch','--surf')
+} finally {
+    Remove-Item Env:PORTO_GAME, Env:PORTO_SHOTS -ErrorAction SilentlyContinue
+}
+node tests/beach-album.mjs "$review/cove" "$review/Postcards.html"
+~~~
+
+The viewer takes twelve original PNGs from those captures and embeds the Fredoka font and its licence. Its check opens the result offline, steps through the cards, taps, swipes, changes viewport and compares a downloaded PNG with the original. This album is separate from the playable file. Keep `work/` and `outputs/` local.
+
+All **68 browser runs** passed on C9. There were 26 beach runs including a morning view of the steps, 29 existing game routes, seven same-file upgrades, two fixed graphics checks, three Auto traces and one software fallback check. Five of the upgrade runs also rolled back and returned to C9, checking both occupied slots. The existing café test now selects the Caffè Sole panel by name so it can run alongside the new cove panel. The offline creation, import and reload checks left the standard story bytes intact. The 15 archived files and the two C9 builds passed `tests/verify.mjs`.
+
+The beach control checks use desktop mouse drag, wheel and click plus a phone layout at 430 × 745 CSS pixels at 3× density, 375 × 667 portrait and 745 × 430 landscape. The interaction prompt, stick, clock, pause and action buttons were reachable after rotation. Test the touch feel, audio and speed in Safari on a real iPhone before drawing conclusions about the phone hardware. The separate local album is 26,416,894 bytes. Its control and offline checks also passed.
+
+### C9 performance on the N95
+
+All seven walks ran one at a time on the fanless Intel N95 in offline Chrome 159.0.8154.58 with Intel UHD Graphics and ANGLE D3D11. Auto used a 1280 × 764 window and adjusted the internal size. The harness imported a disposable edition 4 cat, muted the sound, skipped the first 50 frames and recorded animation frame intervals. Each minute starts at a chosen time and then lets the game clock run. **Slow** counts intervals above 100.1 ms. **Focus** counts menu checks where full effects remained available.
+
+| Route | Animation | Frames | Mean fps | Median ms | P95 ms | P99 ms | Max ms | Slow | Focus |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Cove, 5 min | Smooth | 14,121 | 47.07 | 16.7 | 33.5 | 49.8 | 166.6 | 1 | 20/20 |
+| Cove, 5 min | Stop motion | 12,922 | 43.07 | 16.8 | 33.7 | 50.0 | 216.7 | 9 | 20/20 |
+| Outdoors, 5 min | Smooth | 13,792 | 45.97 | 16.7 | 33.6 | 50.2 | 260.6 | 14 | 20/20 |
+| Town, 30 min | Smooth | 77,910 | 43.28 | 16.8 | 33.5 | 50.1 | 217.8 | 29 | 180/180 |
+| Town, 30 min | Stop motion | 65,814 | 36.56 | 33.1 | 34.7 | 65.4 | 1687.1 | 132 | 177/180 |
+| Town repeat, 30 min | Stop motion | 68,602 | 38.11 | 17.1 | 33.7 | 66.4 | 916.6 | 301 | 174/180 |
+| Town launch, 5 min | Stop motion | 9,926 | 33.09 | 33.3 | 50.0 | 51.2 | 249.8 | 2 | 30/30 |
+
+The ten beach laps all reached the water reaction, sandcastle, boat and rock pools. The first section starts at the park steps. The intermediate sections include their walk from the steps. The final stretch follows the boardwalk towards the quay. The following values are average frames per second.
+
+| Animation | Shore | Huts | Shelter | Pools | Boardwalk |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Smooth | 52.52 | 44.67 | 44.85 | 50.24 | 43.36 |
+| Stop motion | 48.21 | 41.69 | 41.11 | 43.43 | 41.27 |
+
+The outdoor circuit uses the existing park, steps, quay, pier and grove route. Its longest interval was 260.6 ms by the park at the start of lap two. The [town circuit](#sustained-walking-circuit) includes the square, harbour, terrace, café, rooftop and rest. The first and last five minutes averaged 41.78 and 46.57 fps in Smooth, and 37.59 and 30.21 in the first Stop motion run. The slowest individual minutes on those walks averaged 33.05 and 17.33 fps.
+
+**Late slowdown.** The first 30-minute Stop motion walk had 47 intervals longer than 250 ms. They were all in the final 38 seconds across the terrace, café, roof, streets and seated view. The worst was 1.69 s. The drawing buffer stayed at 1003 × 598. The final three menu samples showed reduced effects. A fresh 30-minute run of the same route, file and mode averaged 38.11 fps. It started at 31.39 fps and ended at 39.70 fps over the first and last five minutes, with 42 intervals above 250 ms. All 42 of those intervals fell in the opening lap. The first lap averaged 5.78 fps and the last 28 minutes averaged 39.37 fps with a 133.4 ms maximum. Aggregate Windows processor utilisation reached 99% near the end of that first minute. The Windows samples cover the repeat only. The two clusters of stalls were a few minutes apart, at different points along the route. The cause is unresolved.
+
+**Fresh launch.** A separate five-minute Stop motion run at the same settings averaged 32.47 fps in the first minute and 33.09 fps overall. The longest interval was 249.8 ms. Keep Smooth and Auto as the starting point for this machine.
+
+| Route | Internal sizes (frames at each size) |
+| --- | --- |
+| Cove · Smooth | 1280 × 764 (2,654), 1157 × 691 (11,467) |
+| Cove · Stop motion | 1280 × 764 (9,308), 1157 × 691 (3,614) |
+| Outdoors · Smooth | 1280 × 764 (1,581), 1157 × 691 (805), 1003 × 598 (11,406) |
+| Town · Smooth | 1280 × 764 (77), 1157 × 691 (933), 1003 × 598 (76,900) |
+| Town · Stop motion | 1280 × 764 (7,980), 1157 × 691 (22,181), 1003 × 598 (35,653) |
+| Town repeat · Stop motion | 1003 × 598 (68,602) |
+| Town launch · Stop motion | 1157 × 691 (9,926) |
+
+Auto chose different drawing sizes across the runs. Compare the observed play rates together with the internal resolution. The C8.1 outdoor and town walks used 1157 × 691 throughout. This is one PC without a temperature sensor reading. The timings do not predict iPhone performance.
+
+Run one benchmark at a time with other graphics tests closed. Choose a new folder for each set. These commands use the normal animation frame clock, with no screen captures during a timed lap.
+
+~~~powershell
+$root = 'work/qa-clay-c9/repeat'
+function Measure-CoveWalk([string]$name, [string[]]$options) {
+    $env:PORTO_SHOTS = "$root/$name"
+    node tests/endurance.mjs "outputs/clay/Porto Miao.html" @options
+    if ($LASTEXITCODE) { throw "Failed on $name" }
+}
+try {
+    Measure-CoveWalk 'beach-smooth' @('--beach','--minutes=5')
+    Measure-CoveWalk 'beach-motion' @('--beach','--minutes=5','--stop-motion')
+    Measure-CoveWalk 'oldtown' @('--scenery','--minutes=5')
+    Measure-CoveWalk 'smooth' @('--minutes=30')
+    Measure-CoveWalk 'stop' @('--minutes=30','--stop-motion')
+    Measure-CoveWalk 'stop-repeat' @('--minutes=30','--stop-motion')
+    Measure-CoveWalk 'stop-start' @('--minutes=5','--stop-motion')
+} finally {
+    Remove-Item Env:PORTO_SHOTS -ErrorAction SilentlyContinue
+}
+~~~
+
+### C9 rendering checks
+
+For each stationary view, `--measure` uses the median of 25 frames after three warm-up frames at 1280 × 764. The test includes a blocking, one-pixel WebGL readback every frame. Use the timed walks above to judge actual play. The view into town from the foam submits the most triangles. The huts have the most draws.
+
+| View | High draws | High triangles | High ms | Eco draws | Eco triangles | Eco ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Park steps | 170 | 188,796 | 45.8 | 166 | 171,568 | 26.3 |
+| First sand | 114 | 164,380 | 42.4 | 112 | 158,456 | 22.9 |
+| Foam looking inland | 388 | 599,736 | 59.2 | 378 | 552,082 | 38.3 |
+| Along the huts | 228 | 294,038 | 48.9 | 221 | 277,730 | 30.2 |
+| Bathing huts | 413 | 515,072 | 59.6 | 403 | 466,206 | 36.1 |
+| Blue boat | 373 | 468,694 | 53.0 | 360 | 429,494 | 32.9 |
+| Boardwalk | 282 | 308,754 | 46.3 | 273 | 293,364 | 29.0 |
+| East gate | 227 | 252,302 | 42.7 | 215 | 238,662 | 28.1 |
+
+At the fixed starting view, High used 326 draws, 481,072 triangles and 46.7 ms at 1280 × 764. Eco used 316 draws, 413,768 triangles and 28.9 ms. The separate stationary Auto traces had warmed median intervals of 16.7 ms at 800 × 500, 33.3 ms at 1280 × 764 and 33.3 ms at 1920 × 1080. The 1080p window settled at 1192 × 670 internally. All three kept soft focus available. The software-only SwiftShader smoke test took 1,116.8 ms per frame at the median, so use hardware WebGL for play.
+
+See `work/qa-clay-c9/` for `clean-35e21c3/rebuild.log`, the current route logs listed in `checks.json`, `cove/` pictures, High and Eco `cove.json`, `Postcards.html` and the seven `endurance.json` reports. The `stop-repeat-monitor.csv` file contains five-second readings of aggregate processor performance, utilisation and available memory.
+
 ## Clay Edition C8.1 · The Lemon Grove · 14 December 2026
 
-The four views in the playtest report are Windmill Park, the west pier, Sunset Terrace and the quay. Open [the local game](../outputs/clay/Porto%20Miao.html) or [compare the two builds](../work/qa-clay-c81/Compare.html). The comparison has five desktop, four phone and four Eco pairs. It uses the original PNGs, works offline and weighs 72.8 MB on its own. The actual game is **1,107,102 bytes**, up 8,001 bytes from C8. A clean archive of `src/` at `fdf6f24` with `npm.cmd ci --offline` reproduced both HTML files. SHA-256 is `6f36bd61e64ed00310b3811a3b1e765ed8d6a703e20d5d270d96f953d1c849a3`.
+The four views in the playtest report are Windmill Park, the west pier, Sunset Terrace and the quay. Open [C8.1](../outputs/clay-c81/Porto%20Miao.html) or [compare the two builds](../work/qa-clay-c81/Compare.html). The comparison has five desktop, four phone and four Eco pairs. It uses the original PNGs, works offline and weighs 72.8 MB on its own. The actual game is **1,107,102 bytes**, up 8,001 bytes from C8. A clean archive of `src/` at `fdf6f24` with `npm.cmd ci --offline` reproduced both HTML files. SHA-256 is `6f36bd61e64ed00310b3811a3b1e765ed8d6a703e20d5d270d96f953d1c849a3`.
 
 The previous C8 files are in `outputs/clay-c8/` from `6291a85`. Close the game and copy both back into `outputs/clay/` to restore it at the same URL. Keep the same browser profile. The book, slot IDs, JSON edition and device preferences stay unchanged. Export each cat before changing file locations.
 
@@ -28,7 +178,7 @@ function Save-SceneryView([string]$name, [string[]]$options) {
 }
 try {
     foreach ($version in @('c8','after')) {
-        $env:PORTO_GAME = if ($version -eq 'c8') { '../outputs/clay-c8/Porto Miao.html' } else { '../outputs/clay/Porto Miao.html' }
+        $env:PORTO_GAME = if ($version -eq 'c8') { '../outputs/clay-c8/Porto Miao.html' } else { '../outputs/clay-c81/Porto Miao.html' }
         Save-SceneryView "$version/postcards" @('--large','--postcards')
         Save-SceneryView "$version/phone" @('--touch','--postcards')
         Save-SceneryView "$version/high" @('--measure')
@@ -92,11 +242,11 @@ $root = 'work/qa-clay-c81/repeat'
 $env:PORTO_SHOTS = "$root/outdoor-c8"
 node tests/endurance.mjs "outputs/clay-c8/Porto Miao.html" --scenery --minutes=5
 $env:PORTO_SHOTS = "$root/outdoor-c81"
-node tests/endurance.mjs --scenery --minutes=5
+node tests/endurance.mjs "outputs/clay-c81/Porto Miao.html" --scenery --minutes=5
 $env:PORTO_SHOTS = "$root/n95-smooth"
-node tests/endurance.mjs --minutes=30
+node tests/endurance.mjs "outputs/clay-c81/Porto Miao.html" --minutes=30
 $env:PORTO_SHOTS = "$root/n95-held"
-node tests/endurance.mjs --minutes=30 --stop-motion
+node tests/endurance.mjs "outputs/clay-c81/Porto Miao.html" --minutes=30 --stop-motion
 Remove-Item Env:PORTO_SHOTS
 ~~~
 
@@ -110,9 +260,9 @@ Remove-Item Env:PORTO_SHOTS
 
 The art experiment is local to `experiment/clay-piazza` on the 4.4 playtest from `feature/life-in-the-piazza` at `98b6c23`. Local main holds v4.3.0. See [the handover](../HANDOVER.md) for the source checkpoints. Builds, QA frames and the optional reference image stay out of Git.
 
-The build and preview use `outputs/clay/`. C8.1 keeps the C8 file location and edition 4 book, including the separate Workshop and soft focus preferences. Each cat can also be exported as JSON. The optional `porto-miao-clay-animation-1` key stores a device preference for `smooth` or `stop`. C6 ignores it. No story migration is needed.
+The build and preview use `outputs/clay/`. C9 keeps the C8.1 file location and edition 4 book, including the separate Workshop and soft focus preferences. Each cat can also be exported as JSON. The optional `porto-miao-clay-animation-1` key stores a device preference for `smooth` or `stop`. C6 ignores it. No story migration is needed.
 
-Close the game before a local rollback. Keep the same file URL and browser profile. For the older C7.8 build, copy both files from `outputs/clay-c78/` to `outputs/clay/`. C7.8 source and notes are preserved at `ec1037a`. For C7 before the wash and shirt fixes, copy both files from `outputs/clay-c7/` into `outputs/clay/`. The original C7 checkout is `52583b8`. The C6 backup is in `outputs/clay-c6/` at `452b464`. Older copies remain in `outputs/clay-c51/` at `4ca31ee` and `outputs/clay-c5/` at `64b738b`. Keep the regular 4.4 files under `outputs/` and the archived releases separate.
+Close the game before a local rollback. Keep the same file URL and browser profile. For C8.1 use both files in `outputs/clay-c81/` at `4dafd91` and for C8 use `outputs/clay-c8/` at `6291a85`. For the older C7.8 build, copy both files from `outputs/clay-c78/` to `outputs/clay/`. C7.8 source and notes are preserved at `ec1037a`. For C7 before the wash and shirt fixes, copy both files from `outputs/clay-c7/` into `outputs/clay/`. The original C7 checkout is `52583b8`. The C6 backup is in `outputs/clay-c6/` at `452b464`. Older copies remain in `outputs/clay-c51/` at `4ca31ee` and `outputs/clay-c5/` at `64b738b`. Keep the regular 4.4 files under `outputs/` and the archived releases separate.
 
 Rebuild before testing. The commands below assume the locked dependencies are installed in src and tests. Use the project root.
 
@@ -120,6 +270,9 @@ Rebuild before testing. The commands below assume the locked dependencies are in
 npm.cmd test --prefix src
 npm.cmd run build --prefix src
 node tests/verify.mjs
+node tests/cafe.mjs --clay --native --scenery
+node tests/cafe.mjs --clay --native --touch --scenery
+node tests/cafe.mjs --clay --native --eco --scenery
 node tests/cafe.mjs --clay --native --sunset --large
 node tests/cafe.mjs --clay --native --sunset --touch
 node tests/cafe.mjs --clay --native --sunset --eco --quick
@@ -140,9 +293,17 @@ node tests/cafe.mjs --piazza --native --stop-motion
 node tests/cafe.mjs --clay --native --homecoming
 node tests/cafe.mjs --clay --native --groom
 node tests/cafe.mjs --clay --native --groom --stop-motion
+$env:PORTO_SHOTS = 'work/qa-clay-c9/repeat/poses'
+node tests/cafe.mjs --clay --native --reel
+node tests/cafe.mjs --clay --native --reel --stop-motion
+Remove-Item Env:PORTO_SHOTS
+node tests/upgrade.mjs --native "outputs/clay-c81/Porto Miao.html"
 node tests/upgrade.mjs --native "outputs/clay-c8/Porto Miao.html"
 node tests/upgrade.mjs --native "outputs/clay-c78/Porto Miao.html"
 node tests/upgrade.mjs --native "outputs/clay-c7/Porto Miao.html"
+node tests/upgrade.mjs --native "outputs/clay-c6/Porto Miao.html"
+node tests/upgrade.mjs --native "outputs/clay-c51/Porto Miao.html"
+node tests/upgrade.mjs --native "outputs/clay-c5/Porto Miao.html"
 node tests/cafe.mjs --piazza --native
 node tests/cafe.mjs --routines --native
 node tests/cafe.mjs --curious --native
@@ -155,7 +316,7 @@ node tests/graphics.mjs --native --wide
 node tests/offline.mjs
 ~~~
 
-The browser checks use isolated, offline Chrome profiles. `--native` lets Chrome choose its graphics backend. Without it, game tests request SwiftShader. The benchmark reports the actual renderer in `tests/graphics.mjs`. With the older clay builds available, run `node tests/upgrade.mjs --native` for C6, `node tests/upgrade.mjs --native "outputs/clay-c51/Porto Miao.html"` for C5.1 and `node tests/upgrade.mjs --native "outputs/clay-c5/Porto Miao.html"` for C5. Each check creates a disposable copy at a stable file URL, starts two slots with different progress, replaces that temporary HTML with C8.1, then compares both stories. It checks existing and corrupted preferences, an Eco slot and a blocked storage write. The C8, C7.8, C7 and C6 cases also swap back to the earlier version, then forward again, checking the entire held book in both directions.
+The browser checks use isolated, offline Chrome profiles. `--native` lets Chrome choose its graphics backend. Without it, game tests request SwiftShader. The benchmark reports the actual renderer in `tests/graphics.mjs`. The seven upgrade checks use the older HTML files kept on this PC. Each one creates a disposable copy at a stable file URL, starts two slots with different progress, replaces that temporary HTML with C9, then compares both stories. It checks existing and corrupted preferences, an Eco slot and a blocked storage write. The C8.1, C8, C7.8, C7 and C6 cases also swap back to the earlier version, then forward again, checking the entire held book in both directions.
 
 The sunset check opens a day 34 save at 20:03 and goes through Sit, the free camera, Face camera, the petal, the follow view, Wave and Wash. It checks that moving markers stay on screen without measuring their width and that the held story is unchanged. The large view uses 1670 × 942. The phone starts at 430 × 745 CSS pixels at 3× density, rotates, then checks 320 × 568, 390 × 844 and 844 × 390. The touch run also sets explicit safe area insets for 430 × 932 and 390 × 844, then the reverse orientations. It exercises editing, speech markers, Actions, camera and Workshop controls, and keeps the 3D canvas edge to edge. Chrome touch emulation tests layout and input. Safari, thermal behaviour and the feel of the controls still need a physical iPhone. Use `--quick` to stop at the portrait.
 
@@ -169,7 +330,7 @@ The piazza run checks the afternoon visitors, the indoor reply to a meow, closin
 
 The routines run checks the journal, a paused menu and clock skip, the 150-second warning, tapping Stay together, meowing, nuzzling, automatic farewell, re-invitation and an indoor exit. It checks the view beside the flower wall and the journal at phone width. The curious run checks both boxes, sniffing, following on the street and inside the café, and the pastry case. The café run checks the round trip, the spoon and Celia’s reaction, slot import and recall. Keyboard, mouse and touch emulation run in an isolated Chrome profile. The browser checks use a controlled clock for movement. The offline benchmark uses the normal clock. Use a physical device for hardware and touch performance.
 
-The simulation walks all 30 scheduled legs against the built town, checks overnight plans, encounters and wake-ups, and exercises return paths from the café. It also checks that departures skirt a stationary player on open ground, that the warning appears only once per walk and that a roof or jump suspends quiet time. Use the game clock for daily plans and active play seconds for the warning and farewell. Keep path and timer fields out of saved stories.
+The simulation walks all 33 scheduled legs against the built town, checks overnight plans, encounters and wake-ups, and exercises return paths from the café. It also checks that departures skirt a stationary player on open ground, that the warning appears only once per walk and that a roof or jump suspends quiet time. Use the game clock for daily plans and active play seconds for the warning and farewell. Keep path and timer fields out of saved stories.
 
 The simulation suite checks all five companions at four movement speeds and at rest, the nuzzle threshold, turn clearance, both boxes, attention priority and spoon bounces at three time steps. The nominal following distance is measured along the trail. Sideways movement on open ground increases the straight-line distance, and corners and obstacles can reduce it. Check the window seat and rooftop rugs separately because their closer shared nap positions are intentional.
 
