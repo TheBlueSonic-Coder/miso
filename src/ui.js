@@ -1,4 +1,5 @@
 import {buildings,clamp,cos,sin,TAU,PI,zones} from './engine.js';
+import {shoreDistance} from './shore.js';
 import {entrance} from './cafe.js';
 import {fishData} from './world.js';
 import {trellises,perches,jumps,beams} from './roofs.js';
@@ -107,21 +108,43 @@ export function bindControls(S,menu,interact,meow,jump,release,cancel){
 }
 function drawMap(S,high,local=false){
  const c=$('#mapview'),g=c.getContext('2d');g.scale(2,2);
- let u=x=>300+x*7,k=z=>199+z*6;
+ const sx=6.45,sz=5.35,u=x=>291+x*sx,k=z=>163+z*sz;
  function rect(x,y,w,h,fill,r=0){g.fillStyle=fill;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
  function dot(x,y,r,fill){g.fillStyle=fill;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}
  rect(0,0,600,464,'#66cddd',26);
  for(let j=0;j<65;j++){let x=(j*109+14)%599,y=(j*157+8)%463;rect(x,y,13,2,'#94e1e2',1)}
- rect(55,97,490,341,'#a5ede1',23);
- zones.forEach(([x,x2,z,z2],i)=>rect(u(x),k(z),7*(x2-x),6*(z2-z),i?'#bd8963':'#f6e5b9',i?2:14));
- for(let [x,z,w,h] of [[-9,27,8,12],[12,27,20,11],[16,-11,16,12]])rect(u(x),k(z),w*7,h*6,'#b3cd71',10);
- for(let {x,z,w,d} of buildings){
-  rect(u(x-w/2),k(z-d/2)+3,w*7,d*6,'#d1905c',5);rect(u(x-w/2),k(z-d/2),w*7,d*6,'#efad79',5);rect(u(x-w/2)+2,k(z),w*7-4,1,'#fbd5ad')
+ rect(58,64,466,328,'#a5ede1',23);
+ // Follow the physical coastline, including the two outcrops and inlet.
+ for(let i=0;i<238;i++){
+  const x=7+i/6.4;
+  if(x>43.4)break;
+  let a=x<34?39.4:21;
+  while(a<54){
+   while(a<54&&shoreDistance(x,a)<=0)a+=.105;
+   if(a>=54)break;
+   let b=a;
+   while(b<54&&shoreDistance(x,b)>0)b+=.105;
+   g.fillStyle='#aeefe2';g.fillRect(u(x),k(a)-4,1.6,(b-a)*sz+10);
+   g.fillStyle='#f7b568';g.fillRect(u(x),k(a),1.6,(b-a)*sz);
+   if(b-a>2.1){g.fillStyle='#ffda8e';g.fillRect(u(x),k(a)+3,1.6,(b-a)*sz-9)}
+   a=b
+  }
  }
- rect(u(-21.45),k(20.64),70,44,'#d3ba8a',5);dot(u(-3),k(-3.28),16,'#cda077');dot(u(-3),k(-3.28),13,'#5ec2cc');dot(u(-3),k(-3.28),5,'#fcfcde');
+ zones.forEach(([x,x2,z,z2],i)=>rect(u(x),k(z),sx*(x2-x),sz*(z2-z),i?'#bd8963':'#f6e5b9',i?2:14));
+ for(let [x,z,w,h] of [[-9,27,8,12],[12,27,20,11],[16,-11,16,12]])rect(u(x),k(z),w*sx,h*sz,'#b3cd71',10);
+ for(let {x,z,w,d} of buildings){
+  rect(u(x-w/2),k(z-d/2)+3,w*sx,d*sz,'#d1905c',5);rect(u(x-w/2),k(z-d/2),w*sx,d*sz,'#efad79',5);rect(u(x-w/2)+2,k(z),w*sx-4,1,'#fbd5ad')
+ }
+ rect(u(-21.45),k(20.64),64,39,'#d3ba8a',5);dot(u(-3),k(-3.28),16,'#cda077');dot(u(-3),k(-3.28),13,'#5ec2cc');dot(u(-3),k(-3.28),5,'#fcfcde');
  dot(u(3.68),k(35.8),17,'#db7858');
+ for(const [x,c] of [[18.86,'#e5654d'],[21.34,'#118a99'],[23.82,'#e9a12c']]){
+  rect(u(x)-6,k(41.52)-4,12,9,c,2);rect(u(x)-4,k(41.52)-2,8,2,'#ffefce',1)
+ }
+ for(const [x,z] of [[12.4,40],[34,26.4]]){
+  dot(u(x),k(z),6,'#d49758');dot(u(x),k(z),4,'#fff2cb')
+ }
  if(!high){
- for(let [x,z,name] of [[-5,-19,'Porto Miao'],[-23,10.2,'Market Lane'],[24,-10.9,'Lemon Grove'],[0,-1.5,'Piazza del Sole'],[-16,28.5,'Sunset Terrace'],[10,37.5,'Windmill Park'],[0,16.5,'Via del Vento']]){
+ for(let [x,z,name] of [[-5,-19,'Porto Miao'],[-23,10.2,'Market Lane'],[24,-13.5,'Lemon Grove'],[0,-1.5,'Piazza del Sole'],[-16,28.5,'Sunset Terrace'],[.5,38.5,'Windmill Park'],[25.3,47.27,'Cala dei Limoni'],[0,16.5,'Via del Vento']]){
   g.textAlign='center';g.font='600 14px Fredoka, sans-serif';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#fff4d8';g.strokeText(name,u(x),k(z));g.fillStyle='#5f4839';g.fillText(name,u(x),k(z))
  }
  if(local){
@@ -311,10 +334,10 @@ export function showMenu(S,menu,save,home,reset){
   const extra=document.createElement('div');extra.className='row';p.querySelector('.guide').after(extra);
   const btn=(label,fn)=>{const b=document.createElement('button');b.className='action';b.textContent=label;b.onclick=fn;extra.appendChild(b)};
   btn('Journal',()=>menu('journal'));btn('Town life',()=>menu('life'));btn('Rooftops',()=>menu('roofs'));
-  if(S.home!=null||S.bond===4){
+  {
    const houses=document.createElement('div');houses.className='row';
-   houses.innerHTML=(S.home!=null?'<button id="roofHome" class="action">Rooftop home</button>':'')+(S.bond===4?'<button class="action" id="visitCafe">Caffè Sole</button>':'');
-   extra.after(houses);if($('#visitCafe'))$('#visitCafe').onclick=S.visitCafe;if($('#roofHome'))$('#roofHome').onclick=S.recall
+   houses.innerHTML='<button id="beach" class="action">Visit beach</button>'+(S.home!=null?'<button id="roofHome" class="action">Rooftop home</button>':'')+(S.bond===4?'<button class="action" id="visitCafe">Caffè Sole</button>':'');
+   extra.after(houses);$('#beach').onclick=S.visitBeach;if($('#visitCafe'))$('#visitCafe').onclick=S.visitCafe;if($('#roofHome'))$('#roofHome').onclick=S.recall
   }
   p.lastElementChild.textContent=S.save?'Your progress saves in this browser.':'Progress lasts until this tab closes.';
   const workshop=document.createElement('button');workshop.id='openWorkshop';

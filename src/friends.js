@@ -1,3 +1,4 @@
+import {terrain} from './shore.js';
 import {lerp,clamp,sin,cos,PI,floorAt,inside,blocks,onLand} from './engine.js';
 import {lookOf} from './looks.js';
 import {loadTown,saveTown} from './neighbours.js';
@@ -50,7 +51,7 @@ export function leaveTrail(c){
 // The trail is the safe centre line. On clear, level ground walk slightly
 // beside it, keeping the player in view. Taper back before lips and obstacles.
 function clearGround(x,z){
- return onLand(x,z,.34)&&!blocks.some(b=>b.bottom<1.25&&b.top>.05&&inside(b,x,z,.34))
+ return onLand(x,z,.34)&&!blocks.some(b=>b.bottom<1.25&&b.top>terrain(x,z)+.05&&inside(b,x,z,.34))
 }
 export function walkTrail(c,cat,dt,rest,restPoint=null){
  const oldX=c.x,oldZ=c.z;
@@ -108,7 +109,7 @@ function trace(c,cat,dt,rest,restPoint){
     if(!onLand(x,z,.34))continue;
     const y=floorAt(x,z,cat.y+1.45,.18);
     if(Math.abs(y-cat.y)>.62||blocks.some(b=>inside(b,x,z,.31)&&!b.surface&&b.top>y+.18&&b.bottom<y+1.2))continue;
-    if(c.y===0&&y===0&&[.25,.5,.75].some(f=>!clearGround(lerp(c.x,x,f),lerp(c.z,z,f))))continue;
+    if(c.y<=0&&y<=0&&[.17,.34,.5,.67,.83].some(f=>!clearGround(lerp(c.x,x,f),lerp(c.z,z,f))))continue;
     const cost=Math.hypot(c.x-x,c.z-z)+2*Math.abs(y-cat.y)+3.7*Math.abs(1-Math.abs(n));
     if(cost<best){best=cost;c.beside={x,y,z}}
    }
@@ -116,7 +117,7 @@ function trace(c,cat,dt,rest,restPoint){
   if(c.beside){
    const dst=c.beside,d=dist(c,dst),f=clamp(dt*4.4/Math.max(d,.01),0,1);
    const facing=d>.42?Math.atan2(c.x-dst.x,c.z-dst.z):rest?cat.yaw:Math.atan2(c.x-cat.x,c.z-cat.z);
-   c.x=lerp(c.x,dst.x,f);c.z=lerp(c.z,dst.z,f);c.y=lerp(c.y,dst.y,f);
+   c.x=lerp(c.x,dst.x,f);c.z=lerp(c.z,dst.z,f);c.y=dst.y<=0&&c.y<=0?terrain(c.x,c.z):lerp(c.y,dst.y,f);
    c.yaw+=Math.atan2(sin(facing-c.yaw),cos(facing-c.yaw))*(1-Math.exp(-dt*10));
    c.speed=Math.min(d/dt,4.4);
    c.sleeping=rest&&d<.14;list.splice(0,list.length,record(c),record(cat));return

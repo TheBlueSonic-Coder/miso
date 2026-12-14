@@ -1,4 +1,5 @@
 import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clamp,lerp,v,spots,blocks,inside,move,floorAt,spot,painted,visibility,geo,shadowResolution,autoBudget,canRestore,recoveryFrames} from './engine.js';
+import {coveStart,inCove} from './shore.js';
 import {moving,prepareMotion,drawMotion} from './motion.js';
 import {drawClay} from './finish.js';
 import {readFocus,portraitFrame} from './focus.js';
@@ -452,6 +453,10 @@ function recall(p){
  airSpeed=nap=0;grounded=.12;cameraY=cat.y;near=null;message=speech=0;menu('')
 }
 S.recall=()=>recall(perches[S.home]);
+S.visitBeach=()=>{
+ recall(coveStart);cat.yaw=S.yaw=PI;S.pitch=.228;
+ if(S.companion){S.companion.yaw=PI;S.companion.z-=1.63;startTrail(S.companion,cat)}
+};
 function restoreCat(slot,data){
  if(S.established)farewell(true);
  Object.assign(S,data);book.active=slot;delete book.legacy;S.established=true;
@@ -849,7 +854,7 @@ function hud(dt,t){
  if(heartNum!==n){heartNum=n;$('#hearts').innerHTML=Array.from({length:5},(_,i)=>'<svg style="color:'+(i<n?'#f3625c':'#decfbd')+'"><use href="#heart"/></svg>').join('')}
  const {x,z}=cat;
  const high=cat.y>5.75;
- const title=S.insideCafe||cat.y<2.23&&dist(sill)<1.54?'Caffè Sole':high?(perches.find(p=>dist(p)<3.58)?.name||'The Rooftops'):z< -12?'Porto Miao':z>26?'Windmill Park':z>14?(x< -10?'Sunset Terrace':'Via del Vento'):x>15?'Lemon Grove':x< -14?'Market Lane':'Piazza del Sole';
+ const title=S.insideCafe||cat.y<2.23&&dist(sill)<1.54?'Caffè Sole':high?(perches.find(p=>dist(p)<3.58)?.name||'The Rooftops'):inCove(x,z)?'Cala dei Limoni':z< -12?'Porto Miao':z>26?'Windmill Park':z>14?(x< -10?'Sunset Terrace':'Via del Vento'):x>15?'Lemon Grove':x< -14?'Market Lane':'Piazza del Sole';
  if($('#place span').textContent!==title)$('#place span').textContent=title;
  near=null;let score=1;
  for(let a of S.insideCafe?roomSpots:[...pals,...balls,...spots,...butterflies,piazzaBox,...scents]){

@@ -1,4 +1,5 @@
 import {build} from 'esbuild';
+import {checkBeach} from './check-beach.mjs';
 import {checkClay} from './check-clay.mjs';
 import {checkScenery} from './check-scenery.mjs';
 import {checkAnimation} from './check-animation.mjs';
@@ -6,7 +7,7 @@ import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
-const src=await build({absWorkingDir:process.cwd(),stdin:{contents:"export * from './distance.js';export * from './animation.js';export * from './petal.js';export * from './focus.js';export * from './sculpt.js';export * from './lettering.js';export * from './clay.js';export * from './clay-settings.js';export * from './motion.js';export * from './world.js';export * from './engine.js';export * from './roofs.js';export * from './friends.js';export * from './summer.js';export * from './neighbours.js';export * from './residents.js';export * from './cats.js';export * from './looks.js';export * from './saves.js';export * from './studio.js';export * from './cafe.js';export * from './curiosity.js';export * from './streets.js';export * from './routines.js';export * from './piazza.js';export * from './wildlife.js';",resolveDir:process.cwd()},write:false,bundle:true,platform:'node',format:'cjs',plugins:[{
+const src=await build({absWorkingDir:process.cwd(),stdin:{contents:"export * from './shore.js';export * from './distance.js';export * from './animation.js';export * from './petal.js';export * from './focus.js';export * from './sculpt.js';export * from './lettering.js';export * from './clay.js';export * from './clay-settings.js';export * from './motion.js';export * from './world.js';export * from './engine.js';export * from './roofs.js';export * from './friends.js';export * from './summer.js';export * from './neighbours.js';export * from './residents.js';export * from './cats.js';export * from './looks.js';export * from './saves.js';export * from './studio.js';export * from './cafe.js';export * from './curiosity.js';export * from './streets.js';export * from './routines.js';export * from './piazza.js';export * from './wildlife.js';",resolveDir:process.cwd()},write:false,bundle:true,platform:'node',format:'cjs',plugins:[{
  name:'test',setup(b){b.onLoad({filter:/engine\.js$/},args=>({contents:fs.readFileSync(args.path,'utf8')
  .replace(/export const renderer=.*;/,'export const renderer={shadowMap:{},capabilities:{maxTextureSize:1024,getMaxAnisotropy:()=>2}};')
  .replace(/const el=document\.createElement.*?;\s*const tex=new T.CanvasTexture\(el\);/s,'const tex=new T.Texture();')}))}
@@ -15,9 +16,9 @@ let mod={exports:{}};Function('module','exports',src.outputFiles[0].text)(mod,mo
 const {blocks,onLand,inside,catData,fishData,spots,buildTown,floorAt,move}=mod.exports;
 checkAnimation(mod.exports);
 const walkers=mod.exports.createPeople(),patrons=mod.exports.createCustomers();buildTown(walkers,patrons);
-checkScenery(mod.exports);
+checkScenery(mod.exports);checkBeach(mod.exports);
 console.log('Solids',blocks.length,'interactions',spots.length);
-const grid=4,w=324,h=278,cells=new Float32Array(w*h).fill(-5),done=new Uint8Array(cells.length);
+const grid=4,w=344,h=332,cells=new Float32Array(w*h).fill(-5),done=new Uint8Array(cells.length);
 for(let i=0;i<cells.length;i++){
  let x=(i%w)/grid-40,z=Math.floor(i/w)/grid-28;
  if(onLand(x,z,.324)){
@@ -29,7 +30,7 @@ let index=(x,z)=>Math.round((x+40)*grid)+w*Math.round((z+28)*grid);
 const todo=[index(0,9)];done[todo[0]]=1;
 for(let k=0;k<todo.length;k++){
  let i=todo[k];
- for(let j of [i+w,i-w,i+1,i-1])if(!done[j]&&cells[j]>=0&&cells[j]-cells[i]<1.46){
+ for(let j of [i+w,i-w,i+1,i-1])if(!done[j]&&cells[j]>-1&&cells[j]-cells[i]<1.46){
   done[j]=1;todo.push(j)
  }
 }

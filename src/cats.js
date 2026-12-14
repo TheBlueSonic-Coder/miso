@@ -1,4 +1,5 @@
 import {T,scene,camera,group,orb,cyl,mesh,ring,shade,contactInk,inside,geo,PI,TAU,cos,sin,v,clamp,lerp,heightAt,support} from './engine.js';
+import {terrain,inCove} from './shore.js';
 import {clayMat} from './clay.js';
 import {poseTime,blinkPose,listenPose} from './animation.js';
 import {castShadows} from './cast.js';
@@ -446,13 +447,14 @@ export class Cat{
   p.rotation.z=this.bank+.029*pace*sin(beat)+(this.crouch||0)*.065*sin(t*24)+roll*(2.76+.26*sin(phase*6))+.08*knead*sin(t*8);
   invert.copy(p.quaternion).invert();
   const base=this.preview?null:support(this.x,this.z,this.y);
-  const floor=this.preview?this.y:base?heightAt(base,this.x,this.z):0;
-  const at=(x,z)=>base?.surface?.(x,z)??floor;
+  const floor=this.preview?this.y:base?heightAt(base,this.x,this.z):terrain(this.x,this.z);
+  const sand=!base&&!this.preview&&inCove(this.x,this.z);
+  const at=(x,z)=>sand?terrain(x,z):base?.surface?.(x,z)??floor;
   this.base=base;this.floor=floor;this.pawsDown=!airborne&&climb<.1;
   if(!this.preview)for(const b of [this.blob,this.contact]){
    b.position.set(this.x,floor+(base?.kind==='deck'?.075:base?.house?.047:.022),this.z);
    b.rotation.set(-PI/2-Math.atan((at(this.x,this.z+.07)-at(this.x,this.z-.07))/.14),0,Math.atan((at(this.x+.07,this.z)-at(this.x-.07,this.z))/.14),'ZXY');
-   if(!base?.surface)b.rotation.set(-PI/2,this.yaw,0,'YXZ');
+   if(!base?.surface&&!sand)b.rotation.set(-PI/2,this.yaw,0,'YXZ');
    b.visible=climb<.1&&(b===this.blob||this.y-floor<.35)
   }
   for(const {a,b,upper,heel,lower,paw} of this.legs){
@@ -476,7 +478,7 @@ export class Cat{
     z-=.307*sit+.224*nap+.215*claw;
     x+=.119*a*sit
    }
-   if(base?.surface&&!airborne&&!climb){
+   if((base?.surface||sand)&&!airborne&&!climb){
     const ox=(x*cos(this.yaw)+z*sin(this.yaw))*this.bodySize,oz=(z*cos(this.yaw)-x*sin(this.yaw))*this.bodySize;
     y+=clamp((at(this.x+ox,this.z+oz)-floor)/this.bodySize,-.167,.167)
    }
@@ -646,7 +648,7 @@ function pawShadows(a){
  for(const {paw} of a.legs){
   foot.set(0,0,-.064).applyMatrix4(paw.matrixWorld);
   if(base&&!inside(base,foot.x,foot.z,.02))continue;
-  const ground=base?.surface?.(foot.x,foot.z)??floor;
+  const ground=!base&&floor<0?terrain(foot.x,foot.z):base?.surface?.(foot.x,foot.z)??floor;
   const reach=clamp(1-(foot.y-ground-.113*size)/(.17*size),0,1);
   if(reach<.06)continue;
   foot.y=ground+contact.position.y-floor+.002;

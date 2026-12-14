@@ -32,8 +32,9 @@ export function daylight(h){
  return {day,warm,night,sun,moonlight,
   moon:v(.122*cos(a*PI/9),.265*sin(a*PI/9)+.015,-.98).normalize()}
 }
-const uni={palm:{value:surface},pressure:{value:1},uDay:{value:1},uGold:{value:0},uNight:{value:0},uMoonlight:{value:0},uSun:{value:v()},uMoon:{value:v()},time:{value:0},uWarm:{value:0}};
-const header=`varying vec3 wp;
+export const seaLight={palm:{value:surface},pressure:{value:1},uDay:{value:1},uGold:{value:0},uNight:{value:0},uMoonlight:{value:0},uSun:{value:v()},uMoon:{value:v()},time:{value:0},uWarm:{value:0}};
+const uni=seaLight;
+const weather=`
  uniform float uDay,uGold,uNight,uMoonlight,time,uWarm;
  uniform vec3 uSun,uMoon;
  uniform sampler2D palm;
@@ -43,6 +44,7 @@ const header=`varying vec3 wp;
  }
  vec3 haze(){return blendSky(vec3(.78,.917,1.),vec3(1.,.647,.423),vec3(.157,.24,.424));}
 `;
+const header='varying vec3 wp;\n'+weather;
 const skySource=header+`
  float hash(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
  void main(){
@@ -85,8 +87,8 @@ const skySource=header+`
    gl_FragColor=vec4(pow(max(col,vec3(0.)),vec3(2.2)),1.);
    #include <colorspace_fragment>
  }`;
-const seaSource=header+`
- void main(){
+export const seaColour=weather+`
+ vec3 seaAt(vec3 wp){
   vec2 delta=wp.xz-cameraPosition.xz;
   float f=distance(wp.xz,vec2(0.,12.));
   float d=length(delta);
@@ -107,6 +109,13 @@ const seaSource=header+`
   vec3 farC=blendSky(vec3(.041,.477,.819),vec3(.314,.235,.628),vec3(.067,.119,.321));
   vec3 col=mix(nearC,farC,smoothstep(27.,67.,f+rip*2.));
   col+=(vec3(.087,.126,.121)*rip+detail*smoothstep(.61,.976,rip)*.124)*(.621+.379*uDay);
+  // Sunlit shallows trace the cove round the east headland, then
+  // dissolve into the very same offshore rollers as the harbour.
+  vec2 cove=vec2(max(max(10.-wp.x,wp.x-41.),0.),max(max(39.-wp.z,wp.z-49.),0.));
+  float bay=min(length(cove),length(vec2(wp.x-40.,max(abs(wp.z-34.)-8.,0.))));
+  float shallow=1.-smoothstep(.6,9.3,bay+.43*rip);
+  vec3 lagoon=blendSky(vec3(.146,.816,.788),vec3(.372,.616,.778),vec3(.065,.316,.417));
+  col=mix(col,lagoon+(.036+.046*uDay)*rip+vec3(.14,.15,.12)*rippleEdge,shallow*.94);
   col+=pressure*vec3(.041,.073,.084)*stamp.g;
   col+=rippleEdge*mix(vec3(.118,.192,.179),vec3(.253,.092,.119),uGold);
   vec2 eye=normalize(delta);
@@ -115,7 +124,11 @@ const seaSource=header+`
   float streak=.09+.092*rip+.493*smoothstep(.299,.78,rip)+.144*rippleEdge;
   col+=(b*vec3(.978,.545,.183)+m*vec3(.54,.69,.846))*streak;
   col+=uWarm*vec3(.09,.022,-.058);
-  gl_FragColor=vec4(pow(max(mix(col,haze(),smoothstep(50.,170.,d)),vec3(0.)),vec3(2.2)),1.);
+  return pow(max(mix(col,haze(),smoothstep(50.,170.,d)),vec3(0.)),vec3(2.2));
+ }`;
+const seaSource='varying vec3 wp;\n'+seaColour+`
+ void main(){
+  gl_FragColor=vec4(seaAt(wp),1.);
   #include <colorspace_fragment>
  }`;
 let sky;
@@ -134,6 +147,8 @@ export function makeSky(){
  void main(){
   vec3 p=position;
   p.z=.081*sin(p.y*1.04+.627*sin(p.x*.36+time*.673)-time*.717)+.042*sin(p.x*.814+p.y*.41+time*.741);
+  float calm=(1.-smoothstep(16.,25.,abs(p.x-26.)))*(1.-smoothstep(13.,22.,abs(-p.y-39.)));
+  p.z*=1.-.96*calm;
   wp=(modelMatrix*vec4(p,1.)).xyz;
   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
  }`;

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {terrain,beachLand} from './shore.js';
 import {clayTouch} from './imprint.js';
 import {atDistance,streetScreens,screened,distantShape,softSphere,instancePool,startPool,submitInstance,endPool} from './distance.js';
 import {clay,clayMat,packedRecipes} from './clay.js';
@@ -267,10 +268,10 @@ export function wall(x,z,w,d,top=8,bottom=0,kind='solid'){
 export function spot(x,z,r,label,action,y=0){let it={x,z,r,label,action,y};spots.push(it);return it}
 export const inside=(b,x,z,r=0)=>x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r;
 export const zones=[[-34,34,-16,40],[-24,-20,-27,-15],[10,14,-25,-15],[33,40,10,14],[-40,-33,21,25]];
-export function onLand(x,z,pad=.28){return zones.some(([l,r,b,f])=>x>=l+pad&&x<=r-pad&&z>=b+pad&&z<=f-pad)}
+export function onLand(x,z,pad=.28){return beachLand(x,z,pad)||zones.some(([l,r,b,f])=>x>=l+pad&&x<=r-pad&&z>=b+pad&&z<=f-pad)}
 export function heightAt(b,x,z){return b.surface?b.surface(x,z):b.top}
 export function support(x,z,y=20,r=.25){
- let best=null,floor=0;
+ let best=null,floor=terrain(x,z);
  for(const b of blocks){
   if(b.top<floor||!inside(b,x,z,b.kind==='beam'?.11:b.house?.105:r))continue;
   let h=heightAt(b,x,z);
@@ -279,7 +280,7 @@ export function support(x,z,y=20,r=.25){
  return best
 }
 export function floorAt(x,z,y=20,r=.25){
- let b=support(x,z,y,r);return b?heightAt(b,x,z):0
+ let b=support(x,z,y,r);return b?heightAt(b,x,z):terrain(x,z)
 }
 export function move(body,dx,dz,r,head,limit=true){
  let hitX=false,hitZ=false;

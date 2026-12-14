@@ -5,7 +5,7 @@ import {sunsetStory} from './homecoming.mjs';
 // Advance the same number of frames for each camera in the two editions.
 export async function sunset({p,tick,shot}){
  const args=process.argv.slice(2),touch=args.includes('--touch'),eco=args.includes('--eco');
- const current=/C8(?:\.1)? ·/.test(await p.title());
+ const current=/C(?:8(?:\.1)?|9) ·/.test(await p.title());
  if(current){
   await p.waitForFunction(()=>getComputedStyle(document.querySelector('#name')).backgroundImage.includes('url('),null,{polling:50});
   await p.evaluate(()=>{

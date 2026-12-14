@@ -1,13 +1,14 @@
+import {terrain} from './shore.js';
 import {blocks,onLand,inside,move} from './engine.js';
 
 // Static geometry only. Build a small walking grid once per scene, after
 // its colliders exist. Search only on a change of destination.
-export function walkingMap(left=-40,back=-27,width=80,depth=67){
+export function walkingMap(left=-40,back=-27,width=86,depth=82){
  const step=.4,pad=.53,w=Math.ceil(width/step)+1,h=Math.ceil(depth/step)+1;
  const free=new Uint8Array(w*h),queue=new Int32Array(w*h),prev=new Int32Array(w*h);
  const point=i=>({x:left+i%w*step,z:back+Math.floor(i/w)*step});
  const cell=(x,z)=>Math.round((z-back)/step)*w+Math.round((x-left)/step);
- const solids=blocks.filter(b=>b.bottom<1.21&&b.top>.04&&b.kind!=='beam'&&b.right>=left-1&&b.left<=left+width+1);
+ const solids=blocks.filter(b=>b.bottom<1.21&&b.top>terrain(b.x,b.z)+.04&&b.kind!=='beam'&&b.right>=left-1&&b.left<=left+width+1);
  for(let i=0;i<free.length;i++){
   const {x,z}=point(i);
   free[i]=onLand(x,z,.36)&&!solids.some(b=>inside(b,x,z,pad))
@@ -84,5 +85,6 @@ export function walkPath(c,dt,speed){
  const stride=Math.min(d,speed*dt);
  c.speed=stride/dt;
  move(c,dx*stride/d,dz*stride/d,.32,1.21);
+ if(c.y<=0)c.y=terrain(c.x,c.z);
  if(Math.hypot(c.x-p.x,c.z-p.z)<.035)c.path.shift()
 }

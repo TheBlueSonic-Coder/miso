@@ -1,4 +1,5 @@
 import {T,scene,soft,sun,v,PI,clamp} from './engine.js';
+import {terrain,inCove,shoreDistance} from './shore.js';
 import {look} from './clay-settings.js';
 
 // The sun map is cached between changes of light. Project a few soft shapes
@@ -8,14 +9,20 @@ const direction=v(),point=v(),pose=new T.Object3D();
 let shapes,spread,elongation;
 function shadow(node,radius,localZ=0,localY=0){
  point.set(0,localY,localZ).applyMatrix4(node.matrixWorld);
- point.addScaledVector(direction,point.y);
+ point.addScaledVector(direction,point.y-terrain(point.x,point.z));
  const {x,z}=point;
  const r=radius*(1+spread*point.y),d=r*elongation;
  // End the projection before the sea wall. The piers have higher decks.
- const edge=Math.min(34-Math.abs(x),16+z,40-z);
+ const onSand=inCove(x,z),edge=onSand?shoreDistance(x,z):Math.min(34-Math.abs(x),16+z,40-z);
  if(edge<.05)return;
  const k=Math.min(1,edge/d);
- pose.position.set(x,.017,z);pose.scale.set(2*r*k,2*d*k,1);
+ const floor=terrain(x,z);
+ pose.position.set(x,floor+.017,z);
+ if(onSand){
+  pose.rotation.set(-PI/2-Math.atan((terrain(x,z+.08)-terrain(x,z-.08))/.16),0,Math.atan((terrain(x+.08,z)-terrain(x-.08,z))/.16),'ZXY');
+  pose.rotateZ(Math.atan2(direction.x,direction.z))
+ }else pose.rotation.set(-PI/2,Math.atan2(direction.x,direction.z),0,'YXZ');
+ pose.scale.set(2*r*k,2*d*k,1);
  pose.updateMatrix();
  shapes.setMatrixAt(shapes.count++,pose.matrix)
 }
@@ -30,7 +37,6 @@ export function castShadows(cats,people,customers){
  }
  direction.subVectors(sun.target.position,sun.position);
  direction.multiplyScalar(1/Math.max(1,-direction.y));direction.y=0;
- pose.rotation.set(-PI/2,Math.atan2(direction.x,direction.z),0,'YXZ');
  elongation=Math.sqrt(1+direction.lengthSq());
  spread=.049+.00135*look.shadow;
  shapes.material.opacity=clamp((sun.intensity-.29)*.205,.041,.458)*(1-.00229*look.shadow);
