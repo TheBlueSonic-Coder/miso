@@ -53,6 +53,53 @@ export const beachLoop=[
  [[12.4,39.57],[12.4,42.4],[13.5,44.3],[16.8,45.4],[21,45],[25,44.5],[31,45],[34.8,43.6],[36.9,40.3],[36.9,36],[36.4,32.6],[36.5,29.25],[35.5,27.2],[33.59,26.3]],
  [[33.59,26.3],[24.3,26.36],[17,26.45],[13,26.4],[12.35,25.7],[12.37,16.04],[11.28,15.22],[4,15.12],[1.72,14.32],[0.99,11.2],[0,9]]
 ].flat();
+// The full day is short enough to walk at a sample every six frames.
+// Check arrival, departure and schedule skips with the actual scene solids.
+export function checkBeachDay(m,visitors){
+ const {placeForHour,guideToCove,visitBeach,dayLength,onLand,terrain,blocks,inside}=m;
+ const hero={x:20,y:-.36,z:44.2},S={cat:hero,hour:5,time:0,day:1,still:false};
+ const hits=new Map(),nearby=new Map(),seen=new Set(),live=()=>visitors.filter(p=>p.active);
+ for(let frame=0;frame<dayLength*10;frame++){
+  S.time=frame/10;S.hour=S.time/dayLength*24;visitBeach(visitors,S,.1);
+  for(const p of live()){
+   seen.add(p.index);
+   assert.ok(Number.isFinite(p.angle+p.speed+p.step+p.y)&&onLand(p.x,p.z,.22),p.role+' on dry land at '+[p.x,p.z]);
+   assert.equal(p.y,terrain(p.x,p.z));
+   for(const b of blocks){
+    if(b.bottom>=p.y+1.67||b.top<=p.y+.08||!inside(b,p.x,p.z,.22))continue;
+    const key=[p.role,b.kind,b.x,b.z].join(' ');
+    if(!hits.has(key))hits.set(key,[p.x,p.z].map(n=>n.toFixed(2)))
+   }
+   for(const peer of live())if(peer.index>p.index){
+    const d=Math.hypot(peer.x-p.x,peer.z-p.z),key=p.role+' '+peer.role;
+    if(d<.619&&d<(nearby.get(key)?.[0]??1))nearby.set(key,[d,p.x,p.z].map(n=>n.toFixed(2)))
+   }
+  }
+ }
+ assert.equal(seen.size,visitors.length);
+ assert.deepEqual([[...hits],[...nearby]],[[],[]],'Beach visitor clearance '+JSON.stringify([[...hits],[...nearby]]));
+ for(const [hour,expected] of [[8,'mend'],[12,'build dig sun read'],[15,'build dig sun read serve'],[20,'stroll stroll'],[22.25,'']]){
+  S.hour=hour;visitBeach(visitors,S,0);assert.equal(live().map(p=>p.role).join(' '),expected)
+ }
+ S.hour=12;S.insideCafe=true;visitBeach(visitors,S,0);assert.equal(live().length,0);S.insideCafe=false;
+ const sunny={id:5};placeForHour(sunny,12);
+ Object.assign(hero,{x:12.4,y:0,z:37.64});
+ let calls=0;const call=()=>calls++;
+ S.companion={id:1};assert.equal(guideToCove(sunny,S,.01,call),false);
+ S.companion=null;
+ for(let i=0;i<610;i++){
+  hero.z=Math.min(45.12,37.64+i*.031);hero.y=terrain(hero.x,hero.z);
+  assert.equal(guideToCove(sunny,S,1/60,call),true,'Sunny at '+[i,sunny.x,sunny.z]);
+  assert.ok(onLand(sunny.x,sunny.z,.32));
+ }
+ assert.equal(calls,1);assert.equal(sunny.routinePose,'sit');assert.equal(S.companion,null);
+ assert.ok(Math.hypot(sunny.x-14.17,sunny.z-46.25)<.1);
+ assert.equal(guideToCove(sunny,S,33,call),false);
+ assert.equal(sunny.tour,0);placeForHour(sunny,12);Object.assign(hero,{y:0,z:37.64});
+ assert.equal(guideToCove(sunny,S,.01,call),false);
+ console.log('Cove visitor routes, changing shifts, empty nights and Sunny’s optional one-time guide passed.')
+}
+
 export function checkBeach(m){
  const {inCove,terrain,shoreDistance,waterReach,beachLand,move,onLand,blocks,inside,
   floorAt,walkPath,walkingMap,startTrail,walkTrail}=m;

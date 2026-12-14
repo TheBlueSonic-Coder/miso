@@ -130,7 +130,7 @@ export function beachPlay(S,fx){
    tracks.puff(tipX,pool?cat.y+.094:terrain(tipX,tipZ),tipZ,true);
    sound(pool?'wade':'splash');
    if(!pool){cat.hop=.58;cat.call=.37}
-   const friend=S.companion;
+   const friend=S.companion||S.pals?.find(c=>c.id===5&&(c.tour||c.routinePose==='sit'));
    if(friend&&dist(cat,friend)<4.12){
     friend.hop=pool?.284:.58;friend.happy=.825;friend.talk=1.47
    }

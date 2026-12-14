@@ -79,13 +79,15 @@ export function face(head,tone,dark,id){
   return [x*(1+.062*soft+.049*y),y+.018*x*x,z*(1+.042*soft)+.024*soft]
  });
  mesh(head,cheeks,tone,0,0,0,.475,.482,.441);
- orb(head,dark,0,.123,-.104,.507,.454,.436,18);
+ // Leave room beneath the sailor's cap, including its band at the back.
+ if(id===1)orb(head,dark,0,.097,-.077,.492,.312,.408,18);
+ else orb(head,dark,0,.123,-.104,.507,.454,.436,18);
  const lock=pressedBall('curl','coat',(x,y,z)=>[x+.36*y*y-.18*y,y,z+.136*sin(x*4-y)*(.7-y*.25)]);
  const fringe=id===0||id===2,part=id===4?-1:1;
  for(let j=-3;j<=3;j++){
   const a=j*.433;
   const sweep=fringe?.049*cos(a*2.8-.71):.044*sin(j*2+id);
-  const m=mesh(head,lock,dark,.361*sin(a),.367-.116*Math.abs(sin(a))+sweep,.269*cos(a),
+  const m=mesh(head,lock,dark,.361*sin(a),(id===1?.244:.367)-.116*Math.abs(sin(a))+sweep,.269*cos(a),
    .161,.158+.029*sin(2*j+id),.148);
   m.rotation.set(.22*cos(j+id),a*.81,.4*part-.49*sin(a))
  }

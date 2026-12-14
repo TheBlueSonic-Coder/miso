@@ -113,12 +113,12 @@ export function wildlife(){
  for(const b of birds)b.root.traverse(m=>{if(m.isMesh){m.userData.bird=b;pieces.push(m)}});
  const feathers=new T.InstancedMesh(pieces[0].geometry,new T.MeshLambertMaterial(),pieces.length);
  const flat=new T.PlaneGeometry(),shadows=new T.InstancedMesh(flat,soft,birds.length);
- const sparks=new T.InstancedMesh(flat,new T.MeshBasicMaterial({map:glowTexture(),opacity:.696,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),60);
+ const sparks=new T.InstancedMesh(flat,new T.MeshBasicMaterial({map:glowTexture(),opacity:.696,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),77);
  const dummy=new T.Object3D();
  for(const mesh of [feathers,shadows,sparks]){
   mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(mesh)
  }
- const lights=[[-2.4,3.7],[3.25,7.44],[-3.11,-3.55],[22.4,-4.53],[8.9,30.3],[19.7,32.6],[-19.4,5.8],[-23,20.52]];
+ const lights=[[-2.4,3.7],[3.25,7.44],[-3.11,-3.55],[22.4,-4.53],[8.9,30.3],[19.7,32.6],[-19.4,5.8],[-23,20.52],[14.34,45.41],[33.9,43.51],[37.44,32.61]];
  function draw(S,t){
   let n=0,h=0,l=0;
   for(const b of birds){

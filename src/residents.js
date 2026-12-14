@@ -2,6 +2,7 @@ import {T,scene,town,group,orb,box,ring,cyl,rock,line,plane,painted,wall,blockSh
 import {clayMat} from './clay.js';
 import {poseTime} from './animation.js';
 import {screened} from './distance.js';
+import {beachPose,dressVisitor} from './beach-day.js';
 import {piece,stripedShirt,face,expression,gesture} from './puppets.js';
 import {slab} from './mould.js';
 import {yarn} from './set-pieces.js';
@@ -46,7 +47,7 @@ function mug(g,x,y,z){
  ring(g,ivory,x+.13,y,z,.074,.019,12).rotation.x=0;cyl(g,ivory,x,y-.112,z,.203,.189,.026)
 }
 function human(p){
- const id=p.id,c=tones[id],dark=hair[id],shirt=stripes[id],cloth=apron[id];
+ const id=p.id,c=tones[id],dark=hair[id],shirt=p.shirt||stripes[id],cloth=p.cloth||apron[id];
  const root=group(null),hips=group(root,0,1.1,0),body=group(hips),head=group(body,0,1.224,0);
  const height=[1,1.056,.966,.896,1.024,.996,1.03,.95][id];
  const width=[1.019,1.09,.976,.933,.949,1.044,.986,.938][id];
@@ -119,7 +120,7 @@ function human(p){
  }
  if(id===1){
   orb(head,navy,0,.38,0,.536,.241,.507);
-  cyl(head,ivory,0,.327,0,.501,.502,.111,20);
+  cyl(head,ivory,0,.327,0,.523,.527,.111,20);
   orb(head,navy,0,.283,.422,.427,.042,.223);
   orb(head,dark,0,-.274,.129,.413,.277,.331);
   orb(head,c,0,-.194,.35,.184,.104,.103)
@@ -130,7 +131,22 @@ function human(p){
   box(head,ink,0,.042,.468,.15,.029,.026)
  }
  p.tray=group(body,0,.438,.71);
- if(p.guest){
+ if(p.beach){
+  if(p.role==='build'||p.role==='serve'){
+   cyl(head,0xf3c174,0,.356,0,.626,.621,.079,21);
+   orb(head,0xf1b860,0,.468,0,.432,.231,.431);
+   cyl(head,cloth,0,.446,0,.429,.46,.088,18)
+  }
+  if(p.role==='read'){
+   const book=group(body,0,.421,.661);book.rotation.x=-.548;
+   for(let side of [-1,1]){
+    const cover=group(book,side*.216,0,0,.291*side);
+    slab(cover,0x167886,0,0,0,.449,.532,.059,.026);
+    slab(cover,ivory,0,0,-.043,.429,.504,.064,.026)
+   }
+   p.paper=book
+  }
+ }else if(p.guest){
   cyl(p.tray,ivory,0,0,0,.143,.117,.226);
   cyl(p.tray,0x703624,0,.114,0,.126,.126,.009);
   ring(p.tray,ivory,.151,.009,0,.072,.022,12).rotation.x=0;
@@ -214,15 +230,15 @@ function windowSeat(){
  orb(lamp,navy,0,-.145,0,.103,.051,.103,8);
  halo(5.744,2.28,1.796,1.65)
 }
-export function buildResidents(people,customers=[]){
+export function buildResidents(people,customers=[],visitors=[]){
  windowSeat();balcony();
  const pile=group(town,-20.36,0,-12.51);
  crate(pile,0,.181,0);crate(pile,0,.526,0);
  trays=crate(scene,-20.36,.865,-12.51);
  wall(-20.36,-12.51,1.08,.708,1.01);
  const baskets=new Map();
- for(const p of [...people,...customers]){
-  human(p);
+ for(const p of [...people,...customers,...visitors]){
+  human(p);if(p.beach)dressVisitor(p);
   p.root.traverse(m=>{
    if(!m.isMesh)return;
    m.userData.owner=p;
@@ -327,7 +343,7 @@ export function animateResidents(S,clock,stage=scene){
   const a=laundry[i];a.visible=S.hour>=8.04+i*.19&&S.hour<17.94-i*.19;
   a.rotation.order='YXZ';a.rotation.x=-.194+.147*sin(clock*2.381+i)+.072*cos(clock*3.61+i*.45)
  }
- for(const p of S.customers?[...S.people,...S.customers]:S.people){
+ for(const p of S.cast||(S.customers?[...S.people,...S.customers]:S.people)){
   const {root,head,body,hips,eyes,limbs,tray,id}=p;
   root.position.set(p.x,p.y,p.z);root.rotation.y=p.angle;
   bounds.center.set(p.x,p.y+1.5,p.z);
@@ -340,6 +356,7 @@ export function animateResidents(S,clock,stage=scene){
    const height=lerp(c.y,S.cat.y+1.09,f)-p.y;
    if(f<.985&&height>-.08&&height<3.18&&Math.hypot(c.x+f*dx-p.x,c.z+f*dz-p.z)<.692)p.draw=false
   }
+  if(p.beach&&p.draw&&Math.hypot(p.x-S.cat.x,p.z-S.cat.z)<.714)p.draw=false;
   p.shadow.visible=p.draw&&(!p.guest||p.sit<.8);
   if(!p.draw)continue;
   if(p.shadow.parent!==stage)stage.add(p.shadow);
@@ -352,7 +369,7 @@ export function animateResidents(S,clock,stage=scene){
   p.poseStamp=S.stopMotion&&resting?t:null;
   if(hold){root.updateMatrixWorld();continue}
   const step=sin(p.step)*p.speed,breath=.017*sin(2.47*t+id),pet=clamp(p.pet*3,0,1);
-  const carrying=id===1?p.carry:id!==3&&!p.visiting;
+  const carrying=!p.beach&&(id===1?p.carry:id!==3&&!p.visiting);
   tray.visible=carrying;
   hips.position.y=1.102+breath+.057*Math.abs(step)-pet*.24;
   body.rotation.x=.054+.58*pet;
@@ -370,7 +387,9 @@ export function animateResidents(S,clock,stage=scene){
     arm.rotation.z=-.287;elbow.rotation.x=.23
    }
   }
-  if(p.guest)coffeeBreak(p,t);
+  if(p.beach){
+   beachPose(p,t);if(p.paper)p.paper.visible=p.settle>.87&&p.yield<.31
+  }else if(p.guest)coffeeBreak(p,t);
   else workPose(p,t);
   if(!p.guest&&!carrying&&p.greet>0&&!pet){
    const {arm,elbow}=limbs[0];

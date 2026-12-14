@@ -1,3 +1,4 @@
+import {terrain} from './shore.js';
 import {walkingMap,walkPath} from './streets.js';
 
 // Stops use the town clock. An overnight stop continues through midnight.
@@ -16,6 +17,7 @@ export const days=[null,
   stop(7.5,'the east quay',18.9,-13,'Warming up in the sun','stretch'),
   stop(10,'Lemon Grove',24.2,-8.1,'Napping by the bench','nap',1.7),
   stop(13,'the café steps',3.2,3,'Washing after lunch','wash',-2.1),
+  stop(13.83,'Cala dei Limoni',26.58,43.25,'Napping on a blue towel','nap',-2.7),
   stop(15.5,'Lemon Grove',24.75,-1.7,'Dozing under the trees','nap',-1),
   stop(18.5,'the east quay',27.6,-13,'Watching the sunset','sit'),
   stop(21,'Lemon Grove',25.36,-3.5,'Sound asleep','nap',2)
@@ -40,8 +42,10 @@ export const days=[null,
   stop(6,'the windmill',3.7,32,'Chasing blade shadows','bat',3.14),
   stop(9,'Windmill Park',16.4,32,'Rolling under the trees','roll',-1.8),
   stop(12,'the park bench',10,32.72,'Napping in the sunshine','nap',1.4),
+  stop(13.25,'Cala dei Limoni',16.03,43.34,'Asleep under a parasol','nap',2.524),
   stop(15,'the butterfly patch',9.74,30.8,'Looking for butterflies','bat',1.5),
   stop(18,'Windmill Park',8.8,30.15,'Showing off a new trick','roll',1.57),
+  stop(18.84,'Cala dei Limoni',14.17,46.25,'Watching the last little waves','sit',3.12),
   stop(21,'the park bench',10,32.72,'Tucked in for the night','nap',1.4)
  ]
 ];
@@ -58,12 +62,12 @@ const pace=[0,2.22,1.62,2.06,2.42,2.28];
 let streets;
 export function placeForHour(c,hour){
  const spot=plan(c.id,hour);
- Object.assign(c,{x:spot.x,y:0,z:spot.z,yaw:spot.yaw,vy:0,parked:false,speed:0,
+ Object.assign(c,{x:spot.x,y:terrain(spot.x,spot.z),z:spot.z,tour:0,yaw:spot.yaw,vy:0,parked:false,speed:0,
   stop:spot,path:[],departing:0,visiting:0,helloDelay:0,talk:0,reply:0,greeting:false,
   sleeping:spot.pose==='nap',routinePose:'',settled:0,leavingCafe:false})
 }
 export function resumeDay(c){
- Object.assign(c,{stop:null,path:null,departing:5,visiting:0,helloDelay:35,
+ Object.assign(c,{tour:0,stop:null,path:null,departing:5,visiting:0,helloDelay:35,
   sleeping:false,routinePose:'',talk:0,reply:0,greeting:false,settled:0})
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -125,6 +129,45 @@ export function updateRoutine(c,S,dt){
   if(spot.pose==='bat'&&beat<.48)c.pat=.48-beat;
   c.trickTime=beat
  }
+}
+
+
+// One invitation per play session. Follow the real walking grid around
+// the bench and wait at the foreshore. The choice to befriend or invite
+// Sunny is still the player's, as for every other cat.
+const beachLookout={x:14.17,z:46.25};
+export function guideToCove(c,S,dt,call){
+ if(c.id!==5)return false;
+ const hero=S.cat;
+ if(c.tour&&(S.insideCafe||S.companion||S.hour>20.64||distance(hero,c)>18)){
+  c.tour=0;resumeDay(c);return false
+ }
+ if(!c.tour){
+  if(S.guided||S.insideCafe||S.companion||c.parked||c.departing>0||c.leavingCafe||
+    S.hour<7.4||S.hour>=20.25||hero.x<10.25||hero.x>14.5||hero.z<33.886||hero.z>38.72||
+    Math.abs(hero.y)>.22||c.z>38||distance(hero,c)>9.8)return false;
+  streets??=walkingMap();
+  // Run down the side of the steps, leaving the middle clear. Going
+  // straight for the water would cut across the player's first turn.
+  const side=hero.x<=12.4?1:-1;
+  const step={x:12.4+1.097*side,z:41.52};
+  const path=streets.path(c,step);
+  if(!path.length)return false;
+  path.push(...streets.path(step,beachLookout));
+  S.guided=true;c.tour=31;c.path=path;c.visiting=0;c.sleeping=false;c.talk=0;
+  c.routinePose='';c.reply=0;c.call=.54;c.happy=1.538;
+  call(c,'Catch the wind with me!',2.83)
+ }
+ c.tour-=dt;
+ if(c.tour<=0){c.tour=0;resumeDay(c);return false}
+ if(c.path?.length){
+  if(distance(c,hero)<8.7||hero.z>38||c.z<hero.z)walkPath(c,dt,c.z<hero.z+1.75?5.525:3.72);
+  else look(c,Math.atan2(c.x-hero.x,c.z-hero.z),dt)
+ }else{
+  c.speed=0;c.routinePose='sit';
+  look(c,distance(c,hero)<4.3?Math.atan2(c.x-hero.x,c.z-hero.z):Math.PI,dt)
+ }
+ return true
 }
 
 // Only active simulation seconds count. Clock skips never shorten a walk.

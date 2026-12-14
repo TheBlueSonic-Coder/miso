@@ -33,7 +33,7 @@ export function shell(p,x,y,z,r,a,c){
 }
 
 function arrival(x,z,turn){
- const p=group(town,x,0,z,turn,'wood');
+ const p=group(overheadGroup(town,.13),x,0,z,turn,'wood');
  cyl(p,wood,0,1.32,0,.117,.163,2.635,12);
  for(let i=0;i<3;i++)ring(p,0xedbf80,0,2.276+i*.076,0,.119,.042,13);
  orb(p,0xffb923,0,2.68,0,.171,.216,.169).rotation.z=-.8;
@@ -115,7 +115,7 @@ function canopyPanel(){
  return g
 }
 function beachShade(x,z,c,index){
- const y=terrain(x,z),p=group(town,x,y,z,0,'wood');
+ const y=terrain(x,z),post=overheadGroup(town,.237),p=group(post,x,y,z,0,'wood');
  wall(x,z,.125,.125,y+2.481,y-.23,'pole');
  cyl(p,wood,0,1.31,0,.067,.073,2.722,10);
  cyl(p,milk,0,.126,0,.156,.219,.356,10);
@@ -131,14 +131,14 @@ function beachShade(x,z,c,index){
  ring(fold,c,0,-.806,0,.239,.052,16);
  orb(cover,c,0,.566,0,.143,.112,.148,10);
  orb(fold,c,0,.091,0,.123,.126,.118,10);
- shades.push({x,y,z,cover,shadow,fold})
+ shades.push({x,y,z,cover,shadow,fold,mast:post.userData.sightline})
 }
 export function lidoHour(hour,cat){
  const open=hour>=9&&hour<19.25;
- for(const {x,y,z,cover,shadow,fold} of shades){
+ for(const {x,y,z,cover,shadow,fold,mast} of shades){
   const near=(cat.x-x)**2+(cat.z-z)**2<37**2;
-  fold.visible=near&&!open;shadow.visible=near&&open;
-  if(!near||!open){cover.visible=false;continue}
+  fold.visible=near&&!open&&!mast.hidden;shadow.visible=near&&open;
+  if(!near||!open||mast.hidden){cover.visible=false;continue}
   const eye=camera.position,ty=cat.y+.86;
   const f=clamp((y+2.482-ty)/Math.max(.001,eye.y-ty),0,1);
   const dx=cat.x-x+(eye.x-cat.x)*f,dz=cat.z-z+(eye.z-cat.z)*f;

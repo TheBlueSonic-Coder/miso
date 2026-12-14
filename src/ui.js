@@ -1,5 +1,5 @@
 import {buildings,clamp,cos,sin,TAU,PI,zones} from './engine.js';
-import {shoreDistance} from './shore.js';
+import {shoreDistance,inCove} from './shore.js';
 import {entrance} from './cafe.js';
 import {fishData} from './world.js';
 import {trellises,perches,jumps,beams} from './roofs.js';
@@ -186,9 +186,38 @@ function drawMap(S,high,local=false){
  for(const [x,z] of [[12.4,40],[34,26.4]]){
   dot(u(x),k(z),6,'#d49758');dot(u(x),k(z),4,'#fff2cb')
  }
+ const here=S.insideCafe?entrance:S.cat;
  if(!high){
+ const reserved=[];
+ function reserve(x,y,w,h){reserved.push({x,y,w,h})}
+ function label(text,x,y,colour,cat=false,below=false){
+  g.textAlign='center';g.lineJoin='round';
+  g.font=cat?'900 12px Nunito':'600 14px Fredoka, sans-serif';
+  const w=g.measureText(text).width*.5+3,h=cat?7:8;
+  const options=cat?[[0,below?18:-18],[0,below?-18:18],[w+12,0],[-w-12,0],[w+8,17],[-w-8,-17]]:
+   [[0,0],[0,-18],[0,19],[-38,0],[38,0],[-28,-17],[28,17],[0,-34],[0,35]];
+  for(const [a,b] of options){
+   const cx=x+a,cy=y+b;
+   if(cx<w+3||cx>597-w||cy<13||cy>450||
+    reserved.some(r=>Math.abs(r.x-cx)<w+r.w&&Math.abs(r.y-cy)<h+r.h))continue;
+   reserve(cx,cy,w,h);
+   g.strokeStyle=cat?'#fffaed':'#fff4d8';g.lineWidth=cat?3.5:4;
+   g.strokeText(text,cx,cy+4.5);g.fillStyle=colour;g.fillText(text,cx,cy+4.5);
+   return
+  }
+ }
+ reserve(u(here.x),k(here.z),12,13);
+ if(!local){
+  fishData.forEach(([x,z],i)=>{if(!S.fish.has(i))reserve(u(x),k(z),9,7)});
+  const marks=S.pals.map(a=>S.insideCafe&&(a===S.companion||a.leavingCafe)?entrance:a);
+  for(const a of marks)reserve(u(a.x),k(a.z),10,10);
+  marks.forEach(({x,z},i)=>{
+   const a=S.pals[i];label(a.name,u(x),k(z),'#81413c',true,a.id===1||a.id===3)
+  })
+ }else for(const a of S.people)reserve(u(a.x),k(a.z)-6,22,18);
+ reserve(u(21.34),k(41.52),22,5);
  for(let [x,z,name] of [[-5,-19,'Porto Miao'],[-23,10.2,'Market Lane'],[24,-13.5,'Lemon Grove'],[0,-1.5,'Piazza del Sole'],[-16,28.5,'Sunset Terrace'],[.5,38.5,'Windmill Park'],[25.3,47.27,'Cala dei Limoni'],[0,16.5,'Via del Vento']]){
-  g.textAlign='center';g.font='600 14px Fredoka, sans-serif';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#fff4d8';g.strokeText(name,u(x),k(z));g.fillStyle='#5f4839';g.fillText(name,u(x),k(z))
+  label(name,u(x),k(z)-4.5,'#5f4839')
  }
  if(local){
   for(let p of S.people){
@@ -215,8 +244,6 @@ function drawMap(S,high,local=false){
   const x=u(mark.x),y=k(mark.z),met=S.friends.has(a.id);
   dot(x,y,10,'#fff9e7');dot(x,y,8,met?'#2c9a7c':'#ef7060');
   g.textAlign='center';g.font='bold 12px Nunito';g.fillStyle='white';g.fillText(met?'✓':'?',x,y+4);
-  const labelY=y+(a.id===3||a.id===1?22:-12);
-  g.font='900 12px Nunito';g.strokeStyle='#fffaed';g.lineWidth=3.5;g.strokeText(a.name,x,labelY);g.fillStyle='#81413c';g.fillText(a.name,x,labelY)
  }
  }
  }else{
@@ -239,7 +266,6 @@ function drawMap(S,high,local=false){
   }
   g.font='600 15px Fredoka, sans-serif';g.fillStyle='#225065';g.fillText('Porto Miao',271,81)
  }
- const here=S.insideCafe?entrance:S.cat;
  g.save();g.translate(u(here.x),k(here.z));g.rotate(-S.yaw-(S.insideCafe?PI/2:0));g.beginPath();g.moveTo(0,-13);g.lineTo(-8,8);g.lineTo(0,5);g.lineTo(8,8);g.closePath();g.strokeStyle='#ffffff';g.lineWidth=4;g.stroke();g.fillStyle='#1c4677';g.fill();g.restore()
 }
 const hex=n=>'#'+n.toString(16).padStart(6,'0');
@@ -256,7 +282,7 @@ function journal(S,p,menu){
   if(plans){
    const now=plan(a.id,S.hour),next=nextStop(a.id,S.hour),walking=a===S.companion;
    const where=walking?(a.asking?'Ready to head off':'Walking with you'):a.leavingCafe?'Leaving Caffè Sole':a.parked?'Resting up high':
-    a.visiting?'Coming to say hello':!a.path||a.path.length?'On the way to '+now.place:
+    a.tour?(a.path?.length?'Showing the way to the beach':'Waiting at Cala dei Limoni'):a.visiting?'Coming to say hello':!a.path||a.path.length?'On the way to '+now.place:
     (now.pose==='nap'&&!a.sleeping?'Awake':now.doing)+' · '+now.place;
    const later=walking?'After your walk &nbsp; · &nbsp; '+now.place:
     '<b>'+(next.at<=S.hour?'Tomorrow ':'')+timeText(next.at)+'</b> Off to '+next.place;
@@ -309,11 +335,15 @@ function townLife(S,p,menu,save){
  <div class="message"><div><strong>${S.bond===4?'Home at Caffè Sole':'Miso & Sofia'}</strong><span class="link">${[1,2,3,4].map(i=>'<svg style="color:'+(S.bond>=i?'#ed615c':'#dac4af')+'"><use href="#heart"/></svg>').join('')}</span></div>${hint(S)}<br>${S.insideCafe?"Use the Piazza door to reach the outdoor window seat.":"Look for the paw on the blue door under the striped awning to go inside."}</div>
  <div class="piazza"><strong>Caffè Sole</strong> · ${service(S)}
  <small>${birdHours(S.hour)?'Prowl to get closer to the pigeons. Try a meow by the tables.':'Look for fireflies near the fountain and in Windmill Park.'}</small></div>
+ <div class="piazza" id="coastLife"><strong>Cala dei Limoni</strong> · ${S.shellCount()} of 5 shells
+ <small>${S.shellCount()===5?'Your garland hangs under the blue boat until tomorrow.':S.hour>=5.48&&S.hour<9.73?'Follow the boardwalk to the fisherman mending his nets.':S.hour>=10.8&&S.hour<17.7?'Look for little mounds by the sandcastle and along the shore.':S.hour>=18.56&&S.hour<20.94?'Watch the crabs scuttle home as the lanterns come on.':'Walk through Windmill Park and follow the steps down to the beach.'}</small>
+ <div class="flow"><span>Shells reset at midnight or on reload.</span><button id="beachGate">Visit beach</button></div></div>
  ${S.people.map(a=>`<div class="neighbour">${faceCard(a)}<div><b>${a.name}</b> ${S.met[a.id]?'♥':''} · ${a.role}<small>${a.place} · ${timeText(a.hours[0])} – ${timeText(a.hours[1])}</small><span class="duty">${a.active?a.duty?.label:'Off duty'}</span></div></div>`).join('')}
  <div class="row"><button class="action" id="neighbourMap">Find people</button>${S.bond===4?'<button class="action" id="visitCafe">Caffè Sole</button>':''}<button class="action main" id="resume">Resume</button></div>`;
  p.querySelectorAll('[data-hour]').forEach(b=>b.onclick=()=>S.nextTime(Number(b.dataset.hour)));
  $('#hold').onclick=()=>{S.still=!S.still;save();$('#hold').textContent=S.still?'Resume clock':'Hold clock'};
  $('#neighbourMap').onclick=()=>menu('locals');
+ $('#beachGate').onclick=S.visitBeach;
  if($('#visitCafe'))$('#visitCafe').onclick=S.visitCafe
 }
 function adoption(S,p,menu){
@@ -373,6 +403,9 @@ export function showMenu(S,menu,save,home,reset){
   p.innerHTML+='<h1>Porto Miao</h1><p>Meet five cats and collect twelve golden fish. Walk with a friend or stop for a nap. Hearts refill when Miso slows down.</p><div class="guide">'+guide.map((a,i)=>i%2?'<b>'+a+'</b>':'<span>'+a+'</span>').join('')+'</div><div class="row"><button class="action" id="showMap">Town map</button><button class="action" id="sound">'+sound()+'</button></div><div class="row"><button class="action" id="home">Go to square</button><button class="action main" id="resume">Resume</button></div><div class="row"><button class="action" id="editKitty">Edit your cat</button><button class="action" id="reset">Your cats &amp; saves</button></div><div style="font-size:12px;color:#647466;margin-top:10px">'+(S.save?'Friends and fish save in this browser.':'Progress lasts until this tab closes.')+'</div>';
   p.querySelector('p').textContent=touch?'Tap Jump for a hop or hold and release for a long pounce. Tap the prompt to climb trellises and leap from teal arrows.':'Tap Space for a hop or hold and release to pounce. Press E at a trellis or teal arrows. Press X to say goodbye.';
   if(S.insideCafe)p.querySelector('p').textContent='Find the spoon on the checked table, sniff the pastries or hide in the lemon box. The blue Piazza door leads outside.';
+  else if(inCove(S.cat.x,S.cat.z))p.querySelector('p').textContent=S.shellCount()===5?
+   'You found all five shells! Curl up under the blue boat to see your garland.':
+   'Look for shells in the sand. You’ve found '+S.shellCount()+' of 5 today. Visit the little pools or test the water by the foam.';
   else p.querySelector('p').textContent+=' Try the lemon box to the left of your starting point.';
   const extra=document.createElement('div');extra.className='row';p.querySelector('.guide').after(extra);
   const btn=(label,fn)=>{const b=document.createElement('button');b.className='action';b.textContent=label;b.onclick=fn;extra.appendChild(b)};

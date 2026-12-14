@@ -13,7 +13,7 @@ export const rockPools=[[39.15,47.1,1.48],[37.06,45.93,.91]];
 export const pail={x:24.08,z:46.61},castle={x:25.78,z:46.61};
 export const shellBeds=[[13.24,47.9,0xff8591],[21.56,46.65,0xffcd68],[32.12,46.64,0xff9884],[37.94,37.65,0x67e2c6],[39.33,28.23,0xf99fb2]];
 export const netSpot={x:35.11,z:36.85};
-export const gelatoStop={x:35.28,z:31.18};
+export const gelatoStop={x:35.48,z:31.18};
 
 // Cala dei Limoni. Keep the shore independent of Three.js. The map, sand,
 // waterline, footprints and collision all sample the same continuous coast.

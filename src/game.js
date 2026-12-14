@@ -1,7 +1,8 @@
 import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clamp,lerp,v,spots,blocks,inside,move,floorAt,spot,painted,visibility,geo,shadowResolution,autoBudget,canRestore,recoveryFrames} from './engine.js';
+import {beachGuests,visitBeach} from './beach-day.js';
 import {beachPlay} from './beach-play.js';
 import {beachTracks,looseSand} from './tracks.js';
-import {rockLife,underHull} from './shoreline.js';
+import {rockLife,underHull,seasideClock} from './shoreline.js';
 import {lidoHour} from './lido.js';
 import {coveStart,inCove,terrain,shoreDistance,waterReach} from './shore.js';
 import {moving,prepareMotion,drawMotion} from './motion.js';
@@ -20,7 +21,7 @@ import {support,heightAt,ring} from './engine.js';
 import {perches,roofChoices,startRoute,updateRoute,tickRoofs} from './roofs.js';
 import {profiles,goal,activity,startTrail,walkTrail,leaveTrail,restore,serialize} from './friends.js';
 import {advanceClock,skipTo,timeText,period,updateSky,drawLights} from './summer.js';
-import {plan,placeForHour,resumeDay,updateRoutine,reconnect,walkTime} from './routines.js';
+import {plan,placeForHour,guideToCove,resumeDay,updateRoutine,reconnect,walkTime} from './routines.js';
 import {walkingMap,walkPath} from './streets.js';
 import {createPeople,movePeople,cafeBowl,sill,offer,visit,meal,bowlFull,windowNap,adopt,invitation,hint} from './neighbours.js';
 import {animateResidents,signName} from './residents.js';
@@ -42,7 +43,9 @@ function save(){
 }
 S.saveNow=save;
 skin();
-S.people=createPeople();S.customers=createCustomers();buildTown(S.people,S.customers);
+S.people=createPeople();S.customers=createCustomers();S.visitors=beachGuests();
+S.guests=[...S.customers,...S.visitors];S.cast=[...S.people,...S.guests];
+buildTown(S.people,S.customers,S.visitors);
 const flock=wildlife(),tracks=beachTracks(playSound);
 let flutterDelay=0;
 for(const p of S.people){
@@ -136,6 +139,7 @@ drift.visible=false;
 const beach=beachPlay(S,{sound:playSound,tracks,toast,say,burst,together,rest:point=>{
  cat.restPoint=point;nap=8.66;cat.speed=0;together()
 }});
+S.shellCount=()=>beach.count;
 prepareMotion();
 const flecks=[],fxMats={};
 function burst(x,y,z,kind='gold'){
@@ -435,6 +439,7 @@ function interact(){
 function meow(){
  if(meowDelay>0||S.paused||arrival)return;
  beach.cancel();if(inCove(cat.x,cat.z))beach.alarm();
+ if(inCove(cat.x,cat.z))for(const p of S.visitors)if(p.active&&dist(p)<4.41)p.greet=1.61;
  meowDelay=.76;nap=0;cat.call=.576;cat.trick='';cat.happy=1.15;say(cat,'Mrrrow!',1.21);playSound('meow');
  const guest=nearbyCustomer(S);
  const local=S.people.filter(p=>p.active&&dist(p)<6.6&&Math.abs(cat.y-p.y)<5.65).sort((a,b)=>dist(a)-dist(b))[0];
@@ -453,6 +458,7 @@ function meow(){
 }
 function recall(p){
  beach.cancel();breeze.reset();
+ for(const c of pals)if(c.tour)resumeDay(c);
  switchStage(false);cat.hiding=false;cat.returnSpot=null;cat.restPoint=null;
  stopCharge();arrival=null;eat=0;S.portrait=S.prowl=false;S.dash=S.cool=0;cat.trick='';cat.idle=cat.stalk=0;cat.bed=null;cat.petted=null;
  Object.assign(cat,{x:p?.x??0,y:p?.y??0,z:p?.z??9,yaw:0,vy:0,speed:0,climb:0,route:null,hop:0});
@@ -484,7 +490,7 @@ function restoreCat(slot,data){
  for(const sparkle of flecks)sparkle.obj.removeFromParent();
  flecks.length=0;
  S.prowl=false;S.dash=S.cool=0;
- S.time=0;S.tired=false;beach.reset();
+ S.time=0;S.tired=false;beach.reset();S.guided=false;
  recall(null);resize()
 }
 S.replaceSave=item=>{
@@ -733,6 +739,7 @@ function ai(dt){
    }else if(check==='leave')farewell(false,true);
    continue
   }
+  if(c.id===5&&guideToCove(c,S,dt,sunnyCall))continue;
   const toy=!S.insideCafe&&!c.parked&&!c.departing&&c.ballWait<0&&c.talk<=0&&dist(c)>1.6&&
    balls.find(b=>dist(c,b)<4.82&&Math.hypot(b.vx,b.vz)>.69);
   if(toy){
@@ -746,13 +753,14 @@ function ai(dt){
   }else updateRoutine(c,S,dt)
  }
 }
+function sunnyCall(friend,line,seconds){playSound('reply');say(friend,line,seconds)}
 function wingSound(){
  if(flutterDelay<=0){playSound('wings');flutterDelay=1.4}
 }
 function physics(dt,t){
  actionDelay-=dt;
  advanceClock(S,dt);movePeople(S.people,S,dt);moveCustomers(S.customers,S,dt);
- player(dt);ai(dt);
+ player(dt);ai(dt);visitBeach(S.visitors,S,dt);
  beach.step(dt,t);
  if(S.insideCafe){
   if(cafeRoom().cutlery.step(dt))playSound('tink');
@@ -979,7 +987,7 @@ function animate(dt,t){
   beach.draw(dt,t);
   const sand=inCove(cat.x,cat.z);
   beachSound(sand?clamp(1.18-shoreDistance(cat.x,cat.z)*.127,.19,1):0,sand?waterReach(cat.x,cat.z,t)*.5:0);
-  flock.draw(S,t);lidoHour(S.hour,cat);rockLife(dt,t,cat);drawLights();drawMotion()
+  flock.draw(S,t);lidoHour(S.hour,cat);rockLife(dt,t,cat);seasideClock(S,t);drawLights();drawMotion()
  }
  drawCats(stage,S);
  for(let i=flecks.length-1;i>=0;i--){

@@ -29,6 +29,13 @@ export async function measureScenery(p){
  })
 }
 
+export async function sampleScene(p){
+  const rows=await p.evaluate(()=>Array.from({length:28},()=>window.measure()));
+  assert.ok(rows.every(row=>!row.error&&row.triangles>0&&row.calls));
+  const median=k=>rows.slice(3).map(r=>r[k]).sort((a,b)=>a-b)[12];
+  return {ms:+median('ms').toFixed(1),draws:median('calls'),triangles:median('triangles')}
+}
+
 export async function scenery({p,tick,shot,shots,walk,graphics}){
  const args=process.argv,phone=args.includes('--touch');
  const stats={},quality=args.includes('--eco')?'Eco':'High';
@@ -75,10 +82,7 @@ export async function scenery({p,tick,shot,shots,walk,graphics}){
   await shot(name);
   assert.match(await p.locator('#place').innerText(),place);
   if(!args.includes('--measure'))return;
-  const rows=await p.evaluate(()=>Array.from({length:28},()=>window.measure()));
-  assert.ok(rows.every(row=>!row.error&&row.triangles>0&&row.calls));
-  const median=k=>rows.slice(3).map(r=>r[k]).sort((a,b)=>a-b)[12];
-  stats[name]={ms:+median('ms').toFixed(1),draws:median('calls'),triangles:median('triangles')};
+  stats[name]=await sampleScene(p);
   console.log(name,stats[name])
  };
  if(args.includes('--postcards')){
@@ -120,7 +124,7 @@ export async function scenery({p,tick,shot,shots,walk,graphics}){
  await home();
  await go('w',21.9);await go('a',14.65);
  await photo('harbour',/Porto Miao/,1.51,.382,150);
- if(!args.includes('--measure')&&/C8\.1 ·/.test(await p.title())){
+ if(!args.includes('--measure')&&/C(?:8\.1|9) ·/.test(await p.title())){
   await interact('Take a catnap');
   assert.equal(await p.locator('#actName').innerText(),'Napping');
   await tick(710);await shot('quay-nap')

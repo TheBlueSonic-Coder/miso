@@ -680,7 +680,7 @@ export function drawCats(stage=scene,state){
   a.visible=inShot(a)&&(!a.id||stage!==scene||!screened(a.x,a.y+1,a.z,2.5));
   if(a.visible){a.root.updateMatrixWorld();pawShadows(a)}
  }
- if(state&&stage===scene)castShadows(all,state.people,state.customers);
+ if(state&&stage===scene)castShadows(all,state.people,state.guests||state.customers);
  pads.visible=pads.count>0;pads.instanceMatrix.needsUpdate=true;
  for(const [obj,arr,far]of anim){
   let n=0;

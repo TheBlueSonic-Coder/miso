@@ -1,10 +1,11 @@
 import {town,group,overheadGroup,wall,mesh,geo,orb,cyl,line,ring,shade,TAU,PI,cos,sin,clamp} from './engine.js';
 import {moving} from './motion.js';
-import {hull} from './harbour.js';
+import {lettering} from './lettering.js';
+import {hull,boatModel} from './harbour.js';
 import {cord} from './sculpt.js';
 import {rolled,leaf,bloom} from './mould.js';
 import {starfish,shell,basket} from './lido.js';
-import {terrain,shoreDistance,rockPools,netSpot,dinghy} from './shore.js';
+import {terrain,shoreDistance,rockPools,netSpot,dinghy,gelatoStop} from './shore.js';
 import {lantern,halo} from './summer.js';
 
 const milk=0xffedc4,wood=0x985035,rope=0xe8b26b,blue=0x1b8597;
@@ -178,13 +179,71 @@ function promenade(){
   for(let s of [-1,1])orb(town,0x925b3c,x+s*.783,y+.016,z,.038,.016,.039,6);
   if(i%5===1||i===15){
    const x0=34.455,z0=z+.295;
-   cyl(town,wood,x0,.77,z0,.098,.115,2.302,12);
-   orb(town,lantern,x0,2.045,z0,.213,.286,.21,12);
-   ring(town,blue,x0,2.292,z0,.129,.045,13);
-   halo(x0,2.067,z0,1.78,3.57)
+   const post=overheadGroup(town,.31);
+   cyl(post,wood,x0,.77,z0,.098,.115,2.302,12);
+   orb(post,lantern,x0,2.045,z0,.213,.286,.21,12);
+   ring(post,blue,x0,2.292,z0,.129,.045,13);
+   halo(x0,2.067,z0,1.78,3.57,post.userData.sightline)
   }
  }
 }
+
+// Poles, wheels and counter stay parked on the quay. The scoops and
+// cones come out with the vendor. From the boardwalk one can see the
+// lamp, the counter and the vendor's hands at three separate heights.
+let scoops,passing;
+function gelateria(){
+ const {x,z}=gelatoStop;
+ const p=group(town,x,terrain(x,z),z,PI/2,'wood');
+ const mint=0x13978e,rose=0xfa6261;
+ wall(x,z,.898,2.077,.981,-.486,'cart');
+ shade(p,0,0,3.246,1.766);
+ rolled(p,mint,0,.774,0,2.086,.871,.834,.093);
+ for(let s of [-1,1]){
+  const wheel=group(p,s*.773,.342,.427,-.033*s);
+  ring(wheel,wood,0,0,0,.327,.071,20).rotation.x=0;
+  for(let n=0;n<4;n++)rolled(wheel,milk,0,0,0,.053,.617,.055,.026).rotation.z=PI*n/4;
+  orb(wheel,0xf8bf47,0,0,.062,.085,.089,.063);
+  cyl(p,wood,s*.927,1.694,0,.056,.057,2.067,12);
+  ring(p,milk,s*.927,2.132,0,.063,.022,13)
+ }
+ rolled(p,milk,0,1.195,0,2.198,.144,.987,.067);
+ rolled(p,0xe04f46,0,.879,.453,1.685,.512,.096,.047);
+ lettering(p,'Gelati',milk,0,.872,.52,1.273,.328);
+ const lid=overheadGroup(p,.078);
+ for(let i=-4;i<=4;i++){
+  const a=group(lid,.253*i,2.487,.007,0,'fabric');
+  const c=i%2?milk:rose;
+  for(const s of [-1,1])rolled(a,c,0,0,s*.361,.263,.12,.847,.051).rotation.x=s*.43;
+  orb(a,c,0,-.207,.704,.132,.157,.058,12)
+ }
+ // A big waffle cone above the awning.
+ const top=group(lid,0,2.633,0);top.rotation.z=.289;
+ cyl(top,0xe99237,0,.296,0,.243,.033,.606,11);
+ for(let i=1;i<=4;i++)ring(top,0xf5b14b,0,.141*i,0,.026+i*.052,.018,12);
+ orb(top,0xffecba,-.051,.663,0,.282,.237,.264);
+ orb(top,0xf46b82,.097,.818,0,.213,.221,.226);
+ orb(top,0xc7333d,.186,1.049,0,.073,.079,.073);
+ scoops=group(moving,x,terrain(x,z),z,PI/2,'glaze');
+ for(let j=0;j<4;j++){
+  const c=[0xff97a3,0xffdf75,0xbbdf72,0x89432b][j];
+  for(let s=0;s<3;s++)orb(scoops,c,(j-1.5)*.358+.075*sin(s*2),1.273+.069*s,.159+.068*cos(s*2),.139,.109,.147,9)
+ }
+ halo(x+.39,1.865,z,.946,2.18)
+}
+export function seasideClock(S,t){
+ scoops.visible=S.hour>=12.5&&S.hour<18.5&&S.cat.x>11&&S.cat.z>9;
+ // A single little boat crosses the bay, then passes behind the two
+ // islands. Its hull and sails go through the normal boat batches.
+ const u=(t+18)%109;
+ passing.visible=u<78&&S.cat.z>16;
+ if(passing.visible){
+  passing.position.set(-26+u*1.18,-.804+.096*sin(1.34*t),62.5+2.63*sin(t*.111));
+  passing.rotation.set(.067*sin(1.58*t),-.17*cos(.111*t),.051*cos(t))
+ }
+}
+
 export function buildShoreline(){
- shelter();rockPools.forEach(([x,z,r],i)=>pool(x,z,r,i));shallows();fishingCorner();promenade()
+ shelter();rockPools.forEach(([x,z,r],i)=>pool(x,z,r,i));shallows();fishingCorner();promenade();gelateria();
+ passing=group(moving);boatModel(passing,0xef6248);passing.scale.setScalar(1.42)
 }
