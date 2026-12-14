@@ -1,12 +1,16 @@
-# Porto Miao · Clay Edition C8 · The Handcrafted Piazza
+# Porto Miao · Clay Edition C8.1 · The Lemon Grove
 
 This local art experiment builds on **4.4 · Life in the Piazza**. After building, open [Porto Miao.html](outputs/clay/Porto%20Miao.html) directly in a browser with hardware-accelerated WebGL 2. You can play the whole game offline.
+
+**Go lemon spotting.** Choose **Pause → Go to square**. Walk back towards the windmill with **S** or pull down on the stick. Turn to face the lemon tree between the two cypresses. Look for the curved branches, little leaves and ripe fruit in the morning light. There are 14 lemon trees around town. Try the steps at Sunset Terrace, then head to the west pier to see the new stonework, timber and rope.
+
+Use the [local C8 and C8.1 comparison](work/qa-clay-c81/Compare.html) to see the same views side by side. Pick **Desktop**, **Phone** or **Eco**, then drag the divider or use the arrow keys. Choosing a version shows the whole picture. The 13 pairs of real game captures live in a separate offline file. Phone uses Chrome touch emulation.
 
 **Try the sunset portrait.** Use **Pause → Go to square** to start by the LIMONI box in Piazza del Sole, facing the fountain. Choose **T → Sunset**, then **B → Sit** and press **V**. Leave Miso sitting for about four seconds. A petal drifts off the flowers and Miso follows it with an ear flick, a glance and a slow blink. **V** again or **R** puts the camera behind Miso. Use **V** while standing for the close-up.
 
 On a phone, tap **the clock → Sunset**, **Actions → Sit**, then **Sitting → Face camera**. Turn the phone for a wider view. To return, tap **Sitting → Follow view**. You can still swipe to look around.
 
-Start on **Auto** on the N95 and on phones. **High** is useful for stills. **Eco** keeps the pressed clay grain with lighter shading. The sunset portrait works in all three modes. On the fanless N95, the [30-minute Auto walks](docs/DEVELOPMENT.md#c8-measurements-and-verification) averaged about 29 fps in either animation mode. The phone checks cover touch layout in Chrome emulation. Performance on a physical iPhone is still unmeasured.
+Start on **Auto** on the N95 and on phones. **High** is useful for stills. **Eco** keeps the pressed clay grain with lighter shading. The sunset portrait works in all three modes. On the fanless N95, the [30-minute Auto walks](docs/DEVELOPMENT.md#sustained-c81-walks) averaged 28.99 fps in Smooth and 28.76 in Stop motion. The [outdoor walk](docs/DEVELOPMENT.md#outdoor-walk-on-the-n95) averaged 33.28 fps. The phone checks cover touch input and layout in Chrome emulation. Performance on a physical iPhone is still unmeasured.
 
 **Press N while playing or choose Pause → Stop motion.** Miso’s ears lead a head tilt and the tail follows. Watch a customer sip coffee, call to Sofia, or meow near the pigeons. The characters hold their expressions for 12 poses a second while movement, jumping and camera controls stay continuous. Press N again for the original smooth timing. Smooth is the default. Animation works on Eco, Auto and High and also applies to the creator preview.
 
@@ -29,7 +33,7 @@ Press **L** or choose **Pause → Clay Workshop**. The town keeps moving. Try **
 
 Open [the C8 comparison](work/qa-clay-c8/Compare.html) on a computer for a separate offline review. It includes 102.5 MB of images, animation frames and controls. Drag the divider between the original sunset concept and a frame from the game. Choose **Piazza** for the same camera gesture in C7.8 and C8, **Build stages** for the eight steps, or **In motion** to compare Smooth and Stop motion. The speed button and slider let you inspect the petal sequence frame by frame.
 
-The [C7.8 rollback copy](outputs/clay-c78/Porto%20Miao.html) and [C6 to C7 comparison](work/qa-clay-c7/Compare.html) are preserved locally. See [development notes](docs/DEVELOPMENT.md) for the earlier builds, performance, testing and rollback.
+The [C8 rollback copy](outputs/clay-c8/Porto%20Miao.html), [C7.8 rollback copy](outputs/clay-c78/Porto%20Miao.html) and [C6 to C7 comparison](work/qa-clay-c7/Compare.html) are preserved locally. See [development notes](docs/DEVELOPMENT.md) for the earlier builds, performance, testing and rollback.
 
 The experiment keeps separate progress. It can copy an existing edition 4 book if both games can see the same browser storage. To bring a cat over from a different file or address, choose **Your cats & saves → Save file** in the original and **Import file** in Clay Edition.
 
@@ -206,9 +210,10 @@ For an optional local preview from src, run `npm run preview` and open http://12
 | saves.js | Slot storage, migration and JSON backup files |
 | friends.js | Companion movement, personalities, friendship milestones and save validation |
 | roofs.js | Trellises, beams, marked jumps, rugs and feather locations |
-| world.js | Town layout, cats, collectibles, fountain, garden, pier and windmill |
+| world.js | Town layout, cats, collectibles, fountain, terrace, crates and windmill |
+| orchard.js | Lemon trees, fruit, foliage, cypresses and garden flowers |
 | village.js | Architecture, plants, market stalls, café tables and props |
-| coast.js | Shoreline, sky layout, distant streets and paving |
+| coast.js | Piers, mooring posts, quay stones, sky layout, distant streets and paving |
 | distance.js | Simplified distant meshes, shadow casters and reusable instance buffers |
 | imprint.js | Rubbed areas and warm creases baked into each model |
 | engine.js | Rendering, lighting, visibility and collision helpers |
@@ -217,11 +222,12 @@ For an optional local preview from src, run `npm run preview` and open http://12
 | clay.css | Clay interface, touch controls and projected markers |
 | clay-settings.js and workshop.js | Presets, six live controls and separate browser settings |
 | motion.js and cast.js | Moving scenery and soft street shadows |
-| sculpt.js and lettering.js | Rolled clay lines, pressed blocks, turned pots and raised type |
+| sculpt.js and lettering.js | Rolled edges, clay cords, pressed blocks, turned pots and raised type |
 | mould.js and set-pieces.js | Foliage, cobbles, boxes, signs and little scene details |
 | harbour.js | Clouds, sails, hulls and gulls |
 | finish.js and focus.js | Contact shading, seated portrait framing, depth of field and its preference |
 | check-animation.mjs | Pose timing, continuous movement, jumping, outfit changes and offscreen animation checks |
+| check-scenery.mjs | Canopies, lemons, closed bevels, walkable pier boards and bench clearance |
 | check.mjs and check-clay.mjs | Town routes, companions, saves, material alignment, shadow passes and paw contacts |
 | build.mjs | Single-file bundling and licence inclusion |
 

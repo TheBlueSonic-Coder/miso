@@ -1,10 +1,26 @@
 # Porto Miao · Development handover
 
-**Clay Edition C8 · The Handcrafted Piazza** · Local experiment on `experiment/clay-piazza` based on the 4.4 playtest at `98b6c23`. C8 has not been merged, published or pushed. The 4.3 release and the separate 4.4 playtest are unchanged.
+**Clay Edition C8.1 · The Lemon Grove** · Local playtest on `experiment/clay-piazza` based on the 4.4 work at `98b6c23`. The clay branch is local. The 4.3 release and separate 4.4 playtest are unchanged.
 
-## The Handcrafted Piazza
+## The Lemon Grove · 14 December 2026
 
-Open [the game](outputs/clay/Porto%20Miao.html) in the usual browser and file location. Choose **Pause → Go to square** to start beside the lemon box. Choose **T → Sunset**, **B → Sit**, then **V**. On touch use **Clock → Sunset**, **Actions → Sit**, then **Sitting → Face camera**. Wait about four seconds for the petal. Watch the ears, eyes and blink. Use **V** again, **R** or **Follow view** to return. A standing cat still gets a close-up. **N** or **Pause → Stop motion** holds poses at 12 per second. Smooth and Auto remain the defaults.
+Open [the game](outputs/clay/Porto%20Miao.html) in the same browser and file location. From **Pause → Go to square**, walk back towards the windmill. Turn towards the tree between the cypresses in Windmill Park. Compare it with the grove on the east side. On Sunset Terrace, walk up the ten steps. Follow the waterfront west past the fish crates, look for **Take a catnap** by the bench, then walk out to **Watch the fish**.
+
+[Compare C8 with C8.1](work/qa-clay-c81/Compare.html) shows the four reported locations in the actual games. Use **Foliage** on desktop for the closest side-by-side view of the tree. The phone images use Chrome touch emulation. The comparison and the captured images are local review files outside the game and Git.
+
+**Source** · `fdf6f24` builds softly modelled trees with visible fruit, turned cypresses, wildflowers, wound rope and rounded edges on the terrace, furniture, cargo and piers. The bench beside the west cargo stack moved 1.06 units along the quay. Its collision and nap prompt moved with it. The original stair heights, walkable pier regions, trunk collisions and save format remain in place. For version history, the C8.1 lighting row below was a development step within C8. The Lemon Grove follows the finished C8.
+
+**Build** · A clean offline rebuild from the source archive matched both playable files. Each has 1,107,102 bytes and SHA-256 `6f36bd61e64ed00310b3811a3b1e765ed8d6a703e20d5d270d96f953d1c849a3`. See [development notes](docs/DEVELOPMENT.md) for tests, performance and repeatable comparison captures.
+
+**N95 and touch** · Auto at 1280 × 764 averaged 33.28 fps on the five-minute outdoor walk against 34.07 fps for C8. Windmill Park was the slowest section at 27.53 fps. The two 30-minute runs of the usual route averaged 28.99 fps in Smooth and 28.76 in Stop motion, with the 1157 × 691 drawing buffer and full effects available throughout. [Results and commands](docs/DEVELOPMENT.md#outdoor-walk-on-the-n95) cover both circuits. The bench nap and the fish interaction passed with keyboard and emulated touch. Physical iPhone Safari play remains untested.
+
+**Verification** · The simulation, 15 archived release files, both HTML files, 38 browser regression runs and 13 comparison pairs passed. Two filled slots survived the same-file upgrade from C8, a rollback to C8 and a return to C8.1. Test profiles are disposable.
+
+**Rollback** · To return to [C8](outputs/clay-c8/Porto%20Miao.html), close the game and copy both files from `outputs/clay-c8/` into `outputs/clay/`. Open the original path in the same browser profile. C8 source and documentation are preserved at `6291a85`. For a different path, profile or device use **Your cats & saves → Save file** for each cat before moving. The Workshop, focus and animation settings stay on the original device.
+
+## Earlier experiment · C8 · The Handcrafted Piazza
+
+Open [C8](outputs/clay-c8/Porto%20Miao.html) to revisit the earlier build. Choose **Pause → Go to square** to start beside the lemon box. Choose **T → Sunset**, **B → Sit**, then **V**. On touch use **Clock → Sunset**, **Actions → Sit**, then **Sitting → Face camera**. Wait about four seconds for the petal. Watch the ears, eyes and blink. Use **V** again, **R** or **Follow view** to return. A standing cat still gets a close-up. **N** or **Pause → Stop motion** holds poses at 12 per second. Smooth and Auto remain the defaults.
 
 The [offline comparison](work/qa-clay-c8/Compare.html) includes the reference, matched C7.8 and C8 views, eight stages, the gallery and a pair of six-second performances. The original art, screenshots, frames and the generated comparison stay out of the game and Git. The game renders the new composition in 3D. Luna, café customers and the boat move and can be elsewhere when you visit. The day 34 test save includes the named seat, all five friends and all collectibles.
 
@@ -152,6 +168,7 @@ Caffè Sole opens from the blue paw door. The other buildings remain closed. The
 | Clay Workshop | `clay-settings.js` defines Soft, Handmade and Pressed. `workshop.js` manages preview, compare, keep and cancel. `clay.css` covers the overlay and responsive controls. |
 | Surface and light | `materials.js` generates five relief fields. `clay.js` applies the height derivatives, tint and cavity data. `imprint.js` bakes in rubbed edges and crease colours. `mould.js` builds props. `motion.js` batches moving scenery, `cast.js` projects street shadows and `finish.js` adds ambient occlusion. |
 | Set details | `sculpt.js` makes pressed blocks, rolled shapes and turned profiles. `lettering.js` makes the raised letters. `set-pieces.js` supplies the canopy, café sign, roof tiles and yarn. `harbour.js` builds boats, cloud banks and gull wings. |
+| Landscape and harbour | `orchard.js` makes the trees and gardens. `sculpt.js` and `mould.js` make the reusable rounded sections. `world.js` places stairs and crates, `coast.js` builds the piers and `village.js` makes the seats and parasols. See `check-scenery.mjs` for geometry checks. |
 | Focus and portrait | `focus.js` frames seated cats, calculates the clear range and saves the switch. `finish.js` uses the colour and depth buffers from the current frame. `ui.js` adds the Pause controls. |
 | Stop motion | `animation.js` handles the preference and calculates pose times. `game.js`, `cats.js`, `residents.js`, `wildlife.js` and `studio.js` keep the world moving between poses. |
 | Cat art and animation | `cats.js` supplies the shared model. `faces.js` builds the pressed features. `petal.js` owns the brief ear, gaze and blink response. `looks.js` validates appearances and draws portraits. `maker.js` and `studio.js` run the editor and 3D preview. |
@@ -171,7 +188,7 @@ Caffè Sole opens from the blue paw door. The other buildings remain closed. The
 
 ## Verification and remaining checks
 
-For C8, repeat the simulation, five same-file upgrades, the rollbacks through C6, C7 and C7.8, the N95 walking circuit and the [offline browser checks](docs/DEVELOPMENT.md). Try the seated sunset portrait with focus on and off and in both animation modes. Walk away mid-petal, turn the camera, return, then climb the left trellis and come back down with a companion. Check the controls and frame pacing on a physical iPhone before a mobile release decision.
+For C8.1, repeat the simulation, six same-file upgrades, the rollbacks through C6, C7, C7.8 and C8, the N95 walking circuit and the [offline browser checks](docs/DEVELOPMENT.md). Try the seated sunset portrait with focus on and off and in both animation modes. Walk away mid-petal, turn the camera, return, then climb the left trellis and come back down with a companion. Check the controls and frame pacing on a physical iPhone before a mobile release decision.
 
 ### Original Nine Lives archive
 

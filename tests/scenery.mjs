@@ -54,6 +54,13 @@ export async function scenery({p,tick,shot,shots,walk,graphics}){
   await tick(Math.round(1000*metres*43/(3.96*37)+60));
   await touch('touchEnd');await tick(15)
  };
+ // Keep all eight measurement stations on the same timeline as C8.
+ const interact=async label=>{
+  const prompt=p.locator('#ask');
+  assert.ok(await prompt.isVisible());assert.equal((await prompt.innerText()).replace(/^E\s*/,''),label);
+  if(phone)await prompt.tap({force:true});else await p.keyboard.press('e');
+  await tick(170)
+ };
  const sit=async()=>{
   if(phone)await p.locator('#acts').tap({force:true});else await p.keyboard.press('b');
   const control=p.getByRole('button',{name:'Sit',exact:true});
@@ -113,6 +120,11 @@ export async function scenery({p,tick,shot,shots,walk,graphics}){
  await home();
  await go('w',21.9);await go('a',14.65);
  await photo('harbour',/Porto Miao/,1.51,.382,150);
+ if(!args.includes('--measure')&&/C8\.1 ·/.test(await p.title())){
+  await interact('Take a catnap');
+  assert.equal(await p.locator('#actName').innerText(),'Napping');
+  await tick(710);await shot('quay-nap')
+ }
  await home();
  // Come back after Nico finishes carrying the fish trays along the pier.
  await p.keyboard.press('t');await p.locator('[data-hour="20"]').dispatchEvent('click');
@@ -121,6 +133,11 @@ export async function scenery({p,tick,shot,shots,walk,graphics}){
  await walk('ArrowRight',185);await go('w',9.47);
  await photo('pier',/Porto Miao/,Math.PI,-.17);
  assert.match(await p.locator('#ask').innerText(),/Watch the fish/);
+ if(!args.includes('--measure')){
+  await interact('Watch the fish');
+  assert.match(await p.locator('#speech').innerText(),/So many sardines/);
+  await shot('sardines')
+ }
  await home();
  if(!args.includes('--dusk')){
   await p.keyboard.press('t');await p.locator('[data-hour="12"]').dispatchEvent('click')

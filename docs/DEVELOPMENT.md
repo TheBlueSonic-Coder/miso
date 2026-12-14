@@ -1,12 +1,118 @@
 # Developing Porto Miao
 
-## Clay Edition C8 · The Handcrafted Piazza · 13–14 December 2026
+## Clay Edition C8.1 · The Lemon Grove · 14 December 2026
+
+The four views in the playtest report are Windmill Park, the west pier, Sunset Terrace and the quay. Open [the local game](../outputs/clay/Porto%20Miao.html) or [compare the two builds](../work/qa-clay-c81/Compare.html). The comparison has five desktop, four phone and four Eco pairs. It uses the original PNGs, works offline and weighs 72.8 MB on its own. The actual game is **1,107,102 bytes**, up 8,001 bytes from C8. A clean archive of `src/` at `fdf6f24` with `npm.cmd ci --offline` reproduced both HTML files. SHA-256 is `6f36bd61e64ed00310b3811a3b1e765ed8d6a703e20d5d270d96f953d1c849a3`.
+
+The previous C8 files are in `outputs/clay-c8/` from `6291a85`. Close the game and copy both back into `outputs/clay/` to restore it at the same URL. Keep the same browser profile. The book, slot IDs, JSON edition and device preferences stay unchanged. Export each cat before changing file locations.
+
+### How the scenery is built
+
+- `orchard.js` welds the canopies before pressing them and blends the normals at the folds. The lower branches each have two lemons. The model builder estimates how far along each sprig the outer leaves extend, then seats the fruit and stalk there. This runs once. Reuse the same sequence of seeded random calls when changing the tree. The town layout and decorations further along the sequence depend on it.
+- Canopies, leaf sprigs and lemons share geometry and use simpler meshes at distance. A cypress is a single tapered surface. The old trunk collision, camera cutaway and shade stay with each tree. The garden uses small folded leaves and flowers.
+- `rolledStrip` in `sculpt.js` takes the real width, height, depth and edge radius. Keep a strip along X and rotate it into place. `rolled` in `mould.js` caches both meshes. The distant version has 44 triangles. Keep radii small enough for the thinnest dimension and check both end caps.
+- In `world.js` each pair of limestone treads shares the existing collision step. The ten rises are still 0.237 units. Keep the decorative boards in `coast.js` clear of the shore even though the four pier walk regions overlap the quay. The west bench now sits at x = −15.94 instead of −17, with its nap point and collision. The crate stack and its golden fish stayed put.
+
+`npm.cmd test --prefix src` includes `check-scenery.mjs`. It checks 14 trees, 168 lemons, the two canopy detail levels, the 12 strip profiles, all 64 boards and the clearance by the nap spot. Each triangle on the checked meshes must face outwards, and each directed edge must have a reverse. This catches holes and flipped faces before building.
+
+### Repeat the scenery checks
+
+Use the test dependencies and commands in [the browser suite](#browser-regression-suite) below. Run the following in a fresh PowerShell window from the repository root after building. `PORTO_GAME` is relative to `tests/cafe.mjs` and `PORTO_SHOTS` is relative to the project root. The earlier file is the original C8 backup. The new captures go into a separate repeat folder.
+
+~~~powershell
+$review = 'work/qa-clay-c81/repeat'
+function Save-SceneryView([string]$name, [string[]]$options) {
+    $env:PORTO_SHOTS = "$review/$name"
+    node tests/cafe.mjs --clay --native --scenery @options
+    if ($LASTEXITCODE) { throw "Failed to capture $name" }
+}
+try {
+    foreach ($version in @('c8','after')) {
+        $env:PORTO_GAME = if ($version -eq 'c8') { '../outputs/clay-c8/Porto Miao.html' } else { '../outputs/clay/Porto Miao.html' }
+        Save-SceneryView "$version/postcards" @('--large','--postcards')
+        Save-SceneryView "$version/phone" @('--touch','--postcards')
+        Save-SceneryView "$version/high" @('--measure')
+        Save-SceneryView "$version/eco" @('--measure','--eco')
+        Save-SceneryView "$version/touch" @('--touch','--eco','--stop-motion')
+        if ($version -eq 'after') { Save-SceneryView "$version/keys" @() }
+    }
+} finally {
+    Remove-Item Env:PORTO_GAME, Env:PORTO_SHOTS -ErrorAction SilentlyContinue
+}
+node tests/compare.mjs "$review/c8" "$review/after" "$review/Compare.html" --scenery
+~~~
+
+The five matched routes passed in both builds. The extra C8.1 keyboard walk and the touch walk activate **Take a catnap** by the relocated seat and check **Napping**. They also activate **Watch the fish** and check Miso’s response. The timed views skip these actions to keep the same clock sequence in both games. The desktop postcards use 1670 × 942. The touch routes use a 430 × 745 viewport at 3× density, the on-screen stick for movement and taps to sit. Camera turns and some menus still use scripted key presses or clicks. The full walk checks **Watch the fish** at the end of the west pier and continues to Lemon Grove. Chrome emulation covers input and layout. Physical iPhone performance and Safari remain unmeasured.
+
+### C8.1 rendering checks
+
+The table reads from C8 to C8.1. Each cell comes from the same scripted approach at 1280 × 764 on the N95. The first three frames at each stop warm up the view. The next 25 use a 33.33 ms game step and a blocking single-pixel readback. The time columns are median wall-clock milliseconds including that wait. They show the relative cost at one camera position. Use the real-time walks to judge play speed.
+
+| View | High draws | High triangles | High ms | Eco ms |
+| --- | ---: | ---: | ---: | ---: |
+| Windmill Park | 182 → 209 | 196,188 → 233,910 | 45.4 → 49.5 | 33.3 → 33.6 |
+| Lemon tree | 179 → 201 | 190,908 → 227,718 | 43.1 → 44.9 | 30.4 → 31.4 |
+| Steps | 158 → 183 | 170,106 → 199,138 | 43.8 → 46.1 | 29.7 → 32.4 |
+| On the terrace | 115 → 126 | 160,642 → 169,838 | 38.9 → 43.5 | 32.3 → 31.5 |
+| Crates and seat | 136 → 157 | 132,858 → 157,514 | 40.2 → 40.1 | 30.3 → 33.1 |
+| West pier approach | 74 → 83 | 71,942 → 85,142 | 32.7 → 33.2 | 24.1 → 20.3 |
+| Looking back from the pier | 127 → 143 | 85,182 → 112,290 | 35.7 → 35.4 | 32.3 → 20.2 |
+| Lemon Grove | 103 → 114 | 142,084 → 174,342 | 37.8 → 38.3 | 27.8 → 27.6 |
+
+The new shapes add work, particularly around the trees. The largest measured High increase was 4.6 ms on the terrace. Eco timings varied in both directions. Treat isolated timing differences cautiously. The raw counts are in `work/qa-clay-c81/{c8,after}/{high,eco}/scenery.json`.
+
+### Outdoor walk on the N95
+
+The new `--scenery` circuit uses real animation frames. Its four walks start in the square. Miso goes to Windmill Park and turns to the tree, climbs towards Sunset Terrace, approaches the west pier past the seat and crates, and heads for Lemon Grove. Each one-minute lap has four menu checks and must show all four location names. The quay and the pier share the **Porto Miao** label. Navigation uses timed key presses, so paths can vary slightly. Section rates include the walk to the named sight.
+
+With Auto and Smooth at 1280 × 764, C8 reached **34.07 fps** and C8.1 reached **33.28 fps** over five minutes apiece. That is a drop of 0.79 fps, about 2.3%. The two runs used the same edition 4 save, five times of day and 1157 × 691 drawing buffer. Full effects remained available at 20 of 20 checks in each. The median was 33.3 ms for both. The 95th percentile moved from 49.9 to 50.0 ms and the count above 100.1 ms rose from 5 to 10. The longest frames were 216.1 and 249.6 ms. One pass per build cannot isolate the cause of a particular slow frame.
+
+| Build | Park | Steps | Quay | Pier | Grove | Whole walk |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| C8 | 28.92 | 31.85 | 34.26 | 37.72 | 36.72 | 34.07 |
+| C8.1 | 27.53 | 31.67 | 34.49 | 37.79 | 34.93 | 33.28 |
+
+### Sustained C8.1 walks
+
+The longer runs use the [original walking circuit](#sustained-walking-circuit) and the ordinary game clock. The five-minute outdoor route above covers different views. Compare each route with its own baseline. Both routes use offline Chrome 159.0.8154.58 with ANGLE D3D11 on the fanless Intel N95 and Intel UHD Graphics.
+
+Each 30-minute pass used a 1280 × 764 window on Auto and drew at 1157 × 691 throughout. All 30 laps in both runs visited the square and café. The first and last rates cover five minutes each. The slow column counts intervals above 100.1 ms. Full counts menu checks where full effects were available.
+
+| Animation | Frames | Mean fps | First | Last | Median ms | 95th | 99th | Maximum ms | Slow | Full |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Smooth | 52,179 | 28.99 | 29.26 | 28.83 | 33.3 | 50.1 | 66.7 | 200.2 | 41 | 180/180 |
+| Stop motion | 51,774 | 28.76 | 28.80 | 28.69 | 33.3 | 50.1 | 66.7 | 249.8 | 51 | 180/180 |
+
+The [earlier C8 results](#c8-measurements-and-verification) were 29.10 fps and 29.08 fps. This build was 0.11 and 0.32 fps slower on those routes. The slowest minute averaged 27.68 fps in Smooth and 27.33 in Stop motion. Neither run had a frame interval over 250 ms. This measures frame delivery on one PC, without a direct temperature reading.
+
+Run these one at a time with other graphics tests closed. Use a new folder for each repeat.
+
+~~~powershell
+$root = 'work/qa-clay-c81/repeat'
+$env:PORTO_SHOTS = "$root/outdoor-c8"
+node tests/endurance.mjs "outputs/clay-c8/Porto Miao.html" --scenery --minutes=5
+$env:PORTO_SHOTS = "$root/outdoor-c81"
+node tests/endurance.mjs --scenery --minutes=5
+$env:PORTO_SHOTS = "$root/n95-smooth"
+node tests/endurance.mjs --minutes=30
+$env:PORTO_SHOTS = "$root/n95-held"
+node tests/endurance.mjs --minutes=30 --stop-motion
+Remove-Item Env:PORTO_SHOTS
+~~~
+
+### Other C8.1 verification
+
+- All 38 regression runs passed. The set includes 26 play and capture routes, six earlier clay builds with two saves each, two fixed graphics checks, three Auto traces and the software rendering smoke test. The two latest clay versions made a round trip at the same URL with both slots and settings intact. The old C8 viewer also passed its controls test with the historical captures.
+- At 1280 × 764 the fixed starting view took 328 draws, 481,072 triangles and 56.0 ms with readback on High. Eco used 318 draws, 413,726 triangles and 34.9 ms. The stationary Auto checks kept focus available at 800 × 500, 1280 × 764 and 1920 × 1080. The respective median frame times after warm-up were 33.2, 33.4 and 33.7 ms. Hardware WebGL is still important. SwiftShader took over a second per frame in the software smoke test.
+- See `work/qa-clay-c81/` for `clean-fdf6f24/rebuild.log`, `qa-*.log`, the `interact/` photos and each walk’s `endurance.json`. The generated viewer and QA captures stay out of the game and out of Git.
+
+## Browser regression suite
 
 The art experiment is local to `experiment/clay-piazza` on the 4.4 playtest from `feature/life-in-the-piazza` at `98b6c23`. Local main holds v4.3.0. See [the handover](../HANDOVER.md) for the source checkpoints. Builds, QA frames and the optional reference image stay out of Git.
 
-The build and preview use `outputs/clay/`. C8 keeps the C7.8 file location and edition 4 book, including the separate Workshop and soft focus preferences. Each cat can also be exported as JSON. The optional `porto-miao-clay-animation-1` key stores a device preference for `smooth` or `stop`. C6 ignores it. No story migration is needed.
+The build and preview use `outputs/clay/`. C8.1 keeps the C8 file location and edition 4 book, including the separate Workshop and soft focus preferences. Each cat can also be exported as JSON. The optional `porto-miao-clay-animation-1` key stores a device preference for `smooth` or `stop`. C6 ignores it. No story migration is needed.
 
-Close the game before a local rollback. Keep the same file URL and browser profile. To return to C7.8, copy both files from `outputs/clay-c78/` to `outputs/clay/`. C7.8 source and notes are preserved at `ec1037a`. For C7 before the wash and shirt fixes, copy both files from `outputs/clay-c7/` into `outputs/clay/`. The original C7 checkout is `52583b8`. The C6 backup is in `outputs/clay-c6/` at `452b464`. Older copies remain in `outputs/clay-c51/` at `4ca31ee` and `outputs/clay-c5/` at `64b738b`. Keep the regular 4.4 files under `outputs/` and the archived releases separate.
+Close the game before a local rollback. Keep the same file URL and browser profile. For the older C7.8 build, copy both files from `outputs/clay-c78/` to `outputs/clay/`. C7.8 source and notes are preserved at `ec1037a`. For C7 before the wash and shirt fixes, copy both files from `outputs/clay-c7/` into `outputs/clay/`. The original C7 checkout is `52583b8`. The C6 backup is in `outputs/clay-c6/` at `452b464`. Older copies remain in `outputs/clay-c51/` at `4ca31ee` and `outputs/clay-c5/` at `64b738b`. Keep the regular 4.4 files under `outputs/` and the archived releases separate.
 
 Rebuild before testing. The commands below assume the locked dependencies are installed in src and tests. Use the project root.
 
@@ -34,6 +140,7 @@ node tests/cafe.mjs --piazza --native --stop-motion
 node tests/cafe.mjs --clay --native --homecoming
 node tests/cafe.mjs --clay --native --groom
 node tests/cafe.mjs --clay --native --groom --stop-motion
+node tests/upgrade.mjs --native "outputs/clay-c8/Porto Miao.html"
 node tests/upgrade.mjs --native "outputs/clay-c78/Porto Miao.html"
 node tests/upgrade.mjs --native "outputs/clay-c7/Porto Miao.html"
 node tests/cafe.mjs --piazza --native
@@ -48,7 +155,7 @@ node tests/graphics.mjs --native --wide
 node tests/offline.mjs
 ~~~
 
-The browser checks use isolated, offline Chrome profiles. `--native` lets Chrome choose its graphics backend. Without it, game tests request SwiftShader. The benchmark reports the actual renderer in `tests/graphics.mjs`. With the three earlier clay games available, run `node tests/upgrade.mjs --native` for C6, `node tests/upgrade.mjs --native "outputs/clay-c51/Porto Miao.html"` for C5.1 and `node tests/upgrade.mjs --native "outputs/clay-c5/Porto Miao.html"` for C5. Each check creates a disposable copy at a stable file URL, starts two slots with different progress, replaces that temporary HTML with C8, then compares both stories. It checks existing and corrupted preferences, an Eco slot and a blocked storage write. The C7.8, C7 and C6 cases also swap back to the earlier version, then forward again, checking the entire held book in both directions.
+The browser checks use isolated, offline Chrome profiles. `--native` lets Chrome choose its graphics backend. Without it, game tests request SwiftShader. The benchmark reports the actual renderer in `tests/graphics.mjs`. With the older clay builds available, run `node tests/upgrade.mjs --native` for C6, `node tests/upgrade.mjs --native "outputs/clay-c51/Porto Miao.html"` for C5.1 and `node tests/upgrade.mjs --native "outputs/clay-c5/Porto Miao.html"` for C5. Each check creates a disposable copy at a stable file URL, starts two slots with different progress, replaces that temporary HTML with C8.1, then compares both stories. It checks existing and corrupted preferences, an Eco slot and a blocked storage write. The C8, C7.8, C7 and C6 cases also swap back to the earlier version, then forward again, checking the entire held book in both directions.
 
 The sunset check opens a day 34 save at 20:03 and goes through Sit, the free camera, Face camera, the petal, the follow view, Wave and Wash. It checks that moving markers stay on screen without measuring their width and that the held story is unchanged. The large view uses 1670 × 942. The phone starts at 430 × 745 CSS pixels at 3× density, rotates, then checks 320 × 568, 390 × 844 and 844 × 390. The touch run also sets explicit safe area insets for 430 × 932 and 390 × 844, then the reverse orientations. It exercises editing, speech markers, Actions, camera and Workshop controls, and keeps the 3D canvas edge to edge. Chrome touch emulation tests layout and input. Safari, thermal behaviour and the feel of the controls still need a physical iPhone. Use `--quick` to stop at the portrait.
 
@@ -70,7 +177,7 @@ The simulation suite checks all five companions at four movement speeds and at r
 
 The [local review](../work/qa-clay-c8/Compare.html) is separate from the game. **Reference** uses the supplied 1670 × 942 PNG and a C8 screenshot of exactly the same size. **Piazza** compares the same drag and wheel input in C7.8 and C8. **Phone** uses the two games’ own Face camera controls. The **In motion** shots use a fixed clock and 144 frames at 24 samples a second. Use the walking circuit below for speed.
 
-Keep the game from `ec1037a` under `outputs/clay-c78/`. Build the first seven C8 checkpoints in the handover separately if needed. Copy each generated HTML into `work/qa-clay-c8/stage0.html` through `stage6.html` in order. The last comparison uses the final build under `outputs/clay/`. The steps use normal game input and disposable saves. Paths in `PORTO_GAME` are relative to tests/cafe.mjs. These commands use a new folder to keep the earlier review intact.
+Keep the game from `ec1037a` under `outputs/clay-c78/`. Build the first seven C8 checkpoints in the handover separately if needed. Copy each generated HTML into `work/qa-clay-c8/stage0.html` through `stage6.html` in order. The last comparison uses the preserved C8 build under `outputs/clay-c8/`. The steps use normal game input and disposable saves. Paths in `PORTO_GAME` are relative to tests/cafe.mjs. These commands use a new folder to keep the earlier review intact.
 
 ~~~powershell
 $reviewRoot = 'work/qa-clay-c8/repeat'
@@ -85,7 +192,7 @@ try {
         Save-PiazzaView "stage$n" @('--clay','--sunset','--large','--quick')
     }
     foreach ($version in @('prior','final')) {
-        $env:PORTO_GAME = if ($version -eq 'prior') { '../outputs/clay-c78/Porto Miao.html' } else { '../outputs/clay/Porto Miao.html' }
+        $env:PORTO_GAME = if ($version -eq 'prior') { '../outputs/clay-c78/Porto Miao.html' } else { '../outputs/clay-c8/Porto Miao.html' }
         $short = @()
         if ($version -eq 'prior') { $short += '--quick' }
         Save-PiazzaView "$version/wide" (@('--clay','--sunset','--large') + @($short))
@@ -291,9 +398,9 @@ Run each command separately on the reference machine. Use Auto with normal anima
 $env:PORTO_SHOTS = 'work/qa-clay-c8/repeat-78'
 node tests/endurance.mjs "outputs/clay-c78/Porto Miao.html" --minutes=30
 $env:PORTO_SHOTS = 'work/qa-clay-c8/repeat-8'
-node tests/endurance.mjs --minutes=30
+node tests/endurance.mjs "outputs/clay-c8/Porto Miao.html" --minutes=30
 $env:PORTO_SHOTS = 'work/qa-clay-c8/repeat-8-stop'
-node tests/endurance.mjs --minutes=30 --stop-motion
+node tests/endurance.mjs "outputs/clay-c8/Porto Miao.html" --minutes=30 --stop-motion
 $env:PORTO_SHOTS = 'work/qa-clay-c8/repeat-78-stop'
 node tests/endurance.mjs "outputs/clay-c78/Porto Miao.html" --minutes=30 --stop-motion
 Remove-Item Env:PORTO_SHOTS

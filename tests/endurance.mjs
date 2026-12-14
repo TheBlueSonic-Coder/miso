@@ -9,11 +9,11 @@ const args=process.argv.slice(2);
 const file=args.find(f=>!f.startsWith('--'))||fileURLToPath(new URL('../outputs/clay/Porto Miao.html',import.meta.url));
 const minutes=Number(args.find(s=>s.startsWith('--minutes='))?.split('=')[1]||30);
 assert.ok(Number.isInteger(minutes)&&minutes>=1&&minutes<=120);
-const output=process.env.PORTO_SHOTS;
+const output=process.env.PORTO_SHOTS,scenery=args.includes('--scenery');
 if(output)mkdirSync(output,{recursive:true});
 const viewport={width:1280,height:764};
 const report={hash:createHash('sha256').update(readFileSync(file)).digest('hex'),viewport,minutes,
- stopMotion:args.includes('--stop-motion'),started:new Date().toISOString(),samples:[],stalls:[]};
+ scenery,stopMotion:args.includes('--stop-motion'),started:new Date().toISOString(),samples:[],stalls:[]};
 const browser=await chromium.launch({channel:'chrome',args:['--mute-audio']});
 const errors=[];
 function stats(rows){
@@ -52,11 +52,11 @@ try{
  await p.locator('#incoming').setInputFiles({name:'Miso.json',mimeType:'application/json',buffer});
  await p.getByText('Imported Miso into save 2.').waitFor();
  await p.locator('#slots .slot:nth-child(2)').click();
- await p.evaluate(minutes=>{
+ await p.evaluate(({minutes,scenery})=>{
   const canvas=document.querySelector('#world'),key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code}));
   const press=code=>{key(code,true);key(code,false)};
   const click=id=>document.querySelector(id).click();
-  // These six recalls already open the real menu in each lap. Read it
+  // The recalls already open the real menu in each lap. Read it
   // before the click so the timing loop needs no extra rendering hooks.
   let focusChecks=[];
   const recall=id=>{
@@ -71,31 +71,49 @@ try{
   let index=0,lap=0,start=0,last=0,warm=50,rows=[],places=new Set(),segment='';
   function visit(name){segment=name}
   at(0,()=>{
-   recall('#home');press('KeyT');click('[data-hour="'+hours[lap%5]+'"]');visit('square')
+   recall('#home');press('KeyT');click('[data-hour="'+hours[lap%5]+'"]');visit(scenery?'park':'square')
   });
-  at(1100,()=>press('KeyQ'));
-  hold(1900,'KeyW',5560);
-  at(4600,()=>press('Space'));
-  at(7600,()=>visit('harbour'));
-  hold(7800,'ArrowRight',2850);
-  hold(11000,'KeyS',2800);
-  at(14400,()=>{recall('#home');visit('terrace')});
-  hold(15100,'KeyW',2140);hold(17600,'KeyD',1240);
-  hold(19400,'ArrowLeft',1830);
-  at(22200,()=>{recall('#visitCafe');visit('cafe')});
-  hold(24500,'ArrowRight',2710);hold(27900,'KeyA',1100);
-  at(29500,()=>press('KeyQ'));hold(30600,'KeyD',1510);
-  at(33800,()=>{recall('#roofHome');visit('roof')});
-  hold(35300,'ArrowLeft',2930);at(38900,()=>press('Space'));
-  hold(40500,'KeyW',1500);
-  at(44000,()=>{recall('#home');visit('walk')});
-  hold(45000,'KeyD',850);hold(46500,'KeyW',3260);
-  hold(50300,'ArrowRight',1960);
-  at(54000,()=>{recall('#home');visit('rest')});
-  at(54600,()=>{
-   press('KeyB');
-   [...document.querySelectorAll('#panel button')].find(b=>b.textContent.trim()==='Sit').click()
-  });
+  if(scenery){
+   // These walks cross the outdoor sets without a fixed clock or readback.
+   // Allow Miso to settle between the approaches so each turn starts at rest.
+   hold(650,'KeyS',5480);hold(6370,'KeyD',294);
+   hold(6900,'ArrowLeft',695);hold(7800,'ArrowUp',205);hold(8300,'KeyW',585);
+   at(10600,()=>{recall('#home');visit('steps')});
+   hold(11000,'KeyS',1540);hold(12800,'KeyA',4210);
+   hold(17200,'ArrowLeft',1490);hold(18950,'KeyW',2110);
+   at(22000,()=>{recall('#home');visit('quay')});
+   hold(22400,'KeyW',5580);hold(28200,'KeyA',3730);
+   at(33600,()=>visit('pier'));
+   hold(33600,'KeyS',465);hold(34250,'KeyA',2030);
+   hold(36500,'KeyW',2690);hold(39300,'ArrowRight',950);
+   at(41200,()=>{recall('#home');visit('grove')});
+   hold(41600,'KeyW',5410);hold(47250,'KeyD',6180);
+   hold(53600,'KeyS',3920);hold(57850,'ArrowLeft',970)
+  }else{
+   at(1100,()=>press('KeyQ'));
+   hold(1900,'KeyW',5560);
+   at(4600,()=>press('Space'));
+   at(7600,()=>visit('harbour'));
+   hold(7800,'ArrowRight',2850);
+   hold(11000,'KeyS',2800);
+   at(14400,()=>{recall('#home');visit('terrace')});
+   hold(15100,'KeyW',2140);hold(17600,'KeyD',1240);
+   hold(19400,'ArrowLeft',1830);
+   at(22200,()=>{recall('#visitCafe');visit('cafe')});
+   hold(24500,'ArrowRight',2710);hold(27900,'KeyA',1100);
+   at(29500,()=>press('KeyQ'));hold(30600,'KeyD',1510);
+   at(33800,()=>{recall('#roofHome');visit('roof')});
+   hold(35300,'ArrowLeft',2930);at(38900,()=>press('Space'));
+   hold(40500,'KeyW',1500);
+   at(44000,()=>{recall('#home');visit('walk')});
+   hold(45000,'KeyD',850);hold(46500,'KeyW',3260);
+   hold(50300,'ArrowRight',1960);
+   at(54000,()=>{recall('#home');visit('rest')});
+   at(54600,()=>{
+    press('KeyB');
+    [...document.querySelectorAll('#panel button')].find(b=>b.textContent.trim()==='Sit').click()
+   });
+  }
   route.sort((a,b)=>a[0]-b[0]);
   window.completeLaps=[];
   const frame=now=>{
@@ -116,14 +134,15 @@ try{
    requestAnimationFrame(frame)
   };
   requestAnimationFrame(frame)
- },minutes);
+ },{minutes,scenery});
+ const required=scenery?['Windmill Park','Sunset Terrace','Porto Miao','Lemon Grove']:['Caffè Sole','Piazza del Sole'];
  const all=[];
  for(let i=0;i<minutes;i++){
   await p.waitForFunction(n=>window.completeLaps.length>n,i,{timeout:120000,polling:500});
   const {rows,places,hour,focusChecks}=await p.evaluate(n=>window.completeLaps[n],i);
   assert.deepEqual(errors,[]);
-  assert.ok(places.includes('Caffè Sole')&&places.includes('Piazza del Sole'),places.join(', '));
-  assert.equal(focusChecks.length,6);
+  for(const place of required)assert.ok(places.includes(place),'Missed '+place+' on lap '+(i+1)+'. Saw '+places.join(', '));
+  assert.equal(focusChecks.length,scenery?4:6);
   const lap={minute:i+1,hour,places,focusChecks,...stats(rows)};
   for(let j=0;j<rows.length;j++){
    const [dt,size,scene,time]=rows[j];
