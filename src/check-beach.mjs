@@ -1,5 +1,51 @@
 import assert from 'node:assert/strict';
 
+
+// Exercise prompts and the same timed actions as the browser. No DOM,
+// save writes or dependency on a particular rendering cadence.
+export function checkBeachActions(m){
+ const {terrain,beachPlay,shellBeds,rockPools,towels,dinghy,pail,castle,onLand,waterReach}=m;
+ const cat={id:0,x:0,y:0,z:0,vy:0,speed:0,yaw:0};
+ const S={hour:12,day:1,time:0,cat,yaw:Math.PI,pitch:.22,zoom:5.24};
+ const reactions=[],spots=[],fx=()=>{};
+ const beach=beachPlay(S,{sound:s=>reactions.push(s),tracks:{step:fx,draw:fx,clear:fx,puff:fx},toast:fx,say:fx,burst:fx,rest:p=>spots.push(p),together:fx});
+ function play(x,z,verb,hz=60,cut=null){
+  Object.assign(cat,{x,z,y:terrain(x,z),speed:0,vy:0,yaw:Math.PI});
+  const offer=beach.prompt();
+  assert.equal(offer?.verb,verb,'Prompt at '+[x,z]);
+  beach.start(offer);
+  const dt=1/hz;
+  for(let j=0;j<8*hz&&beach.active;j++){
+   beach.advance(dt);S.time+=dt;
+   if(j===cut)beach.cancel();
+   const shot=beach.frame(dt,false);
+   assert.ok(Number.isFinite(cat.x+cat.z+cat.y+cat.yaw+shot.yaw+shot.pitch));
+   assert.ok(onLand(cat.x,cat.z,.324),'Stepped into deep water during '+verb)
+  }
+  assert.ok(!beach.active&&!cat.seaside&&!cat.trick,'Interrupted '+verb)
+ }
+ for(const [x,z] of shellBeds)play(x,z-.77,'shell');
+ assert.equal(beach.count,5);assert.equal(reactions.filter(k=>k==='win').length,1);
+ play(13.24,47.16,'bat',30);assert.equal(beach.count,5);
+ play(pail.x,pail.z-1.11,'bucket');play(castle.x,castle.z-1.24,'castle');
+ for(const [x,z,r] of rockPools)play(x,z-.72*r-.69,'pool',30);
+ for(const [x,z] of towels)play(x,z+.15,'towel');
+ play(dinghy.x,dinghy.z+1.81,'boat',30);
+ assert.equal(spots.length,6);
+ for(const p of spots)assert.ok(onLand(p.x,p.z,.34)&&p.y===terrain(p.x,p.z));
+ for(const hz of [24,30,60,120]){
+  for(const cut of [2,14,null]){
+   reactions.length=0;
+   play(27.84,47.17,'tide',hz,cut);
+   assert.equal(reactions.includes('splash'),cut===null)
+  }
+ }
+ play(20.33,44.98,'gull');
+ S.day++;beach.step(.01,S.time);assert.equal(beach.count,0);
+ assert.ok(waterReach(cat.x,cat.z,S.time)<2);
+ console.log('All five shells, once-only reward, play props, water and pool reactions, towels, shelter and interruption passed.')
+}
+
 // Follow the exact route out of the piazza and round the headland in both
 // directions, traversing both seams with the actual player and friend radii.
 export const beachLoop=[

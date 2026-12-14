@@ -1,4 +1,4 @@
-import {T,group,town,wall,orb,cyl,line,ring,mesh,geo,PI,TAU,sin,cos,shade,blockShade,clamp,camera} from './engine.js';
+import {T,group,town,overheadGroup,wall,orb,cyl,line,ring,mesh,geo,PI,TAU,sin,cos,shade,blockShade,clamp,camera} from './engine.js';
 import {moving} from './motion.js';
 import {slab,rolled,flowerpot,leaf,bloom} from './mould.js';
 import {cord,thrown} from './sculpt.js';
@@ -193,16 +193,17 @@ export function buildLido(){
  basket(town,27.967,-.357,42.657,.87);
  ringBuoy(17.646,42.68,-.68,red);ringBuoy(24.945,42.58,.33,blue);
  for(const x of [16.873,25.821]){
-  flowerpot(town,0xd87243,x,-.356,41.518,1.258);
+  const screen=overheadGroup(town,.381);
+  flowerpot(screen,0xd87243,x,-.356,41.518,1.258);
   wall(x,41.518,.77,.77,.545,-.5,'planter');
   for(let i=0;i<7;i++){
    const a=i*2.4;
-   leaf(town,i%2?0x83a336:0x5a8d41,x+.157*cos(a),.672,41.518+.147*sin(a),.458,.9*cos(a));
-   bloom(town,i%3?0xf23457:lemon,x+.372*cos(a),.964+.108*sin(i*2),41.518+.317*sin(a),.171,i)
+   leaf(screen,i%2?0x83a336:0x5a8d41,x+.157*cos(a),.672,41.518+.147*sin(a),.458,.9*cos(a));
+   bloom(screen,i%3?0xf23457:lemon,x+.372*cos(a),.964+.108*sin(i*2),41.518+.317*sin(a),.171,i)
   }
  }
  for(const [x,z] of [[14.45,39.86],[15.971,39.85],[33.86,24.228],[33.86,30.34]]){
-  const g=group(town,x,.485,z);
+  const g=group(overheadGroup(town,.225),x,.485,z);
   flowerpot(g,red,0,0,0,.971);
   for(let i=0;i<5;i++)leaf(g,i%2?0x489053:0x8ead34,.16*cos(i*2.4),.753,.16*sin(i*2.4),.376,.86*cos(i));
   for(let i=0;i<6;i++)bloom(g,i%3?0xf42a62:lemon,.303*cos(i),.932+.105*sin(i*2),.303*sin(i),.148,i)

@@ -10,6 +10,8 @@ import {lantern,halo} from './summer.js';
 const milk=0xffedc4,wood=0x985035,rope=0xe8b26b,blue=0x1b8597;
 const clays=[0xd39164,0xedb781,0xd89e75,0xf4c491,0xc58365];
 const shoal=[];
+let boatCover;
+export const boatVisible=()=>!boatCover?.hidden;
 export function underHull(x,z){
  return Math.abs(x-dinghy.x)<1.96&&Math.abs(z-dinghy.z)<1.139
 }
@@ -18,7 +20,7 @@ function shelter(){
  // and the rolled gunwale of the boats bobbing beyond the harbour.
  const {x,z}=dinghy,y=terrain(x,z);
  const p=group(town,x,y,z,0,'wood');
- const roof=overheadGroup(p,.11);
+ const roof=overheadGroup(p,.042);boatCover=roof.userData.sightline;
  const boat=group(roof,0,2.276,0);boat.rotation.x=PI;boat.scale.set(1.034,1.028,1.237);
  mesh(boat,geo('boat-shell',()=>hull(false)),0x2173a1,0,0,0);
  mesh(boat,geo('boat-rail',()=>hull(true)),0xf5ae62,0,0,0);
@@ -31,7 +33,7 @@ function shelter(){
   });
   cord(side,'tidemark',milk,stripe,.052,36,7);
   const post=group(p,s*1.712,0,0);
-  rolled(roof,wood,s*1.71,1.442,0,.284,.222,1.736,.079);
+  rolled(p,wood,s*1.71,1.477,0,.284,.222,1.736,.079);
   for(const offset of [-1,1]){
    const a=offset*.631;
    rolled(post,wood,0,.713,a,.219,1.527,.245,.085).rotation.x=-offset*.153;

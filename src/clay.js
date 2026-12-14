@@ -185,14 +185,14 @@ const shadows=T.ShaderChunk.shadowmap_pars_fragment.replace(/#elif defined\( SHA
 export function clay(material,recipe='prop'){
  if(material.userData.pressed)return material;
  material.userData.pressed=recipe;
- const batch=recipe==='batch';
+ const batch=recipe==='batch',motion=recipe==='motion';
  if(batch)material.defines={...material.defines,STATIC_CLAY:1};
- material.customProgramCacheKey=()=>batch?'porto-town-8':'porto-pressed-8';
+ material.customProgramCacheKey=()=>batch?'porto-town-8':motion?'porto-motion-9':'porto-pressed-8';
  material.onBeforeCompile=s=>{
   s.uniforms.pressMap={value:reliefMaps};s.uniforms.pressLevel=detail;
   s.uniforms.claySettings=settings;
-  if(!batch)s.uniforms.clayRecipe={value:new T.Vector4(...packedRecipes[recipe])};
-  const attribute=batch?'attribute vec4 clayRecipe; attribute vec2 clayTouch;\n':'uniform vec4 clayRecipe;\n';
+  if(!batch&&!motion)s.uniforms.clayRecipe={value:new T.Vector4(...packedRecipes[recipe])};
+  const attribute=batch?'attribute vec4 clayRecipe; attribute vec2 clayTouch;\n':motion?'attribute vec4 clayRecipe;\n':'uniform vec4 clayRecipe;\n';
   s.vertexShader=varyings+attribute+s.vertexShader.replace('#include <project_vertex>',vertex+'\n#include <project_vertex>');
   s.fragmentShader=varyings+'uniform highp sampler2DArray pressMap; uniform float pressLevel; uniform vec4 claySettings;\n'+s.fragmentShader
    .replace('#include <shadowmap_pars_fragment>',shadows)

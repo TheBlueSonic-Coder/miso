@@ -289,7 +289,11 @@ export function checkClay(game){
  worldTick(1);tickRoofs(1,new Set());drawMotion();
  const batches=new Set();
  moving.traverse(m=>{if(m.isMesh)batches.add(m.userData.batch)});
- assert.ok(batches.size>0&&batches.size<45);
+ const drawCost=()=>[...batches].map(m=>{
+  const key=Array.from(game.geos).find(([,g])=>m.geometry===g)?.[0]||m.geometry.type;
+  return key+' '+(m.material.userData.pressed||m.material.type)+' x'+m.instanceMatrix.count
+ });
+ assert.ok(batches.size>0&&batches.size<45,batches.size+' motion batches\n'+drawCost().join('\n'));
  const surfaces=new Set();
  for(const group of [moving,scene])group.traverse(m=>{
   const g=m.geometry;

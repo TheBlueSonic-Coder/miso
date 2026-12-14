@@ -36,6 +36,45 @@ export async function cove({p,tick,shot,walk,graphics,ask}){
   if(phone)await prompt.tap({force:true});else await p.keyboard.press('e');
   await tick(170)
  };
+ const advance=async(ms,frame=100)=>{
+  while(ms>frame){await tick(frame);ms-=frame}
+  if(ms>0)await tick(ms)
+ };
+ const along=async x=>{
+  await home();await go('w',7.36);await tick(180);
+  if(x>12.4){await go('a',x-12.4);await tick(240)}
+ };
+ if(args.includes('--play')){
+  await home();await go('w',14.6);await tick(220);await shot('edge');
+  await interact('Test the water');
+  await advance(616);await shot('reach');
+  for(let k=0;k<49;k++){
+   await tick(100);
+   if(await p.locator('#speech').isVisible()&&(await p.locator('#speech').innerText()).includes('dry paw'))break
+  }
+  await shot('shake');assert.match(await p.locator('#speech').innerText(),/dry paw/);
+  await advance(1818,132);await shot('recovered');
+  await home();await go('w',9.456);await tick(220);await shot('buried');
+  await interact('Uncover a shell');await advance(1247);await shot('found');
+  assert.match(await p.locator('#toast').innerText(),/1 \/ 5 shells/);
+  await advance(938);await interact('Bat the shell');await advance(520);
+  await shot('toss');await go('s',1.2);
+  await along(24.13);await go('w',.46);await tick(170);
+  await shot('bucket');await interact('Tip the bucket');await advance(783);await shot('spill');
+  await advance(680);await go('a',1.72);await tick(210);await shot('castle');
+  await interact('Flatten the castle');await advance(1022);await shot('toppled');
+  await along(15.96);await go('s',1.02);await tick(220);await shot('towel');
+  await interact('Roll on the towel');await advance(2178,132);await shot('roll');
+  await advance(3191,132);await shot('rest');await go('w',1.34);await tick(210);
+  await along(33.09);await go('s',1.41);await tick(220);await shot('boat');
+  await interact('Hide under the boat');await advance(1741);await shot('hide');
+  await go('w',2.44);await tick(210);await shot('out');
+  await along(37.11);await tick(180);await shot('fish');
+  await interact('Dip a paw');await advance(967);await shot('dip');await advance(1733,132);
+  await along(20.31);await tick(220);await shot('bird');await interact('Pounce on a gull');await advance(284);await shot('pounce');
+  await tick(460);await go('a',1.31);await tick(190);await shot('back-in-control');
+  return
+ }
  await home();await shot('approach');
  await p.keyboard.press('m');await p.evaluate(()=>window.step(90,false));await shot('map');
  await p.keyboard.press('Escape');await tick();

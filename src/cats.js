@@ -415,6 +415,9 @@ export class Cat{
    this[key]=lerp(this[key]||0,target,blend)
   }
   const {roll,stretch,knead,scratch:claw,wave}=this;
+  const dip=this.seaside?.dip||0,shake=this.seaside?.shake||0,shock=this.seaside?.shock||0;
+  const beatOfPaw=this.seaside?.beat||0;
+  const flick=shake?sin(24*(stepped?Math.floor(beatOfPaw*12)/12:beatOfPaw)):0;
   const cleaning=this.wash,sit=Math.max(this.sit,wave*.98,cleaning*.8);
   this.rest=lerp(this.rest,this.sleeping?1:0,blend);
   const nap=this.rest,eat=this.eating||0;
@@ -426,7 +429,7 @@ export class Cat{
   const hop=this.hop>0?sin(PI*this.hop/.58)*.287:0;
   this.hop=Math.max(0,this.hop-dt);this.call=Math.max(0,(this.call||0)-dt);
   const lift=airborne?0:(.066+.056*fast)*Math.abs(sin(beat))*(1-.79*creep)*pace;
-  const y0=.716-.09*sniff-peek*(.166+.126*cos(t*2.7))+lift+.013*sin(3.05*clock+this.id)-squash*.19+climb*.38-nap*.284-.135*stretch-.209*sit-.191*roll+claw*.141-.066*knead;
+  const y0=.716-.091*dip+.052*shock-.09*sniff-peek*(.166+.126*cos(t*2.7))+lift+.013*sin(3.05*clock+this.id)-squash*.19+climb*.38-nap*.284-.135*stretch-.209*sit-.191*roll+claw*.141-.066*knead;
   this.root.position.set(this.x,this.y+hop,this.z);this.root.rotation.y=this.yaw;
   // All timers and paths have advanced. No need to solve hidden feet
   // or bend a hidden tail. Always draw a fresh pose on first return.
@@ -441,8 +444,8 @@ export class Cat{
   // and collision volume independent of this short change of shape.
   const load=sat(.75*squash+.42*sit+.48*nap);
   this.body.scale.set(.432*(1+.109*load),.415*(1-.165*load),.789*(1+.074*load));
-  p.position.set(roll*.382,y0,sit*.018);
-  p.rotation.x=(airborne?clamp(this.vy*.051,-.407,.394):.041*pace*sin(beat*2)-squash*.107+climb*1.054)+.417*sit-.437*stretch+.938*claw-.118*knead;
+  p.position.set(roll*.382-.037*dip-.081*shake,y0+(nap&&inCove(this.x,this.z)?.071*nap:0),sit*.018);
+  p.rotation.x=(airborne?clamp(this.vy*.051,-.407,.394):.041*pace*sin(beat*2)-squash*.107+climb*1.054)+.417*sit-.108*dip+.133*shake-.437*stretch+.938*claw-.118*knead;
   p.rotation.y=.041*pace*cos(beat)*(1-fast);
   p.rotation.z=this.bank+.029*pace*sin(beat)+(this.crouch||0)*.065*sin(t*24)+roll*(2.76+.26*sin(phase*6))+.08*knead*sin(t*8);
   invert.copy(p.quaternion).invert();
@@ -499,6 +502,10 @@ export class Cat{
       foot.x+=.41*out;foot.z-=.49*out
      }
      foot.lerp(scratch.set(.772+.127*sin(t*7),.162+.051*cos(t*7),-.932),wave);
+     // Test the shallows with one forepaw. The other three stay
+     // planted until the hop. Shake water out towards the side.
+     if(dip)foot.lerp(scratch.set(.323,-.493,-1.121),dip);
+     if(shake)foot.lerp(scratch.set(.516+.066*flick,-.32+.128*flick,-.801+.073*flick),shake);
      if(this.pat>0)foot.lerp(scratch.set(.22,-.232,-1.073),sin(PI*this.pat/.55))
     }
    }
@@ -508,7 +515,7 @@ export class Cat{
    joint.lerpVectors(hip,foot,.518);joint.z+=b*dy*bend/length;joint.y-=b*dz*bend/length;
    if(fore&&a===1&&cleaning)joint.lerp(elbow,cleaning);
    muscle(upper,hip,joint,fore?.15:.176+.047*sit);
-   const weight=this.pawsDown?sat(1-(y-.112)*8)*(1-roll)*(1-claw)*(fore&&a===1?1-Math.max(wave,cleaning):1):0;
+   const weight=this.pawsDown?sat(1-(y-.112)*8)*(1-roll)*(1-claw)*(fore&&a===1?1-Math.max(wave,cleaning,dip,shake):1):0;
    const squeeze=weight*(.062+.037*load);
    paw.scale.set(1+.8*squeeze,1-squeeze,1+.39*squeeze);
    muscle(lower,joint,foot,.122);heel.position.copy(joint);paw.position.copy(foot);
@@ -516,6 +523,8 @@ export class Cat{
    if(airborne)paw.rotation.x+=b*.64;
    if(fore&&a===1){
     if(wave)paw.rotation.x+=1.81*wave;
+    paw.rotation.x+=.52*dip+shake*(.58+.633*flick);
+    paw.rotation.z+=shake*(.182+.29*flick);
     if(cleaning)paw.quaternion.slerp(wrist.quaternion,cleaning*(1-wave))
    }
    if(fore)paw.rotation.x+=claw*1.12;
@@ -555,6 +564,13 @@ export class Cat{
    head.position.lerp(washHead.position,cleaning);
    head.quaternion.slerp(washHead.quaternion,cleaning)
   }
+  if(dip||shake||shock){
+   head.position.y+=.069*shock-.093*dip;
+   head.position.z+=.061*shake-.083*dip;
+   head.rotation.x=lerp(head.rotation.x,-.496,dip)+.201*shock-.12*shake;
+   head.rotation.y=lerp(head.rotation.y,-.238,dip)+shake*(.174+.067*flick);
+   head.rotation.z+=.116*dip-.205*shock+shake*(.216+.045*flick)
+  }
   const tongue=cleaning*lick;
   if(tongue||this.tongue.rotation.x){
    this.tongue.position.set(0,-.017-.052*tongue,-.018-.035*tongue);
@@ -564,7 +580,7 @@ export class Cat{
   this.jaw.scale.y=sat(this.call*6)+tongue+.52*eat*Math.abs(sin(t*11));
   this.jaw.scale.x=this.jaw.scale.y>.01?1:0;
   for(let i=0;i<2;i++){
-   const blink=Math.max(this.blink,this.petal?.blink||0,stepped?blinkPose(t,this.id):smooth(.16,0,Math.abs((t+this.id*.67)%4.33-.23)),sat(this.happy*1.35-.82),nap,cleaning*.93,roll*.77);
+   const blink=Math.max(.713*shock,.376*shake,this.blink,this.petal?.blink||0,stepped?blinkPose(t,this.id):smooth(.16,0,Math.abs((t+this.id*.67)%4.33-.23)),sat(this.happy*1.35-.82),nap,cleaning*.93,roll*.77);
    const {eye,pupil,lid}=this.eyes[i];
    lid.visible=blink>.69;eye.visible=!lid.visible;
    eye.scale.y=1-.927*blink;
@@ -579,7 +595,7 @@ export class Cat{
     pupil.position.x-=this.lookYaw*.012;
     pupil.position.y+=this.lookPitch*.031
    }
-   ear.rotation.x=-.17*sniff-.116*this.tilt+fast*.45+nap*.22-.17*creep;
+   ear.rotation.x=.382*shock+.28*shake-.17*sniff-.116*this.tilt+fast*.45+nap*.22-.17*creep;
    ear.rotation.y=this.lookYaw*.49+(i?-1:1)*.197*sin(t*2.62+i)+(i?.28:.097)*lead
   }
   this.tail.bend((u,pos)=>{
