@@ -502,7 +502,7 @@ S.loadCat=i=>{
  save();restoreCat(i,restore(book.slots[i]));toast('Welcome back, '+S.look.name+'!','paw')
 };
 S.creator=(i=book.active)=>{
- save();
+ beachSound();save();
  const previous=S.paused;
  stopCharge();S.keys.clear();S.stepX=S.stepY=0;
  creator(S,i,()=>menu(previous), (j,look,data)=>{

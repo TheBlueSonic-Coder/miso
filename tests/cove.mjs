@@ -100,6 +100,46 @@ export async function cove({p,tick,shot:snap,shots,walk,graphics}){
   }
   return
  }
+ if(args.includes('--surf')){
+  // Observe native Web Audio calls in this disposable page. Keep Chrome
+  // muted and let the actual sound nodes run, including their fade-outs.
+  await p.evaluate(()=>{
+   const proto=AudioBufferSourceNode.prototype,start=proto.start,stop=proto.stop;
+   const loops=new Set();
+   const log=window.surfLog={live:0,starts:0,shots:0};
+   proto.start=function(...args){
+    const result=start.apply(this,args);
+    if(this.loop){loops.add(this);log.starts++;log.live=loops.size}
+    else log.shots++;
+    return result
+   };
+   proto.stop=function(...args){
+    const result=stop.apply(this,args);
+    if(loops.delete(this))log.live=loops.size;
+    return result
+   }
+  });
+  const state=()=>p.evaluate(()=>window.surfLog);
+  const live=async(n,where)=>assert.equal((await state()).live,n,'Surf sources '+where);
+  await home();await live(0,'on the steps');
+  await go('w',9.13);await tick(229);
+  await live(1,'at sea level');
+  assert.ok((await state()).shots>0,'Sand footsteps');
+  if(phone)await click('#status');else await p.keyboard.press('k');
+  await live(0,'in the cat editor');
+  assert.equal(await p.locator('#wordmark b').textContent(),'PAWS IN THE SAND · C9');
+  await p.keyboard.press('Escape');await tick(141);await live(1,'after editing');
+  await p.keyboard.press('Escape');await live(0,'in the menu');
+  await click('#sound');await p.keyboard.press('Escape');await tick();
+  await live(0,'when muted');
+  await p.keyboard.press('Escape');await click('#sound');await p.keyboard.press('Escape');
+  await tick(160);await live(1,'on resuming sound');
+  await p.keyboard.press('Escape');await click('#home');await tick(211);
+  await live(0,'back in the piazza');
+  assert.equal((await state()).starts,3);
+  console.log('Sand sounds, editor, menu, mute and leaving the coast passed.',await state());
+  return
+ }
  if(args.includes('--controls')){
   const book=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('porto-miao-clay-c5')));
   const before=await book();

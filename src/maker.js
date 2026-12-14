@@ -83,7 +83,7 @@ export function creator(S,i,cancel,done){
  $('#hud').hidden=$('#layer').hidden=true;
  const el=$('#maker');el.hidden=false;S.paused='creator';exited=false;
  el.innerHTML=`<div id="turntable" aria-label="Rotate cat preview">
- <div id="wordmark"><div><svg><use href="#paw"/></svg> Porto Miao</div><b>THE LEMON GROVE · C8.1</b></div>
+ <div id="wordmark"><div><svg><use href="#paw"/></svg> Porto Miao</div><b></b></div>
  <div class="spinTools"><button type="button" id="turnL" aria-label="Rotate left">‹</button><span>${rotate}Drag to turn</span><button type="button" id="turnR" aria-label="Rotate right">›</button></div>
  <div class="try"><button type="button" id="tryPose"><svg><use href="#paw"/></svg>Try a pose</button></div>
  </div>
@@ -95,6 +95,8 @@ export function creator(S,i,cancel,done){
  <div class="finish">${first&&S.book.legacy&&i===0?'<small>Your earlier progress will come with you.</small>':''}
  <div>${first&&!S.established?'':'<button type="button" id="undo">Cancel</button>'}<button type="submit" id="begin"><span id="beginLabel"></span>${arrow}</button></div></div>
  </form>`;
+ // Keep the title in the studio in step with the offline file.
+ $('#wordmark b').textContent=document.title.split(' · ').slice(-2).reverse().join(' · ').toUpperCase();
  const table=$('#turntable'),input=$('#petName');
  input.value=draft.name;input.oninput=sync;input.onfocus=()=>input.select();
  function leave(){
