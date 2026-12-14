@@ -1,8 +1,9 @@
 import {moving} from './motion.js';
 import {boatModel,cloud,wing} from './harbour.js';
-import {geo,town,mesh,orb,rock,cyl,group,box,plane,line,painted,T,PI,cos,sin,R,rng,pick,wall,zones,shade,spot,TAU,v} from './engine.js';
+import {geo,town,mesh,orb,rock,cyl,group,box,plane,painted,T,PI,cos,sin,R,rng,pick,wall,zones,TAU,v} from './engine.js';
 import {makeSky,beacon,halo} from './summer.js';
-import {cobbledSquare} from './mould.js';
+import {cobbledSquare,rolled,slab} from './mould.js';
+import {thrown} from './sculpt.js';
 export function paving(){
  const map=painted(1536,(g,n)=>{
   g.fillStyle='#c49d78';g.fillRect(0,0,n,n);
@@ -35,8 +36,11 @@ export function paving(){
  for(let [x,z,w,d] of [[0,-15.78,68,.45],[0,39.78,68,.45],[-33.78,12,.45,55.25],[33.78,12,.45,55.25]]){
   const n=Math.round((w+d)/1.1);
   for(let i=0;i<n;i++){
-   let a=(i+.5)/n-.5;
-   box(town,pick([0xffedca,0xf5d6ae,0xffdfbc]),x+(w>d?w*a:0),-.124,z+(d>w?d*a:0),w>d?w/n-.015:w,.39,d>w?d/n-.015:d,.07)
+   const a=(i+.5)/n-.5;
+   const colour=pick([0xffedca,0xf5d6ae,0xffdfbc]);
+   const block=rolled(town,colour,x+(w>d?w*a:0),-.128,z+(d>w?d*a:0),1.08,.39,.455,.116);
+   block.scale.x=(Math.max(w,d)/n-.012)/1.08;
+   block.rotation.y=(w>d?0:PI/2)+i%2*PI+.005*sin(i*2.3)
   }
  }
 }
@@ -136,21 +140,44 @@ export function scenery(){
   const m=orb(moving,j%3?0xffd497:0xffaec1,R(-32,32),-.781,R(-44,-17),.32,.04,.064,6);
   flashes.push({m,x:m.position.x,z:m.position.z})
  }
- for(let [x1,x2,z1,z2] of zones.slice(1)){
-  const x=(x1+x2)*.5,z=(z1+z2)*.5,rot=x2-x1>5?PI/2:0,d=Math.max(x2-x1,z2-z1);
-  const o=group(town,x,0,z,rot);
-  for(let j=0;j<d*2;j++){
-   let u=j*.5+.25-d/2;
-   box(o,pick([0xc9834e,0xd8955e,0xefad6b,0xc88958]),0,-.09,u,4,.19,.485,.034);
-   if(j%5===0)for(let k of [-1,1]){
-    cyl(o,0x936143,k*1.91,-.395,u,.164,.177,2.15);
-    cyl(o,0xfff0be,k*1.91,.46,u,.173,.173,.19)
-   }
+ for(const [x1,x2,z1,z2] of zones.slice(1))pier(x1,x2,z1,z2)
+}
+
+const timber=[0xd58d51,0xdd9b5b,0xeeae6d,0xd68e53];
+function pier(x1,x2,z1,z2){
+ const x=(x1+x2)*.5,z=(z1+z2)*.5,rot=x2-x1>5?PI/2:0,d=Math.max(x2-x1,z2-z1);
+ const p=group(town,x,0,z,rot,'wood'),shore=rot&&x>0?-1:1;
+ // The land rectangles overlap by a metre for continuous footsteps. Stop
+ // the actual planks at the coping. Run two joists under the exposed ends.
+ for(let side of [-1,1]){
+  const seat=slab(p,0x995734,side*1.54,-.256,-.5*shore,.24,.241,5,.088);
+  seat.scale.z=(d-1.12)/5
+ }
+ for(let j=0;j<2*d;j++){
+  const u=j*.5+.25-d/2,colour=pick(timber);
+  if(d/2-shore*u<1)continue;
+  const board=rolled(p,colour,.023*sin(5*j),-.093+.006*cos(4*j),u,4,.203,.496,.094,2);
+  board.scale.x=1+.009*sin(j*2.31);
+  board.rotation.y=(j%2?PI:0)+.0028*cos(j*3);
+  for(const side of [-1,1]){
+   const peg=orb(p,0x965332,side*1.538,.02+.006*cos(4*j),u,.048,.013,.047,8);
+   peg.castShadow=false
   }
  }
+ const piles=Math.ceil((d-1.5)/2.72);
+ for(let i=0;i<=piles;i++)for(const side of [-1,1]){
+  const u=-.5*shore+(i/piles-.5)*(d-1.5);
+  const mooring=group(p,side*1.914,0,u,i*2+side);
+  mooring.scale.y=1+.049*sin(u*4+side);
+  mesh(mooring,geo('bollard',()=>thrown([[0,-1.5],[.185,-1.48],[.181,-.21],[.171,.23],
+   [.164,.512],[.174,.594],[.172,.649],[.146,.68],[.092,.689],[0,.682]],16)),0x8e5537,0,0,0);
+  const rope=group(mooring,0,.422,0,0,'fabric');
+  mesh(rope,geo('mooring-rope',()=>thrown([[.144,-.116],[.181,-.11],[.204,-.073],[.166,-.036],
+   [.203,-.002],[.168,.034],[.204,.07],[.18,.109],[.145,.113]],16,2)),0xffe2a4,0,0,0).rotation.z=.072*side;
+ }
 }
-export function coastTick(t){
 
+export function coastTick(t){
  for(let {g,wings,h,x,z,f}of gulls){
   let a=f+t*.217;g.position.set(x+cos(a)*14,h+sin(a*3.4)*.55,z+sin(a)*7);g.rotation.y=PI-a;
   wings.forEach((b,i)=>b.rotation.z=(i?1:-1)*(.18+.39*sin(t*4+f)*Math.pow(cos(a*4),4)))

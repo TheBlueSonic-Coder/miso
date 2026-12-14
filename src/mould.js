@@ -1,12 +1,20 @@
 import {T,group,orb,mesh,geo,box,finishAs,cos,sin,TAU,town,PI} from './engine.js';
 import {atDistance} from './distance.js';
 import {imprint} from './imprint.js';
-import {pressBlock,thrown} from './sculpt.js';
+import {pressBlock,rolledStrip,thrown} from './sculpt.js';
 
 // Model a physical rolled edge in world units, even on long thin pieces.
 export function slab(parent,c,x,y,z,w,h,d,r,hand=0){
  const geometry=geo(['slab',w,h,d,r,hand].join(':'),()=>atDistance(pressBlock(w,h,d,r,hand,!hand),new T.BoxGeometry(w,h,d),.047,.083));
  return mesh(parent,geometry,c,x,y,z)
+}
+
+// Wide pieces that break the skyline still need rolled ends at a distance.
+// Both levels have the same centres, rounding radius and shallow tool marks.
+export function rolled(parent,c,x,y,z,w,h,d,r,hand=1){
+ const shape=geo(['rolled',w,h,d,r,hand].join(':'),()=>atDistance(
+  rolledStrip(w,h,d,r,hand),rolledStrip(w,h,d,r,hand,true),.084,.139));
+ return mesh(parent,shape,c,x,y,z)
 }
 
 // Five pinched petals, including their backs, share a single instanced
@@ -74,8 +82,8 @@ export function bud(p,c,x,y,z,r,twist){
  b.rotation.set(.48*sin(twist*3),.51*cos(5*twist),twist);
  return b
 }
-export function leaf(p,c,x,y,z,r,a){
- const shape=geo('leafPress',()=>{
+export function leaf(p,c,x,y,z,r,a,sprig=false){
+ const shape=geo(sprig?'citrus-leaf':'leafPress',()=>{
   function mould(g){
    const pos=g.attributes.position;
    for(let i=0;i<pos.count;i++){
@@ -88,6 +96,9 @@ export function leaf(p,c,x,y,z,r,a){
    g.computeVertexNormals();
    return imprint(g,(i,x,y,z)=>[.55*Math.abs(y),.681*Math.exp(-102*x*x)+.577*Math.max(0,-y)])
   }
+  // Leaves on the outer silhouette of a lemon tree have no other
+  // greenery behind their tips. Keep a curved lip on the low model.
+  if(sprig)return atDistance(mould(new T.SphereGeometry(1,12,6)),mould(new T.SphereGeometry(1,8,4)),.021,.034);
   return atDistance(mould(new T.SphereGeometry(1,12,6)),mould(new T.SphereGeometry(1,6,3)),.05,.083)
  });
  return finishAs(mesh(p,shape,c,x,y,z,r*.546,r,r*.428),'leaf').rotateZ(a)

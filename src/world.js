@@ -1,31 +1,39 @@
 import {moving} from './motion.js';
-import {T,town,mesh,orb,rock,cyl,ring,group,box,plane,line,painted,PI,TAU,cos,sin,R,rng,pick,wall,shade,spot,buildings,v,geo,batch} from './engine.js';
-import {house,bench,lemon,cypress,lamp,flags,market,cafe,pot} from './village.js';
+import {T,town,mesh,orb,cyl,ring,group,box,PI,TAU,cos,sin,R,rng,pick,wall,shade,blockShade,spot,geo,batch} from './engine.js';
+import {house,bench,lamp,flags,market,cafe,pot} from './village.js';
 import {scenery,paving,coastTick} from './coast.js';
+import {garden,lemon,cypress} from './orchard.js';
 import {roofDetails} from './roofs.js';
 import {delivery,piazzaBox} from './curiosity.js';
 import {evening,archLamp} from './summer.js';
-const cream=0xfff0cc,blue=0x227eb6,sea=0x0f929b,red=0xee5247,navy=0x31496a;
-const waterDrops=[],sleepy=[],petals=[];
+const cream=0xfff0cc,blue=0x227eb6,sea=0x0f929b,red=0xee5247;
+const waterDrops=[],petals=[];
 let blades;
 function scratchPost(x,z,accent){
  const p=group(town,x,0,z);
  shade(p,0,0,1.78);wall(x,z,.52,.52,1.65);
  spot(x,z,2.02,'Scratch the post','scratch');
- cyl(p,accent,0,.067,0,.558,.587,.126,20);
- cyl(p,cream,0,.134,0,.523,.532,.044,20);
- cyl(p,0xb2734b,0,.875,0,.225,.225,1.46,14);
- for(let j=0;j<18;j++){
-  ring(p,j%3?0xefbd73:0xffd895,0,.204+j*.075,0,.211,.046,14).rotation.y=j*.07
- }
- cyl(p,accent,0,1.582,0,.312,.315,.153,20);
- ring(p,cream,0,1.582,0,.311,.016,18);
- orb(p,0xffb736,0,1.793,0,.175,.175,.175,18);
- for(let i=0;i<3;i++)ring(p,cream,0,1.793,0,.175,.012,16).rotation.x=i*.76
+ // Wind one continuous strand around the post. Tilting a stack of rings
+ // used to bury half of the rope in the wooden core from the side.
+ mesh(p,geo('scratch-base',()=>thrown([[0,.003],[.522,.002],[.576,.026],[.58,.081],[.555,.12],[.473,.136],[0,.134]],24)),accent,0,0,0);
+ mesh(p,geo('scratch-pad',()=>thrown([[0,.096],[.456,.103],[.516,.125],[.502,.151],[.419,.165],[0,.16]],22)),cream,0,0,0);
+ cyl(p,0x94542d,0,.861,0,.205,.213,1.436,14);
+ const rope=group(p,0,0,0,0,'fabric');
+ const coil=geo('sisal',()=>{
+  const path=Array.from({length:205},(_,i)=>{
+   const t=i*TAU/12,r=.218-.022*(Math.abs(i-102)/102)**22;
+   return [r*sin(t),.196+i*.00643+.007*sin(3*t),r*cos(t)]
+  });
+  return cordGeometry(path,u=>.046+.003*sin(221*u),204,6)
+ });
+ mesh(rope,coil,0xf4c781,0,0,0);
+ mesh(p,geo('scratch-top',()=>thrown([[0,1.491],[.265,1.505],[.311,1.526],[.323,1.577],[.315,1.628],[.258,1.656],[0,1.658]],18)),accent,0,0,0);
+ ring(p,cream,.014,1.582,0,.327,.021,24);
+ yarn(p,0,1.823,0,.176)
 }
-import {slab,flowerpot,leaf,bloom} from './mould.js';
-import {cord,thrown} from './sculpt.js';
-import {yarnPot} from './set-pieces.js';
+import {slab,rolled,flowerpot,leaf,bloom} from './mould.js';
+import {cord,cordGeometry,thrown} from './sculpt.js';
+import {yarn,yarnPot} from './set-pieces.js';
 function fountain(x,z){
  const p=group(town,x,0,z,0,'glaze');shade(p,0,0,7.12);wall(x,z,3.86,3.86,.808);wall(x,z,1.2,1.2,2.21);
  spot(x,z,3.25,'Splash in the fountain','water');
@@ -60,60 +68,92 @@ function fountain(x,z){
 function windmill(x,z){
  const g=group(town,x,0,z);wall(x,z,4.6,4.6,11);shade(g,0,0,10);
  cyl(g,cream,0,4.55,0,2.04,2.785,9.1,24);cyl(g,0xc75131,0,10.35,0,.09,2.41,2.87,24);
- cyl(g,sea,0,.33,0,2.78,2.836,.642,24);box(g,blue,0,1.477,-2.644,1.462,2.892,.136);
+ cyl(g,sea,0,.33,0,2.78,2.836,.642,32);
+ // Follow the taper of the mill so the skirt cannot cut into the door.
+ const door=group(g,0,1.472,-2.723,PI,'wood');door.rotation.order='YXZ';door.rotation.x=-.081;
+ slab(door,cream,0,0,0,1.692,3.046,.212,.104,1);
+ slab(door,blue,0,-.054,.093,1.474,2.903,.16,.077,2);
+ for(const k of [-1,1])rolled(door,0x196da2,0,k*.834,.179,1.422,.134,.083,.041);
+ orb(door,0xffb448,.492,-.22,.21,.073);
  blades=group(moving,x,7.39,z-2.5);
  for(let i=0;i<6;i++){
   const p=group(blades);p.rotation.z=i*PI/3;
-  box(p,0x855637,0,2.774,0,.106,5.537,.142);
-  box(p,cream,.519,3.651,.032,1.018,3.542,.054);
-  for(let j=0;j<3;j++)box(p,0xba7f4c,.452,2+j*1.647,-.031,1.125,.077,.084);
+  slab(p,0x855637,0,2.774,0,.116,5.537,.157,.057);
+  slab(p,cream,.519,3.651,.032,1.018,3.542,.106,.051,1);
+  for(let j=0;j<3;j++)slab(p,0xba7f4c,.452,2+j*1.647,-.041,1.125,.097,.103,.047);
  }
  orb(blades,red,0,0,0,.47);spot(x,z-2.98,2.18,'Listen to the wind','mill')
 }
-function garden(x,z,w,d){
- box(town,0x9ec952,x,.016,z,w,.029,d,.153);
- for(let i=0;i<w*d*.79;i++){
-  const u=x+R(-w*.474,w*.474),k=z+R(-d*.46,d*.46);
-  rock(town,pick([0x80b842,0x8fbe45,0xb2d34f]),u,.062,k,.167,.158,.14);
-  if(i%2===0)rock(town,pick([0xffee65,0xfffaf3,0xff958c]),u,.207,k,.071,.083,.077)
- }
-}
 function terrace(x,z){
- const g=group(town,x,0,z),stone=0xffe6b8;
- box(g,stone,0,1.226,0,10,2.45,7);
- box(g,cream,0,2.418,0,10.2,.169,7.2);
+ const g=group(town,x,0,z,0,'plaster'),stone=0xf6d09b;
+ slab(g,0xffdfa9,0,1.193,0,10,2.395,7,.181,4);
+ slab(g,cream,0,2.375,0,10.2,.258,7.2,.12,2);
  wall(x,z,10.2,7.2,2.506);
+ // Key the treads into a plaster core. Stagger the joints and let the
+ // rounded front lip overlap each riser without changing the walk surface.
+ const steps=group(g,0,0,0,0,'paving');
  for(let j=0;j<10;j++){
-  const h=(10-j)*.237;
-  box(g,j%2?cream:stone,0,h*.5,-3.812-j*.47,3,h,.48);
-  wall(x,z-3.812-j*.47,3,.48,h)
+  const h=(10-j)*.237,u=-3.812-j*.47;
+  slab(g,stone,0,(h-.117)*.5,u+.04,2.951,1,.504,.056).scale.y=h-.117;
+  const join=.48*sin(2.71*j+.4);
+  for(const side of [-1,1]){
+   const width=1.533-side*join,colour=(j+side)%3?0xffedc5:0xffdfab;
+   const tread=rolled(steps,colour,join+side*width*.5,h-.094,u-.009,1.53,.189,.537,.088,3);
+   tread.scale.x=width/1.53;
+   tread.rotation.y=(side===1?PI:0)+.009*sin(3*j+side)
+  }
+  wall(x,z+u,3,.48,h)
  }
- for(let a of [-1,1]){
-  box(g,stone,4.836*a,2.843,0,.29,.704,7);wall(x+4.836*a,z,.29,7,3.195);
-  const p=group(g,a*3.74,2.505,-2.346);pot(p,0,0,1.26,true);
+ for(const side of [-1,1]){
+  slab(g,0xffdfa9,4.836*side,2.757,0,.29,.741,7,.118,1);
+  slab(g,cream,4.836*side,3.118,0,.391,.154,7.117,.074,1);
+  wall(x+4.836*side,z,.29,7,3.195);
+  const p=group(g,side*3.74,2.505,-2.346);pot(p,0,0,1.26,true);
  }
- box(g,stone,0,2.8,3.35,9.618,.588,.31);wall(x,z+3.35,9.61,.32,3.097)
+ slab(g,0xffdfa9,0,2.711,3.35,9.618,.644,.31,.125,1);
+ slab(g,cream,0,3.027,3.35,9.638,.145,.418,.068,2);
+ wall(x,z+3.35,9.61,.32,3.097)
 }
 function crate(x,z,s=1,y=0){
- let a=group(town,x,y,z);a.scale.setScalar(s);
- box(a,0xc68041,0,.55,0,1.275,1.104,1.212);wall(x,z,1.28*s,1.211*s,y+1.104*s);
- for(let i of [-1,1]){
-  for(let k of [-1,1])box(a,0x9d6032,.614*k,.55,i*.599,.111,1.102,.098);
-  for(let j=0;j<3;j++)box(a,0xe1a564,0,.2+j*.36,.614*i,1.22,.296,.052)
+ const a=group(town,x,y,z,0,'wood');a.scale.setScalar(s);
+ wall(x,z,1.28*s,1.211*s,y+1.104*s);
+ if(!y)blockShade(a,0,0,1.41,1.35);
+ // Recessed dark timber shows in the seams. All four faces now have
+ // boards, with pressure marks, separate corner battens and a boarded lid.
+ slab(a,0x864329,0,.53,0,1.128,1.01,1.076,.082);
+ for(let k=0;k<4;k++){
+  const side=group(a,0,0,0,k*PI/2),edge=k%2?.574:.545;
+  for(let j=0;j<3;j++){
+   const plank=rolled(side,[0xcc8147,0xe29b57,0xd68b4b][(k+j)%3],0,.175+.335*j,edge,1.156,.333,.11,.053);
+   if(k%2)plank.scale.x=.95;
+   plank.rotation.z=.014*sin(k+j*4);
+   if(j%2)plank.rotation.y=PI
+  }
+  if(k%2){
+   slab(side,0xab5e35,0,.5,.631,1.069,.145,.069,.034).rotation.z=.649;
+   for(const sign of [-1,1])orb(side,0x703c28,.34*sign,.5+.26*sign,.665,.03,.031,.012,8)
+  }
+  const board=rolled(a,k%2?0xdd9651:0xeaa561,0,1.029,(k-1.5)*.302,1.223,.149,.305,.071);
+  board.rotation.y=k%2?PI-.008:.007
+ }
+ for(const i of [-1,1])for(const k of [-1,1]){
+  slab(a,0xa65e38,.558*k,.529,i*.554,.166,1.06,.157,.072).rotation.z=.011*i;
+  for(const h of [.145,.89])orb(a,0x653827,.557*k,h,i*.633,.034,.034,.015,8)
  }
 }
 function quay(){
  for(let a of [-1,1])for(let j=0;j<6;j++){
   const x=a*(2.3*j+1.15);
   if(x>9.4||x< -12.5)continue;
-  box(town,cream,x,.277,-15.54,2.29,.555,.563,.054);
-  box(town,0xfff7de,x,.578,-15.54,2.286,.132,.663,.057);
+  slab(town,cream,x,.258,-15.54,2.292,.528,.563,.103,2);
+  slab(town,0xfff7de,x,.55,-15.54,2.298,.179,.663,.087,1);
   wall(x,-15.54,2.29,.568,.638)
  }
  for(let j of [-1,1]){
   lamp(j*7.141,-14.656);pot(town,j*6.465,-14.466,1.29);
  }
- for(let x of [-30,-17,19,28])bench(x,-14.43);
+ // Leave the end of the seat and its nap point clear of the crate stack.
+ for(let x of [-30,-15.94,19,28])bench(x,-14.43);
  crate(-19.53,-14.17);crate(-18.16,-14.02,1.14);crate(-19.48,-14.15,.81,1.104);crate(9.21,-13.37,.91);
  spot(12,-23.84,2.057,'Watch the fish','fish');spot(-22,-25.818,2.124,'Watch the fish','fish')
 }

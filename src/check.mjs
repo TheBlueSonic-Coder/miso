@@ -1,5 +1,6 @@
 import {build} from 'esbuild';
 import {checkClay} from './check-clay.mjs';
+import {checkScenery} from './check-scenery.mjs';
 import {checkAnimation} from './check-animation.mjs';
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -14,6 +15,7 @@ let mod={exports:{}};Function('module','exports',src.outputFiles[0].text)(mod,mo
 const {blocks,onLand,inside,catData,fishData,spots,buildTown,floorAt,move}=mod.exports;
 checkAnimation(mod.exports);
 const walkers=mod.exports.createPeople(),patrons=mod.exports.createCustomers();buildTown(walkers,patrons);
+checkScenery(mod.exports);
 console.log('Solids',blocks.length,'interactions',spots.length);
 const grid=4,w=324,h=278,cells=new Float32Array(w*h).fill(-5),done=new Uint8Array(cells.length);
 for(let i=0;i<cells.length;i++){

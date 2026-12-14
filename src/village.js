@@ -1,7 +1,7 @@
-import {T,scene,town,mesh,orb,rock,cyl,ring,group,box,plane,line,painted,PI,TAU,cos,sin,R,rng,pick,wall,shade,spot,buildings,v,geo} from './engine.js';
+import {T,town,mesh,orb,cyl,ring,group,box,plane,line,painted,PI,TAU,cos,sin,R,rng,pick,wall,shade,spot,buildings,v,geo} from './engine.js';
 import {atDistance} from './distance.js';
 import {overheadGroup,finishAs,potShade,insetShade} from './engine.js';
-import {slab,bloom,bud,leaf,flowerpot} from './mould.js';
+import {slab,rolled,bloom,bud,leaf,flowerpot} from './mould.js';
 import {canopy,coffeeBoard,tile,plasterWall,casement} from './set-pieces.js';
 import {cord,thrown} from './sculpt.js';
 import {panes,lantern,amberGlass,halo} from './summer.js';
@@ -15,12 +15,6 @@ const paint=[0xffe29b,0xfff6e2,0xffbc8a,0xfff9e6,0xffedc6,0xffb19a];
 function placeBlock(p,x,z,w,d,top,bottom=0,kind){
  p.updateWorldMatrix(true,false);let u=p.localToWorld(v(x,0,z)),q=p.localToWorld(v(x+1,0,z)),a=Math.abs(q.x-u.x);
  return wall(u.x,u.z,a>.5?w:d,a>.5?d:w,top+u.y,bottom+u.y,kind);
-}
-function bush(p,x,y,z,s,c=leaves){
- for(let i=0;i<8;i++){
-  let a=rng()*TAU,k=R(.23,.62)*s;
-  let b=rock(p,pick(c),x+cos(a)*s*.52,y+R(-.2,.2)*s,z+sin(a)*s*.34,k,k*.82,k);b.rotation.y=a;
- }
 }
 export function pot(p,x,z,s=1,flowers=true,collide=true){
  const a=group(p,x,0,z,0,'roof');
@@ -43,28 +37,6 @@ export function pot(p,x,z,s=1,flowers=true,collide=true){
     const o=bloom(a,c,.33*cos(b)*s,y,.33*sin(b)*s,(.264+.027*sin(5*b))*s,b);
     o.rotation.order='YXZ';o.rotation.y=PI/2-b;o.rotation.x=-.54
    }else bud(a,c,.273*cos(b)*s,y,.271*sin(b)*s,.132*s,b).rotation.y=PI/2-b
-  }
- }
-}
-export function cypress(x,z,s=1){
- const g=overheadGroup(group(town,x,0,z,0,'leaf'));shade(g,0,0,2.7*s);
- cyl(g,bark,0,.75*s,0,.1*s,.15*s,1.5*s);wall(x,z,.6*s,.6*s,4*s);
- for(let j=0;j<4;j++)rock(g,[0x286850,0x29784a,0x438f42,0x69a342][j],.08*sin(j),s*(1.58+.76*j),0,(.83-j*.133)*s,1.53*s,(.85-j*.14)*s,1)
-}
-export function lemon(x,z,s=1){
- const trunk=group(town,x,0,z);
- shade(trunk,0,0,5*s);wall(x,z,.62*s,.64*s,3.5*s);
- line(trunk,bark,[0,0,0],[.21*s,2*s,0],.23*s,.155*s);
- const a=finishAs(overheadGroup(trunk),'leaf');
- for(let j=0;j<7;j++){
-  let f=j*2.4,u=sin(f)*s*1.07,h=(j===6?4:R(2.85,3.53))*s,k=cos(f)*s*1.02;
-  if(j===6)u=k=0;
-  line(trunk,bark,[.1*s,1.16*s,.02],[u,h,k],.12*s,.071*s);
-  rock(a,pick([0x438d3c,0x519a3c,0x7db330,0x70a93b]),u,h,k,1.21*s,1.132*s,1.162*s,1).rotation.y=f;
-  for(let i=0;i<11;i++){
-   let b=R(0,TAU),t=R(-1.2,1.2),r=cos(t)*s,l=sin(t)*s;
-   rock(a,pick(leaves),u+sin(b)*r,h+l,k+cos(b)*r,s*.435,s*.366,s*.452).rotation.z=t;
-   if(i%3===0)orb(a,0xffca21,u+sin(b)*r*1.32,h+l-.19*s,k+cos(b)*r*1.32,.128*s,.169*s,.129*s,8)
   }
  }
 }
@@ -165,16 +137,17 @@ function windowAt(p,x,y,z,color,blooms,rail){
   for(let j of [-1,1])slat(s,0x284554,k*.195,j*.667,.166,.236,.108,.089).rotation.z=.069*j;
  }
  if(blooms){
-  box(g,wood,0,-.761,.316,1.35,.344,.401,.045);box(g,0xdb8552,0,-.614,.324,1.457,.079,.45);
+  slab(g,wood,0,-.761,.316,1.35,.344,.401,.091);
+  rolled(g,0xdb8552,0,-.614,.324,1.457,.116,.45,.056);
   for(let j=0;j<16;j++){
    let u=R(-.656,.656);
-   rock(g,pick(leaves),u,-.505,.41,.188,.22,.188);
-   rock(g,pick(pink),u,-.414+R(-.17,.18),.53,.119,.135,.114)
+   leaf(g,pick(leaves),u,-.487,.448,.232,.971*sin(j*2.2));
+   bud(g,pick(pink),u,-.414+R(-.17,.18),.538,.133,2.38*j)
   }
  }
  if(rail){
-  box(g,cream,0,-1.09,.48,2.97,.19,1.145,.04);
-  for(let a of [-1,1])box(g,stone,a*.92,-1.391,.298,.209,.553,.575).rotation.x=.36;
+  rolled(g,cream,0,-1.09,.48,2.97,.198,1.145,.095);
+  for(let a of [-1,1])slab(g,stone,a*.92,-1.391,.298,.209,.553,.575,.078).rotation.x=.36;
   for(let j=-6;j<=6;j++)cyl(g,navy,j*.227,-.625,.98,.026,.026,.82,6);
   box(g,navy,0,-.216,.98,2.84,.074,.078);box(g,navy,0,-.77,.98,2.79,.049,.075);
   for(let side of [-1,1])box(g,navy,side*1.356,-.216,.53,.076,.074,.972);
@@ -240,8 +213,8 @@ export function house(x,z,W,D,rot=0,c=pick(paint),sh=pick(shades),store='',heigh
  });
  mesh(g,gable,c,0,h+.071,0,W,.14*D+.026,D);
  line(g,0xce5633,[-w-.281,h+.289+D*.139,0],[w+.281,h+.289+D*.139,0],.129,.129,12);
- box(g,white,-w*.54,h+.752,-d*.31,.651,1.617,.681);
- box(g,0xbf5235,-w*.54,h+1.517,-d*.31,.809,.217,.798);
+ slab(g,white,-w*.54,h+.752,-d*.31,.651,1.617,.681,.096);
+ slab(g,0xbf5235,-w*.54,h+1.517,-d*.31,.809,.217,.798,.087);
  for(let j=0;j<4;j++){
   const a=group(g,0,0,0,j*PI*.5),front=j%2?w:d,half=j%2?d:w;
   if(j===0){
@@ -303,13 +276,36 @@ export function bench(x,z,ry=0){
  const p=group(town,x,0,z,ry,'wood');shade(p,0,0,3.84,1.45);
  placeBlock(p,0,0,2.46,.736,.593);
  placeBlock(p,0,-.392,2.46,.105,1.24);
- for(let k of [-1,1]){
-  box(p,navy,k*.92,.273,0,.127,.547,.673);
-  box(p,navy,k*.92,.817,-.357,.105,.92,.108)
+ for(const k of [-1,1]){
+  const leg=group(p,k*.92,0,0,0,'glaze');
+  cord(leg,'bench-leg',navy,[[0,.061,.286],[0,.344,.231],[0,.427,.144],[0,.425,-.18],[0,.338,-.251],[0,.061,-.276]],.081,10,9);
+  cord(leg,'bench-back',navy,[[0,.336,-.236],[0,.47,-.342],[0,.805,-.408],[0,1.193,-.432]],.065,7,8);
+  for(const h of [.901,1.15])orb(leg,0xe4a351,0,h,-.256,.034,.033,.018,8);
  }
- for(let j of [-1,0,1])slab(p,wood,0,.532,j*.24,2.474,.118,.214,.057).rotation.z=.008*j;
- for(let j=0;j<2;j++)slab(p,wood,0,.903+j*.251,-.324,2.45,.219,.101,.048).rotation.x=-.117;
+ for(let j=-1;j<=1;j++)rolled(p,j?0xb76235:0xc4713e,.013*j,.532,j*.24,2.474,.13,.218,.064,2).rotation.z=.008*j;
+ for(let j=0;j<2;j++)rolled(p,j?0xc4713e:0xb76235,0,.903+j*.251,-.324,2.45,.22,.114,.055,1).rotation.x=-.117;
  spot(x,z,1.92,'Take a catnap','nap')
+}
+// A soft double-sided parasol panel. Follow the top around the scalloped
+// hem and back under the fabric so both surfaces have their own normals.
+function parasol(){
+ const section=[[0,3.308],[.502,3.234],[1.176,3.024],[1.661,2.825],[1.778,2.752],
+  [1.811,2.684],[1.794,2.602],[1.765,2.585],[1.727,2.614],[1.71,2.703],
+  [1.612,2.757],[1.13,2.95],[.483,3.161],[0,3.234]];
+ const points=[],index=[],n=6;
+ for(let j=0;j<section.length;j++){
+  const [r,y]=section[j];
+  for(let i=0;i<=n;i++){
+   const t=i*PI/n,a=t/6,billow=sin(t),lip=Math.max(0,(r-1.56)/.252);
+   const d=r+.048*lip*billow,h=y+(.04*r-.152*lip)*billow;
+   const k=points.length/3;
+   points.push(d*sin(a),h,d*cos(a));
+   if(j&&i)index.push(k-n-2,k-1,k,k-n-2,k,k-n-1)
+  }
+ }
+ const s=new T.BufferGeometry();
+ s.setAttribute('position',new T.Float32BufferAttribute(points,3));s.setIndex(index);s.computeVertexNormals();
+ return s
 }
 export function cafe(x,z,c=red,byDoor=false){
  const g=group(town,x,0,z,0,'wood');
@@ -321,35 +317,35 @@ export function cafe(x,z,c=red,byDoor=false){
   wall(x,z+k*1.235,.77,.818,.572);shade(a,0,0,1.357);
   for(let s of [-1,1])line(a,blue,[s*.288,.092,.261],[s*.288,.092,.465],.029);
   line(a,blue,[-.288,.092,.465],[.288,.092,.465],.032);
-  cyl(a,blue,0,.526,0,.413,.413,.12,16);
+  mesh(a,geo('chair-seat',()=>thrown([[0,.465],[.374,.465],[.412,.491],[.417,.547],[.379,.577],[0,.577]],16)),blue,0,0,0);
   for(let i of [-1,1]){
    for(let j of [-1,1])line(a,blue,[i*.296,0,j*.265],[i*.231,.5,j*.224],.047);
    line(a,blue,[i*.241,.472,-.26],[i*.285,1.129,-.422],.039)
   }
-  slab(a,blue,0,1.061,-.405,.726,.221,.096,.044).rotation.x=-.188
+  rolled(a,blue,0,1.061,-.405,.726,.231,.132,.064).rotation.x=-.188
  }
  cyl(g,wood,0,1.96,0,.056,.069,2.46);
  halo(x,2.32,z,1.7,5.3);
  cyl(g,lantern,0,2.4,0,.138,.159,.264,8);
  const umbrella=finishAs(overheadGroup(g),'fabric');
+ const panel=geo('parasol',parasol);
  for(let i=0;i<12;i++){
-  const n=i*TAU/12;
-  const s=geo('para',()=>{let a=new T.BufferGeometry();a.setAttribute('position',new T.Float32BufferAttribute([0,3.298,0,0,2.752,1.817,.908,2.752,1.574,0,2.59,1.817,.908,2.59,1.574],3));a.setIndex([0,1,2,1,3,4,1,4,2,0,2,1,1,4,3,1,2,4]);a.computeVertexNormals();return a});
-  mesh(umbrella,s,i%2?white:c,0,0,0).rotation.y=n
+  mesh(umbrella,panel,i%2?white:c,0,0,0).rotation.y=i*TAU/12
  }
  orb(umbrella,0xffbe4d,0,3.299,0,.129);
- cyl(g,0xffae1b,.356,1.15,.131,.114,.08,.344);line(g,white,[.36,1.247,.131],[.452,1.62,.15],.017)
+ mesh(g,geo('orange-juice',()=>thrown([[0,.969],[.062,.971],[.088,.997],[.119,1.302],[.115,1.33],[.09,1.332],[.082,1.307],[0,1.305]],14)),0xffae1b,.356,0,.131);
+ cord(g,'straw',white,[[.36,1.26,.131],[.411,1.53,.145],[.427,1.567,.145],[.507,1.594,.16]],.017,6,6)
 }
 export function market(x,z,ry,c){
- const a=group(town,x,0,z,ry);
+ const a=group(town,x,0,z,ry,'wood');
  placeBlock(a,0,0,4.2,1.72,1.24);
  shade(a,0,0,6.1,2.54);
- box(a,wood,0,.443,0,4.2,.879,1.712);
- for(let j=0;j<4;j++)box(a,0xd1874d,0,.115+.23*j,.866,4.198,.184,.072);
+ slab(a,wood,0,.443,0,4.2,.879,1.712,.12,2);
+ for(let j=0;j<4;j++)rolled(a,0xd1874d,0,.115+.223*j,.842,4.198,.216,.124,.06).rotation.y=j%2?PI:0;
  for(let j of [-1,1]){line(a,bark,[j*1.928,0,-.75],[j*1.928,3.232,-.75],.07);line(a,bark,[j*1.928,0,.73],[j*1.928,2.677,.73],.07)}
  awning(a,0,-.832,4.83,c,3.271);
  for(let j=-1;j<=1;j++){
-  box(a,0xeaaf69,j*1.34,.931,0,1.273,.26,1.51);
+  slab(a,0xeaaf69,j*1.34,.931,0,1.294,.27,1.51,.096);
   for(let b=0;b<20;b++)orb(a,[0xffb923,0xe33d23,0x8cba2d][j+1],j*1.34+(b%4-1.5)*.3,R(1.047,1.175),(Math.floor(b/4)-2)*.261,.147,.158,.157,7)
  }
  spot(x,z,2.44,'Sniff the fruit','fruit')

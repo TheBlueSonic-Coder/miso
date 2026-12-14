@@ -83,6 +83,54 @@ export function pressBlock(w,h,d,r,hand=0,compact=false){
  return imprint(g,i=>touch[i])
 }
 
+// Roll a long strip of clay lengthwise around X. Only the outline and
+// the two ends need rounding. There is no grid across the broad faces.
+// The four cap corners collapse to one vertex each, so even the simple
+// version has a closed bevel and continuous light across all twelve edges.
+export function rolledStrip(w,h,d,r,hand=1,simple=false){
+ const W=w*.5,H=h*.5,D=d*.5;
+ r=Math.min(r,.97*Math.min(W,H,D));
+ const pos=[],normal=[],touch=[],index=[];
+ const cuts=simple?1:3,sections=simple?1:Math.min(7,Math.ceil(w/.64)),turn=hand*1.67;
+ function row(x,angle,cap=false){
+  const loop=[],bands=cap?0:cuts,ax=sin(angle),cross=cap?0:cos(angle);
+  for(let j=0;j<4;j++)for(let i=0;i<=bands;i++){
+   const theta=(j+i/cuts)*Math.PI*.5,ny=cos(theta)*cross,nz=sin(theta)*cross;
+   const y=(j===0||j===3?1:-1)*(H-r)+r*ny,z=(j<2?1:-1)*(D-r)+r*nz;
+   const a=x/W,b=y/H,c=z/D,press=Math.exp(-6*((a-.31*cos(turn))**2+(c+.35)**2));
+   loop.push(pos.length/3);
+   pos.push(x+r*(.113*sin(turn+2*c)+.07*b*c),
+    y+r*(.127*sin(3*a+turn+c)-.158*press+.066*cos(6*a-3*c)),
+    z+r*(.11*cos(4*a+turn)-.093*sin(3*a+b)+.053*b*c));
+   normal.push(ax,ny,nz);
+   touch.push([.33+Math.abs(nz*ny)+.36*Math.abs(ax),.37*press+.53*Math.max(0,-b)**4])
+  }
+  return loop
+ }
+ function join(left,right){
+  const n=Math.max(left.length,right.length);
+  for(let i=0;i<n;i++){
+   const j=(i+1)%n;
+   const a=left[Math.floor(i*left.length/n)],b=left[Math.floor(j*left.length/n)];
+   const c=right[Math.floor(j*right.length/n)],e=right[Math.floor(i*right.length/n)];
+   if(a!==b)index.push(a,b,c);
+   if(c!==e)index.push(a,c,e)
+  }
+ }
+ let end=row(-W,-Math.PI/2,true);
+ index.push(0,2,1,0,3,2);
+ function add(next){join(end,next);end=next}
+ if(!simple)add(row(-W+.293*r,-Math.PI/4));
+ for(let j=0;j<=sections;j++)add(row((W-r)*(2*j/sections-1),0));
+ if(!simple)add(row(W-.293*r,Math.PI/4));
+ add(row(W,Math.PI/2,true));
+ index.push(end[0],end[1],end[2],end[0],end[2],end[3]);
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+ g.setAttribute('normal',new T.Float32BufferAttribute(normal,3));g.setIndex(index);
+ return imprint(g,i=>touch[i])
+}
+
 // A closed, slightly off-centre section spun on the potter's wheel.
 // Rings run from the base up the outside and back down inside the lip.
 export function thrown(profile,sides=18,seed=0,rim=0){

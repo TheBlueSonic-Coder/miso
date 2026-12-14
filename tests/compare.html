@@ -101,18 +101,26 @@ canvas{display:block;width:100%;height:auto;margin:7px 0 0;border-radius:17px;bo
  <p id="caption" aria-live="polite"></p>
 </main>
 <script>
-const {groups,images,takes}=SCENE_DATA;
+const {groups,images,takes,series}=SCENE_DATA;
 const $=q=>document.querySelector(q);
 const slider=$('input'),frame=$('figure'),bar=$('#scenes');
 const tabs=[...document.querySelectorAll('#groups button')];
-const hints=[
+const hints=series?.hints||[
  'Drag the divider or use the arrow keys. Choose a version below to see the whole scene.',
  'Follow the sunset from C7.8 to C8. The first four steps use a free camera. The last four use the seated portrait.',
  'Explore the light in Piazza del Sole and down at the harbour.',
  'Play both takes together. Tap 1× to slow them down or drag the slider frame by frame.'
 ];
+if(series){
+ document.title='Porto Miao · '+series.title;
+ $('h1 span').textContent=series.title;
+ tabs.forEach((b,i)=>{
+  if(i<series.nav.length)b.textContent=series.nav[i];
+  else b.hidden=true
+ })
+}
 let group=0,pair;
-const last=[0,0,0],splits=[26,38];
+const last=[0,0,0],splits=series?[44,38,50]:[26,38];
 function reveal(value){
  slider.value=value;splits[group]=slider.value;
  frame.style.setProperty('--split',slider.value+'%');

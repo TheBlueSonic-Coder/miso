@@ -31,12 +31,12 @@ function sardines(g){
  }
 }
 function crate(p,x,y,z){
- const a=group(p,x,y,z);
- box(a,0x9e542b,0,-.11,0,1.06,.164,.68);
- for(let k of [-1,1]){
-  box(a,0xe5a85b,0,0,k*.319,1.12,.294,.066);
-  box(a,0xb97342,k*.52,0,0,.076,.305,.64);
-  for(let j of [-1,1])box(a,0xc88244,k*.453,0,j*.361,.092,.309,.035)
+ const a=group(p,x,y,z,0,'wood');
+ slab(a,0x9e542b,0,-.11,0,1.06,.164,.68,.078);
+ for(const k of [-1,1]){
+  slab(a,0xe5a85b,0,0,k*.319,1.12,.294,.101,.049);
+  slab(a,0xc47b42,k*.52,0,0,.108,.305,.659,.052);
+  for(const j of [-1,1])slab(a,0xc88244,k*.453,0,j*.362,.122,.317,.085,.041)
  }
  sardines(a);
  return a

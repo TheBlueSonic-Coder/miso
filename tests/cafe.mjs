@@ -10,26 +10,29 @@ if(shots)mkdirSync(shots,{recursive:true});
 try{
  const study=process.argv.includes('--study'),sculpt=process.argv.includes('--sculpt');
  const clay=process.argv.includes('--clay'),workshop=process.argv.includes('--workshop');
- const sunset=process.argv.includes('--sunset'),phone=sunset&&process.argv.includes('--touch');
- const p=await browser.newPage({offline:true,hasTouch:(sunset||workshop||process.argv.includes('--poses'))?process.argv.includes('--touch'):!clay,
+ const sunset=process.argv.includes('--sunset'),scenery=process.argv.includes('--scenery');
+ const phone=(sunset||scenery)&&process.argv.includes('--touch');
+ const p=await browser.newPage({offline:true,hasTouch:(sunset||scenery||workshop||process.argv.includes('--poses'))?process.argv.includes('--touch'):!clay,
   deviceScaleFactor:phone?3:1,isMobile:phone,
-  viewport:phone?{width:430,height:745}:sunset&&process.argv.includes('--large')?{width:1670,height:942}:clay||workshop?{width:1280,height:764}:{width:960,height:600}});
+  viewport:phone?{width:430,height:745}:(sunset||scenery)&&process.argv.includes('--large')?{width:1670,height:942}:clay||workshop?{width:1280,height:764}:{width:960,height:600}});
  const errors=[];
  p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)});
  p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(0,700));console.log(m.text().slice(0,700))}});
+ if(scenery&&process.argv.includes('--measure'))await (await import('./scenery.mjs')).measureScenery(p);
  await p.addInitScript(()=>{
   let time=0,queue=[];
   performance.now=()=>time;
   window.requestAnimationFrame=cb=>queue.push(cb);
-  window.step=ms=>{
+  window.step=(ms,probeCanvas=true)=>{
    while(ms>400){
     time+=400;ms-=400;
     window.dispatchEvent(new KeyboardEvent('keyup',{code:'ShiftRight'}))
    }
    time+=ms;
    const callbacks=queue;queue=[];
-   callbacks.forEach(f=>f(time))
+   callbacks.forEach(f=>f(time));
+   if(!probeCanvas)return;
    // Check the WebGL canvas itself, excluding HUD text. A wall or door
    // covering the camera otherwise passes every interaction assertion.
    const probe=document.createElement('canvas');
@@ -82,7 +85,10 @@ try{
   await p.keyboard.press('Escape')
  };
  if(study&&!clay)await graphics('Auto');
- if(sunset){
+ if(scenery){
+  const {scenery:play}=await import('./scenery.mjs');
+  await play({p,tick,shot,shots,walk,graphics});assert.deepEqual(errors,[])
+ }else if(sunset){
   const {sunset:play}=await import('./sunset.mjs');
   await play({p,tick,shot});assert.deepEqual(errors,[])
  }else if(process.argv.includes('--groom')){
