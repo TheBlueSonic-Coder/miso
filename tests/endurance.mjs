@@ -70,7 +70,8 @@ try{
  await p.getByText('Imported Miso into save 2.').waitFor();
  await p.locator('#slots .slot:nth-child(2)').click();
  if(diagnose)observeCPU();
- await p.evaluate(({minutes,scenery,beach,port,diagnose})=>{
+ const required=port?['Borgo dei Pescatori','Pescatori Rooftops','Market Lane']:beach?['Windmill Park','Cala dei Limoni']:scenery?['Windmill Park','Sunset Terrace','Porto Miao','Lemon Grove']:['Caffè Sole','Piazza del Sole'];
+ await p.evaluate(({minutes,scenery,beach,port,diagnose,required})=>{
   let tasks=[];
   if(diagnose)new PerformanceObserver(records=>{
    for(const entry of records.getEntries())tasks.push([Math.round(performance.timeOrigin+entry.startTime),Math.round(entry.duration)])
@@ -80,7 +81,7 @@ try{
   const click=id=>document.querySelector(id).click();
   // The recalls already open the real menu in each lap. Read it
   // before the click so the timing loop needs no extra rendering hooks.
-  let focusChecks=[],tried=[];
+  let focusChecks=[],tried=[],holds=[];
   const recall=id=>{
    press('Escape');
    focusChecks.push(+!document.querySelector('#focus').disabled);
@@ -88,7 +89,15 @@ try{
   };
   const route=[];
   const at=(ms,fn)=>route.push([ms,fn]);
-  const hold=(ms,code,duration)=>{at(ms,()=>key(code,true));at(ms+duration,()=>key(code,false))};
+  const hold=(ms,code,duration)=>{
+   let start;
+   at(ms,()=>{if(diagnose)start=performance.now();key(code,true)});
+   at(ms+duration,()=>{
+    if(diagnose)holds.push({at:ms,code,duration,held:Math.round(performance.now()-start),
+     place:document.querySelector('#place span').textContent});
+    key(code,false)
+   })
+  };
   const hours=port?[8,12,8,12,8]:[8,12,20,22.25,20];
   let index=0,lap=0,start=0,last=0,warm=50,rows=[],places=new Set(),segment='';
   function visit(name){segment=name}
@@ -153,12 +162,17 @@ try{
    hold(11000,'KeyS',1540);hold(12800,'KeyA',4210);
    hold(17200,'ArrowLeft',1490);hold(18950,'KeyW',2110);
    at(22000,()=>{recall('#home');visit('quay')});
-   hold(22400,'KeyW',5580);hold(28200,'KeyA',3730);
+   // The morning route used to walk straight into Luna by the fountain.
+   // Move a cat-width to the right, then rejoin the old line at the quay.
+   hold(22150,'KeyD',314);hold(22700,'KeyW',5580);hold(28550,'KeyA',3950);
    at(33600,()=>visit('pier'));
-   hold(33600,'KeyS',465);hold(34250,'KeyA',2030);
+   hold(33600,'KeyS',465);hold(34250,'KeyA',2080);
    hold(36500,'KeyW',2690);hold(39300,'ArrowRight',950);
    at(41200,()=>{recall('#home');visit('grove')});
-   hold(41600,'KeyW',5410);hold(47250,'KeyD',6180);
+   // Pass east of Pip crossing the square at 21:33. Then aim midway
+   // between the crate and the house on the east quay. The walking
+   // model clears both for forward holds of 5245–5487 ms.
+   hold(41350,'KeyD',314);hold(41800,'KeyW',5366);hold(47450,'KeyD',5924);
    hold(53600,'KeyS',3920);hold(57850,'ArrowLeft',970)
   }else{
    at(1100,()=>press('KeyQ'));
@@ -197,30 +211,40 @@ try{
    last=now;
    if(document.hidden)throw Error('Page was hidden');
    if(now-start>=60000*(lap+1)){
-    window.completeLaps.push({rows,places:[...places],hour:hours[lap%5],focusChecks,tried,tasks});tasks=[];
-    if(++lap===minutes)return;
+    window.completeLaps.push({rows,places:[...places],hour:hours[lap%5],focusChecks,tried,tasks,holds});tasks=[];holds=[];
+    // On a missed stop, leave the view at the end of the failed walk.
+    // The assertion below still rejects the entire run.
+    if(++lap===minutes||required.some(name=>!places.has(name)))return;
     rows=[];places.clear();focusChecks=[];tried=[];index=0
    }
    while(index<route.length&&now-start-lap*60000>=route[index][0])route[index++][1]();
    requestAnimationFrame(frame)
   };
   requestAnimationFrame(frame)
- },{minutes,scenery,beach,port,diagnose});
- const required=port?['Borgo dei Pescatori','Pescatori Rooftops','Market Lane']:beach?['Windmill Park','Cala dei Limoni']:scenery?['Windmill Park','Sunset Terrace','Porto Miao','Lemon Grove']:['Caffè Sole','Piazza del Sole'];
+ },{minutes,scenery,beach,port,diagnose,required});
  const all=[];
  for(let i=0;i<minutes;i++){
   await p.waitForFunction(n=>window.completeLaps.length>n,i,{timeout:120000,polling:500});
-  const {rows,places,hour,focusChecks,tried,tasks}=await p.evaluate(n=>window.completeLaps[n],i);
+  const {rows,places,hour,focusChecks,tried,tasks,holds}=await p.evaluate(n=>window.completeLaps[n],i);
   if(diagnose){
    report.epoch??=await p.evaluate(()=>window.sampleStart);
    (report.longTasks??=[]).push(...tasks)
   }
-  assert.deepEqual(errors,[]);
-  for(const place of required)assert.ok(places.includes(place),'Missed '+place+' on lap '+(i+1)+'. Saw '+places.join(', '));
-  assert.equal(focusChecks.length,scenery||beach||port?4:6);
-  if(port)assert.ok(tried[0]==='Ride the Sardine Express'&&tried.includes('Climb the net'),'Port lap '+(i+1)+' reached '+tried.join(', '));
-  if(beach)assert.ok(tried.includes('Test the water')&&tried.length>=3,'Beach lap '+(i+1)+' reached '+tried.join(', '));
   const lap={minute:i+1,hour,places,focusChecks,tried,...stats(rows)};
+  if(diagnose)(report.holds??=[]).push(holds);
+  try{
+   assert.deepEqual(errors,[]);
+   for(const place of required)assert.ok(places.includes(place),'Missed '+place+' on lap '+(i+1)+'. Saw '+places.join(', '));
+   assert.equal(focusChecks.length,scenery||beach||port?4:6);
+   if(port)assert.ok(tried[0]==='Ride the Sardine Express'&&tried.includes('Climb the net'),'Port lap '+(i+1)+' reached '+tried.join(', '));
+   if(beach)assert.ok(tried.includes('Test the water')&&tried.length>=3,'Beach lap '+(i+1)+' reached '+tried.join(', '));
+  }catch(error){
+   // Keep the evidence separate from finished, validated laps. Read the
+   // canvas only once the timed test has stopped collecting results.
+   report.failedLap={...lap,reason:error.message};record();
+   if(output)await p.screenshot({path:output+'/missed.png'});
+   throw error
+  }
   for(let j=0;j<rows.length;j++){
    const [dt,size,scene,time]=rows[j];
    if(dt<=250)continue;

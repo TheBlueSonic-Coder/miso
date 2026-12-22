@@ -51,6 +51,14 @@ const data=names.map(name=>{
   stalls:d.stalls.length,cpu:d.cpu?.name}
 });
 assert.equal(new Set(data.map(d=>d.started)).size,data.length,'A run was listed twice');
+// A repeat is a separate measurement. Keep the original in the table.
+const attempts=new Map();
+for(const row of data){
+ const key=[row.hash,row.route,row.mode].join('/');
+ const n=1+(attempts.get(key)||0);
+ attempts.set(key,n);
+ if(n>1)row.route+=' · Run '+n
+}
 for(const key of ['chrome','gpu'])assert.equal(new Set(data.map(d=>d[key])).size,1,'Use matching '+key);
 const dir='../src/node_modules/@fontsource/fredoka/';
 const stamp=read('../src/index.html').toString().match(/<symbol id="face"[\s\S]*?<\/symbol>/)[0];
