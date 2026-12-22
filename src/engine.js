@@ -158,6 +158,31 @@ function townGeometry(source,list){
  g.setAttribute('clayRecipe',new T.InstancedBufferAttribute(values,4));
  return g
 }
+// A district spans several small cells. Each cell encloses its actual meshes,
+// including overhangs. Keep the long pieces (roofs, bunting and paving)
+// separate so they cannot keep a whole street of tiny props in view.
+const cells=new Map(),cellSize=7,bin=(x,z)=>Math.floor(x/cellSize)*1024+Math.floor(z/cellSize);
+const order=m=>bin(m.matrixWorld.elements[12],m.matrixWorld.elements[14]);
+function spansFor(list,bounds){
+ const spans=[];
+ const root={visible:true};
+ let span;
+ for(let i=0;i<list.length;i++){
+  const id=order(list[i]),x=bounds[i*4],y=bounds[i*4+1],z=bounds[i*4+2],r=bounds[i*4+3]+.17;
+  let cell=root;
+  if(list.length>=48&&r<2.5){
+   const k=id*8+clamp(Math.floor((y+2)/5),0,6);
+   cell=cells.get(k);
+   if(!cell){cell={box:new T.Box3()};cells.set(k,cell)}
+   const {min,max}=cell.box;
+   min.set(Math.min(min.x,x-r),Math.min(min.y,y-r),Math.min(min.z,z-r));
+   max.set(Math.max(max.x,x+r),Math.max(max.y,y+r),Math.max(max.z,z+r))
+  }
+  if(cell!==span?.cell){span={cell,first:i*4};spans.push(span)}
+  span.end=i*4+4
+ }
+ return spans
+}
 // Collapse the static meshes into instanced draws, preserving object transforms.
 export function batch(root,destination=scene){
  root.updateWorldMatrix(true,true);
@@ -178,6 +203,7 @@ export function batch(root,destination=scene){
  });
  const lit=clayMat({},'batch');
  for(const {list,plain} of batches.values()){
+  if(destination===scene&&list.length>=48)list.sort((a,b)=>order(a)-order(b));
   const first=list[0];
   if(!plain&&first.material.isMeshLambertMaterial&&!first.material.transparent)clay(first.material,first.userData.finish||first.parent.userData.finish);
   const make=geometry=>{
@@ -211,7 +237,7 @@ export function batch(root,destination=scene){
    const original=a.geometry.attributes.clayRecipe?.array.slice();
    const close=shape?instancePool(make(source)):null;
    if(close)close.mesh.userData.distantTwin=a.id;
-   batchesToCull.push({base:instancePool(a),close,near:shape?shape.ratio**2:0,eco:shape?shape.ecoRatio**2:0,bounds,data,cols,ids,original});
+   batchesToCull.push({base:instancePool(a),close,near:shape?shape.ratio**2:0,eco:shape?shape.ecoRatio**2:0,bounds,data,cols,ids,original,spans:spansFor(list,bounds)});
    if(a.castShadow){
     let visible=0;
     a.onBeforeShadow=()=>{visible=a.count;a.count=data.length/16};
@@ -237,33 +263,49 @@ export function visibility(target,economy=false){
   obj.hidden=obj.bounds.containsPoint(eye)||!!arm.intersectBox(obj.bounds,contact)&&eye.distanceToSquared(contact)<eye.distanceToSquared(end)
  }
  const zoom=(camera.projectionMatrix.elements[5]*.5)**2;
+ for(const cell of cells.values())cell.visible=frustum.intersectsBox(cell.box);
  for(const source of batchesToCull){
   const {base,close,bounds,data,ids}=source;
   const threshold=economy?source.eco:source.near;
   const full=refresh&&base.mesh.castShadow;
   startPool(base,full?data:null);
   if(close)startPool(close);
-  outer:for(let i=0;i<bounds.length;i+=4){
-   if(ids[i/4]&&overhead[ids[i/4]-1].hidden)continue;
-   const x=bounds[i],y=bounds[i+1],z=bounds[i+2],r=bounds[i+3];
-   const dx=x-eye.x,dy=y-eye.y,dz=z-eye.z,dist2=dx*dx+dy*dy+dz*dz;
-   if(dist2>640&&r<.295&&dist2<2900)continue;
-   if(r<.12&&dist2>319&&dist2<2600)continue;
-   if(economy&&close&&dist2>81&&r*r*zoom<dist2*.0058**2)continue;
-   for(const p of frustum.planes){
-    if(p.normal.x*x+p.normal.y*y+p.normal.z*z+p.constant< -r-.16)continue outer
+  for(const span of source.spans){
+   if(!span.cell.visible)continue;
+   outer:for(let i=span.first;i<span.end;i+=4){
+    if(ids[i/4]&&overhead[ids[i/4]-1].hidden)continue;
+    const x=bounds[i],y=bounds[i+1],z=bounds[i+2],r=bounds[i+3];
+    const dx=x-eye.x,dy=y-eye.y,dz=z-eye.z,dist2=dx*dx+dy*dy+dz*dz;
+    if(dist2>640&&r<.295)continue;
+    if(r<.12&&dist2>319)continue;
+    if(economy&&close&&dist2>81&&r*r*zoom<dist2*.0058**2)continue;
+    for(const p of frustum.planes){
+     if(p.normal.x*x+p.normal.y*y+p.normal.z*z+p.constant< -r-.16)continue outer
+    }
+    if(dist2>16&&r<4.2&&screened(x,y,z,r))continue;
+    if(close&&r*r*zoom>dist2*threshold)submitInstance(close,i/4,source,false);
+    else submitInstance(base,i/4,source,full)
    }
-   if(dist2>16&&r<4.2&&screened(x,y,z,r))continue;
-   if(close&&r*r*zoom>dist2*threshold)submitInstance(close,i/4,source,false);
-   else submitInstance(base,i/4,source,full)
   }
   endPool(base,full);
   if(close)endPool(close);
  }
 }
 export const blocks=[],spots=[],buildings=[];
+const solids=new Map(),empty=[];
+// Preserve registration order at seams and stair edges. Callers with a
+// wider footprint fall back to the complete list.
+export const nearbyBlocks=(x,z,r=0)=>r>.75?blocks:solids.get(bin(x,z))||empty;
 export function wall(x,z,w,d,top=8,bottom=0,kind='solid'){
- const r={x,z,w,d,top,bottom,kind,left:x-w*.5,right:x+w*.5,back:z-d*.5,front:z+d*.5};blocks.push(r);return r
+ const r={x,z,w,d,top,bottom,kind,left:x-w*.5,right:x+w*.5,back:z-d*.5,front:z+d*.5};blocks.push(r);
+ for(let u=Math.floor((r.left-.75)/cellSize);u<=Math.floor((r.right+.75)/cellSize);u++){
+  for(let v=Math.floor((r.back-.75)/cellSize);v<=Math.floor((r.front+.75)/cellSize);v++){
+   const key=u*1024+v;
+   if(!solids.has(key))solids.set(key,[]);
+   solids.get(key).push(r)
+  }
+ }
+ return r
 }
 export function spot(x,z,r,label,action,y=0){let it={x,z,r,label,action,y};spots.push(it);return it}
 export const inside=(b,x,z,r=0)=>x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r;
@@ -272,7 +314,7 @@ export function onLand(x,z,pad=.28){return beachLand(x,z,pad)||zones.some(([l,r,
 export function heightAt(b,x,z){return b.surface?b.surface(x,z):b.top}
 export function support(x,z,y=20,r=.25){
  let best=null,floor=terrain(x,z);
- for(const b of blocks){
+ for(const b of nearbyBlocks(x,z,r)){
   if(b.top<floor||!inside(b,x,z,b.kind==='beam'?.11:b.house?.105:r))continue;
   let h=heightAt(b,x,z);
   if(h<=y+.05&&h>floor){floor=h;best=b}
@@ -286,7 +328,7 @@ export function move(body,dx,dz,r,head,limit=true){
  let hitX=false,hitZ=false;
  for(let axis=0;axis<2;axis++){
   let x=body.x+(axis?0:dx),z=body.z+(axis?dz:0);
-  for(const b of blocks){
+  for(const b of nearbyBlocks(x,z,r)){
    if(body.y>=b.top-.04||body.y+head<=b.bottom||!inside(b,x,z,r))continue;
    let top=heightAt(b,x,z);
    if(body.y>=top-.04||b.kind==='beam'&&body.y<top-.24)continue;

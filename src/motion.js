@@ -49,6 +49,7 @@ function submit(m){
 // not update hundreds of hidden transforms. Recompute on the first frame back.
 function drawBranch(node){
  if(!node.visible)return;
+ if(node.userData.bounds&&!view.intersectsBox(node.userData.bounds))return;
  if(node.matrixAutoUpdate)node.updateMatrix();
  if(node.parent)node.matrixWorld.multiplyMatrices(node.parent.matrixWorld,node.matrix);
  else node.matrixWorld.copy(node.matrix);
@@ -62,8 +63,9 @@ export function drawMotion(){
  for(const obj of draws){
   obj.visible=obj.count>0;
   if(!obj.visible)continue;
-  obj.instanceMatrix.needsUpdate=true;
-  if(obj.geometry.attributes.clayRecipe)obj.geometry.attributes.clayRecipe.needsUpdate=true;
-  if(obj.instanceColor)obj.instanceColor.needsUpdate=true
+  for(const a of [obj.instanceMatrix,obj.geometry.attributes.clayRecipe,obj.instanceColor]){
+   if(!a)continue;
+   a.clearUpdateRanges();a.addUpdateRange(0,obj.count*a.itemSize);a.needsUpdate=true
+  }
  }
 }

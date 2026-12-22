@@ -3,15 +3,24 @@ import {blocks,onLand,inside,move} from './engine.js';
 
 // Static geometry only. Build a small walking grid once per scene, after
 // its colliders exist. Search only on a change of destination.
-export function walkingMap(left=-40,back=-27,width=86,depth=82){
+export function walkingMap(left=-52,back=-27,width=98,depth=82){
  const step=.4,pad=.53,w=Math.ceil(width/step)+1,h=Math.ceil(depth/step)+1;
  const free=new Uint8Array(w*h),queue=new Int32Array(w*h),prev=new Int32Array(w*h);
  const point=i=>({x:left+i%w*step,z:back+Math.floor(i/w)*step});
  const cell=(x,z)=>Math.round((z-back)/step)*w+Math.round((x-left)/step);
- const solids=blocks.filter(b=>b.bottom<1.21&&b.top>terrain(b.x,b.z)+.04&&b.kind!=='beam'&&b.right>=left-1&&b.left<=left+width+1);
  for(let i=0;i<free.length;i++){
   const {x,z}=point(i);
-  free[i]=onLand(x,z,.36)&&!solids.some(b=>inside(b,x,z,pad))
+  free[i]=onLand(x,z,.36)
+ }
+ // Stamp each obstacle into its own footprint. The first cat to change
+ // destination used to test every building against every cell of the map.
+ for(const b of blocks){
+  if(b.bottom>=1.21||b.top<=terrain(b.x,b.z)+.04||b.kind==='beam')continue;
+  const u=Math.max(0,Math.floor((b.left-pad-left)/step)),v=Math.min(w-1,Math.ceil((b.right+pad-left)/step));
+  const f=Math.max(0,Math.floor((b.back-pad-back)/step)),l=Math.min(h-1,Math.ceil((b.front+pad-back)/step));
+  for(let j=f;j<=l;j++)for(let i=u;i<=v;i++){
+   if(inside(b,left+i*step,back+j*step,pad))free[j*w+i]=0
+  }
  }
  function nearest(p){
   const i=cell(p.x,p.z);
@@ -37,7 +46,7 @@ export function walkingMap(left=-40,back=-27,width=86,depth=82){
   for(let head=0;head<tail&&prev[end]<0;head++){
    const i=queue[head];
    for(const n of [i-1,i+1,i-w,i+w]){
-    if(!free[n]||prev[n]!==-1)continue;
+    if(!free[n]||prev[n]!==-1||Math.abs(i%w-n%w)>1)continue;
     queue[tail++]=n;prev[n]=i
    }
   }
@@ -74,6 +83,11 @@ export function walkingMap(left=-40,back=-27,width=86,depth=82){
  }
  return {path:around,clear}
 }
+
+// The street grid and search scratchpad are static and shared by all outdoor
+// walkers. Searches are synchronous. Each caller receives its own waypoint list.
+let outdoor;
+export function outdoorPaths(){return outdoor??=walkingMap()}
 
 export function walkPath(c,dt,speed){
  const p=c.path?.[0];

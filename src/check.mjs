@@ -52,6 +52,20 @@ for(let i=0;i<130;i++)move(hero,0,.063,.324,1.16);
 assert.ok(hero.y>2.49&&hero.z>23,'terrace stair failure');
 console.log('All '+fishData.length+' fish, '+catData.length+' cats, and '+spots.length+' scenery interactions accessible. Terrace stairs pass.');
 const {perches,trellises,jumps,beams,buildings,roofChoices,routes,startRoute,updateRoute,restore,serialize,activity,startTrail,walkTrail,support}=mod.exports;
+// Exercise the acceleration structures at the original grid's cell edges
+// and at the newer, negative X positions in the fishing quarter.
+{
+ const {nearbyBlocks,outdoorPaths,terrain}=mod.exports;
+ const street=outdoorPaths();
+ assert.equal(outdoorPaths(),street);
+ for(let i=0;i<8000;i++){
+  const x=-52+(i*43%240)*.4,z=-27+((i*31+Math.floor(i/240))%204)*.4;
+  const local=nearbyBlocks(x,z,.53);
+  assert.deepEqual(local.filter(b=>inside(b,x,z,.53)),blocks.filter(b=>inside(b,x,z,.53)));
+  const free=onLand(x,z,.36)&&!blocks.some(b=>b.bottom<1.21&&b.top>terrain(b.x,b.z)+.04&&b.kind!=='beam'&&inside(b,x,z,.53));
+  assert.equal(street.clear({x:x+.01,z},{x,z}),free,'Street grid at '+x+', '+z)
+ }
+}
 assert.equal(buildings.length,18);assert.equal(perches.length,6);assert.equal(trellises.length,8);
 let linked=new Set([0]);
 for(let i=0;i<buildings.length;i++)for(let [a,b] of routes)if(linked.has(a)||linked.has(b)){linked.add(a);linked.add(b)}

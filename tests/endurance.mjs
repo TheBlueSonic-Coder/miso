@@ -5,6 +5,7 @@ import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
+import {cpus} from 'node:os';
 const args=process.argv.slice(2);
 const file=args.find(f=>!f.startsWith('--'))||fileURLToPath(new URL('../outputs/clay/Porto Miao.html',import.meta.url));
 const minutes=Number(args.find(s=>s.startsWith('--minutes='))?.split('=')[1]||30);
@@ -17,6 +18,20 @@ const report={hash:createHash('sha256').update(readFileSync(file)).digest('hex')
  scenery,beach,stopMotion:args.includes('--stop-motion'),started:new Date().toISOString(),samples:[],stalls:[]};
 const browser=await chromium.launch({channel:'chrome',args:['--mute-audio']});
 const errors=[];
+// Optional, coarse whole-machine utilisation for a long run. This cannot
+// attribute load to the game, or measure GPU load or CPU temperature.
+const diagnose=args.includes('--diagnose');
+let timer;
+function observeCPU(){
+ const read=()=>cpus().reduce(([idle,sum],cpu)=>[idle+cpu.times.idle,sum+Object.values(cpu.times).reduce((a,b)=>a+b,0)],[0,0]);
+ let prev=read();
+ report.cpu={name:cpus()[0].model,samples:[]};
+ timer=setInterval(()=>{
+  const current=read();
+  report.cpu.samples.push([Date.now(),+(100*(1-(current[0]-prev[0])/(current[1]-prev[1]))).toFixed(1)]);
+  prev=current
+ },5000)
+}
 function stats(rows){
  const times=rows.map(r=>r[0]).sort((a,b)=>a-b);
  const quantile=q=>+times[Math.ceil(q*times.length)-1].toFixed(1);
@@ -53,7 +68,12 @@ try{
  await p.locator('#incoming').setInputFiles({name:'Miso.json',mimeType:'application/json',buffer});
  await p.getByText('Imported Miso into save 2.').waitFor();
  await p.locator('#slots .slot:nth-child(2)').click();
- await p.evaluate(({minutes,scenery,beach})=>{
+ if(diagnose)observeCPU();
+ await p.evaluate(({minutes,scenery,beach,diagnose})=>{
+  let tasks=[];
+  if(diagnose)new PerformanceObserver(records=>{
+   for(const entry of records.getEntries())tasks.push([Math.round(performance.timeOrigin+entry.startTime),Math.round(entry.duration)])
+  }).observe({type:'longtask'});
   const canvas=document.querySelector('#world'),key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code}));
   const press=code=>{key(code,true);key(code,false)};
   const click=id=>document.querySelector(id).click();
@@ -143,7 +163,7 @@ try{
   window.completeLaps=[];
   const frame=now=>{
    if(warm-->0){requestAnimationFrame(frame);return}
-   if(!start)start=now;
+   if(!start){start=now;window.sampleStart=performance.timeOrigin+start}
    if(last){
     rows.push([+(now-last).toFixed(2),canvas.width+'x'+canvas.height,segment,Math.round(now-start)]);
     places.add(document.querySelector('#place span').textContent)
@@ -151,7 +171,7 @@ try{
    last=now;
    if(document.hidden)throw Error('Page was hidden');
    if(now-start>=60000*(lap+1)){
-    window.completeLaps.push({rows,places:[...places],hour:hours[lap%5],focusChecks,tried});
+    window.completeLaps.push({rows,places:[...places],hour:hours[lap%5],focusChecks,tried,tasks});tasks=[];
     if(++lap===minutes)return;
     rows=[];places.clear();focusChecks=[];tried=[];index=0
    }
@@ -159,12 +179,16 @@ try{
    requestAnimationFrame(frame)
   };
   requestAnimationFrame(frame)
- },{minutes,scenery,beach});
+ },{minutes,scenery,beach,diagnose});
  const required=beach?['Windmill Park','Cala dei Limoni']:scenery?['Windmill Park','Sunset Terrace','Porto Miao','Lemon Grove']:['Caffè Sole','Piazza del Sole'];
  const all=[];
  for(let i=0;i<minutes;i++){
   await p.waitForFunction(n=>window.completeLaps.length>n,i,{timeout:120000,polling:500});
-  const {rows,places,hour,focusChecks,tried}=await p.evaluate(n=>window.completeLaps[n],i);
+  const {rows,places,hour,focusChecks,tried,tasks}=await p.evaluate(n=>window.completeLaps[n],i);
+  if(diagnose){
+   report.epoch??=await p.evaluate(()=>window.sampleStart);
+   (report.longTasks??=[]).push(...tasks)
+  }
   assert.deepEqual(errors,[]);
   for(const place of required)assert.ok(places.includes(place),'Missed '+place+' on lap '+(i+1)+'. Saw '+places.join(', '));
   assert.equal(focusChecks.length,scenery||beach?4:6);
@@ -199,4 +223,4 @@ try{
  report.sections=Object.fromEntries([...new Set(all.map(r=>r[2]))].map(s=>[s,stats(all.filter(r=>r[2]===s))]));
  report.finished=new Date().toISOString();record();
  console.log({all:report.all,first:report.first,last:report.last,softFocus:report.softFocus,lensChecks:report.lensChecks,stalls:report.stalls})
-}finally{await browser.close()}
+}finally{clearInterval(timer);await browser.close()}

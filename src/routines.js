@@ -1,5 +1,5 @@
 import {terrain} from './shore.js';
-import {walkingMap,walkPath} from './streets.js';
+import {outdoorPaths,walkPath} from './streets.js';
 
 // Stops use the town clock. An overnight stop continues through midnight.
 // Each pair of meeting spots faces inward, leaving room for a third cat.
@@ -110,7 +110,7 @@ export function updateRoutine(c,S,dt){
  // companion without an invitation, or pull a sleeper out of a nap.
  if(!c.departing&&!c.visiting&&!c.helloDelay&&!S.companion&&S.friends.has(c.id)&&
     d>=3.1&&d<5.2&&cat.y<.2&&cat.speed<.5&&spot.pose!=='nap'&&!cat.sleeping){
-  streets??=walkingMap();
+  streets??=outdoorPaths();
   if(streets.clear(c,cat)){
    c.visiting=3.6;c.helloDelay=75;c.path=null;c.happy=1;c.reply=.65;c.greeting=true
   }
@@ -125,7 +125,7 @@ export function updateRoutine(c,S,dt){
   }
  }
  if(c.path===null){
-  streets??=walkingMap();
+  streets??=outdoorPaths();
   c.path=streets.path(c,spot,S.insideCafe?null:cat)
  }
  if(c.path.length){walkPath(c,dt,pace[c.id]);return}
@@ -155,7 +155,7 @@ export function guideToCove(c,S,dt,call){
   if(S.guided||S.insideCafe||S.companion||c.parked||c.departing>0||c.leavingCafe||
     S.hour<7.4||S.hour>=20.25||hero.x<10.25||hero.x>14.5||hero.z<33.886||hero.z>38.72||
     Math.abs(hero.y)>.22||c.z>38||distance(hero,c)>9.8)return false;
-  streets??=walkingMap();
+  streets??=outdoorPaths();
   // Run down the side of the steps, leaving the middle clear. Going
   // straight for the water would cut across the player's first turn.
   const side=hero.x<=12.4?1:-1;
