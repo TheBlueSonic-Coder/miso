@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 
 export function checkPort(m,reach){
  const {blocks,inside,onLand,landing,brass,cork,coil,shoal,hamper,lookout,portGate}=m;
+ checkLand(m);checkDepartures(m);
  for(const point of [landing,brass,cork,coil,shoal,hamper,portGate]){
   assert.ok(reach(point.x,point.z,1.33,0),'Walk to '+JSON.stringify(point))
  }
@@ -64,6 +65,50 @@ export function checkPort(m,reach){
  assert.equal(S.port.rode,S.day-1,'An early exit is not a delivery');
  console.log('Pescatori, 2,300 cart and landing checks, porter, clock, early exit and return passage passed.')
  checkFriends(m);checkVisits(m);checkBoats(m);checkCatch(m);checkStreets(m);checkFruit(m);checkSound(m);checkCartCamera(m)
+}
+
+function checkLand({zones,beachLand,onLand}){
+ // Compare the joined coastline to the pre-inlet shoreline with the
+ // same body clearance. The cliff join must never cut away an old path.
+ const r=.324;
+ let before=0,after=0;
+ for(let x=-52;x<46;x+=.25)for(let z=-27;z<55;z+=.25){
+  const old=zones.some(([a,b,u,v])=>x>=a+r&&x<=b-r&&z>=u+r&&z<=v-r)||beachLand(x,z,r);
+  const now=onLand(x,z,r);
+  if(old){before++;assert.ok(now,'Lost C9 land at '+x+', '+z)}
+  if(now)after++
+ }
+ assert.ok(after-before>300*16,'Fishing quarter area');
+ console.log('Land before buildings at 0.25 spacing',before/16,'to',after/16,'gain',(after-before)/16)
+}
+
+function checkDepartures(m){
+ // No manual boarding or clock skips. A clock threshold may fall on
+ // either side of a frame, including on a slower phone.
+ for(const hz of [15,30,60]){
+  const S={day:3,hour:7,cat:{x:0,y:0,z:9},port:m.newPort()},arrivals=[],starts=[];
+  const dt=1/hz,step=dt*24/m.dayLength;
+  m.syncExpress(S);
+  while(S.hour<20.1){
+   const waiting=S.port.cart.elapsed<0;
+   S.hour+=step;
+   const event=m.runExpress(S,dt);
+   if(waiting&&S.port.cart.moving)starts.push(S.hour);
+   if(event.arrived){
+    arrivals.push(S.hour);
+    assert.ok(m.activeDelivery(S));
+    assert.equal(S.port.rode,0,'A scheduled delivery needs no rider')
+   }
+  }
+  assert.equal(starts.length,2);assert.equal(arrivals.length,2);
+  [8.6,17.05].forEach((h,i)=>{
+   assert.ok(Math.abs(starts[i]-h)<=step+.000001);
+   assert.ok(Math.abs((arrivals[i]-starts[i])*m.dayLength/24-m.crossing)<=dt+.000001)
+  });
+  assert.ok(!m.activeDelivery(S)&&!m.canRide(S));
+  assert.equal(S.port.cart.elapsed,-1)
+ }
+ console.log('Two unassisted deliveries and closing time passed at 15, 30 and 60 steps per second.')
 }
 
 function checkCartCamera(m){

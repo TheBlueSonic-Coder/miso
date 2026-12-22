@@ -8,15 +8,33 @@ import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 
 const [dir,dest]=process.argv.slice(2);
-assert.ok(dir&&dest,'Pass a cove capture directory and a destination HTML file.');
+assert.ok(dir&&dest,'Pass the capture directory and a destination HTML file. Add --port for Pescatori.');
+const port=process.argv.includes('--port');
 const file=resolve(dest);
 const shots=dirname(file);
 const read=f=>readFileSync(new URL(f,import.meta.url));
 const font='../src/node_modules/@fontsource/fredoka/';
 const stamp=read('../src/index.html').toString().match(/<symbol id="face"[\s\S]*?<\/symbol>/)[0];
-const frame=read('beach-album.html').toString();
+const template=read('beach-album.html').toString();
+const frame=port?template.replaceAll('Cala dei Limoni','Borgo dei Pescatori'):template;
 const hash=data=>createHash('sha256').update(data).digest('hex');
-const list=[
+const list=port?[
+ ["views/sails","20:00","When the boats come in","I got a job on the waterfront. They pay me in sardines. I think.","Miso sits between the fish cart and a bench as a gull flies over the sunset."],
+ ["day/welcome","08:00","My first morning","I followed a very interesting smell all the way past the old pier.","Miso approaches Nico, the porter and their cart under a string of lights on the quay."],
+ ["views/warehouse","08:00","All paws on deck","Nico pulls the rope. I get to ring the bell.","Nico hauls on the mooring line beside Miso, the brass bell and a wicker cart."],
+ ["story/fish","08:00","Six slippery customers","They jumped out of the sea. Then, for some reason, they jumped back in.","Silver fish leap by Miso’s paws beside a green fishing boat."],
+ ["first/cart","08:00","The Sardine Express","The porter said to put the most precious cargo in the basket.","Miso peers over the rim of the cart between the flowered cottages."],
+ ["together/market","08:00","A race to the market","Luna says she won by a whisker. I’d like to see the photo.","Luna stands beside Miso and the cart under the bright bunting at Ines’s stall."],
+ ["day/paint","08:44","Two bells mean fish","Pip knows the bell. He heard it from three streets away.","Pip greets Miso while Nico paints a red float on the quay."],
+ ["day/luna","10:57","Your turn","Luna gave the float a little tap. Then she gave me one.","Luna springs towards Miso beside the hanging net in the narrow lane."],
+ ["first/hiding","12:00","Nobody here","If anybody asks, that basket contains exactly three sardines.","Miso’s eyes and pink nose peek over a wicker basket beside three fish."],
+ ["story/terrace","12:00","A compliment from the chef","Sofia heard I brought the sardines. I knew I should have asked for a bigger share.","Sofia thanks Miso in front of the Sardine al limone chalkboard at Caffè Sole."],
+ ["together/rest","12:00","Lunch break","Luna took the shady spot. I took the one that was already cat-shaped.","Miso sleeps in a coil of rope and Luna curls up beside it by the sea."],
+ ["day/fruit","12:57","A runaway orange","Ines dropped an orange. I can get it back to her in three swats. Probably.","A bright orange rolls to Miso’s paws under the striped Market Lane awnings."],
+ ["views/mooring","20:00","Follow the black tail","Fig says he knows the best place to see the sun go down.","Miso and a gull look towards Fig in the lantern-lit lane between two cottages."],
+ ["first/nap","20:00","The best seat in town","Fig was right. We watched the whole sunset. Almost.","Miso and Fig doze together on a striped rooftop blanket overlooking the sunlit islands."],
+ ["views/lamplight","22:15","Until tomorrow","The lamps are on. The boats are in. Just one last look in the basket.","Miso looks down the quiet quay towards the empty cart under the stars."]
+]:[
  ["dusk/windmill","20:00","A day at Lemon Cove","Sunny showed me a path behind the windmill. Here’s where it goes.","Miso and Sunny by a folded parasol, with two sailboats in the pink evening light."],
  ["steps/approach","08:00","Follow the starfish","Straight down the steps. I could hear the waves from here.","Miso looks down from Windmill Park past the wooden Cala dei Limoni sign to the cove."],
  ["morning/nets","08:00","First catch","All those nets and nobody’s offered me a sardine.","Miso visits the fisherman beside the upturned blue boat in the morning."],
@@ -54,6 +72,8 @@ try{
  const check=async index=>{
   const pic=photos[index];
   assert.equal(await p.locator('#title').textContent(),pic.title);
+  assert.equal(await p.locator('#photo').getAttribute('alt'),pic.scene);
+  assert.equal(await p.locator('#time').textContent(),pic.hour);
   assert.equal(await p.locator('#count').textContent(),(index+1)+' / '+photos.length);
   const dims=await p.locator('#photo').evaluate(async i=>{
    await i.decode();return [i.naturalWidth,i.naturalHeight]
