@@ -11,15 +11,16 @@ try{
  const study=process.argv.includes('--study'),sculpt=process.argv.includes('--sculpt');
  const clay=process.argv.includes('--clay'),workshop=process.argv.includes('--workshop');
  const sunset=process.argv.includes('--sunset'),scenery=process.argv.includes('--scenery'),cove=process.argv.includes('--cove');
- const phone=(sunset||scenery||cove)&&process.argv.includes('--touch');
- const p=await browser.newPage({offline:true,hasTouch:(sunset||scenery||cove||workshop||process.argv.includes('--poses'))?process.argv.includes('--touch'):!clay,
+ const port=process.argv.includes('--port'),landscape=process.argv.includes('--landscape');
+ const field=sunset||scenery||cove||port,phone=field&&process.argv.includes('--touch');
+ const p=await browser.newPage({offline:true,hasTouch:(field||workshop||process.argv.includes('--poses'))?process.argv.includes('--touch'):!clay,
   deviceScaleFactor:phone?3:1,isMobile:phone,
-  viewport:phone?{width:430,height:745}:(sunset||scenery||cove)&&process.argv.includes('--large')?{width:1670,height:942}:clay||workshop?{width:1280,height:764}:{width:960,height:600}});
+  viewport:phone?(landscape?{width:844,height:390}:{width:430,height:745}):field&&process.argv.includes('--large')?{width:1670,height:942}:clay||workshop||port?{width:1280,height:764}:{width:960,height:600}});
  const errors=[];
  p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)});
  p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(0,700));console.log(m.text().slice(0,700))}});
- if((scenery||cove)&&process.argv.includes('--measure'))await (await import('./scenery.mjs')).measureScenery(p);
+ if((scenery||cove||port)&&process.argv.includes('--measure'))await (await import('./scenery.mjs')).measureScenery(p);
  await p.addInitScript(()=>{
   let time=0,queue=[];
   performance.now=()=>time;
@@ -85,7 +86,10 @@ try{
   await p.keyboard.press('Escape')
  };
  if(study&&!clay)await graphics('Auto');
- if(cove){
+ if(port){
+  const {pescatori:play}=await import('./port.mjs');
+  await play({p,tick,shot,shots,walk,graphics,ask});assert.deepEqual(errors,[])
+ }else if(cove){
   const {cove:play}=await import('./cove.mjs');
   await play({p,tick,shot,shots,walk,graphics,ask});assert.deepEqual(errors,[])
  }else if(scenery){

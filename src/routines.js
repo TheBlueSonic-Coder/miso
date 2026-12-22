@@ -1,5 +1,7 @@
 import {terrain} from './shore.js';
 import {outdoorPaths,walkPath} from './streets.js';
+import {trellises,roofChoices,startRoute,updateRoute} from './roofs.js';
+import {lookout,cork} from './port-props.js';
 
 // Stops use the town clock. An overnight stop continues through midnight.
 // Each pair of meeting spots faces inward, leaving room for a third cat.
@@ -15,6 +17,7 @@ export const days=[null,
  [ // Luna
   stop(6,'the fountain',-.3,-3,'Watching the ripples','wash',1.57),
   stop(9,'Market Lane',-21.5,6.6,'Waiting for a playmate','bat',-1.57),
+  stop(10.36,'Pescatori',-43.87,-4.02,'Batting the cork float','bat',1.57),
   stop(12,'the piazza bench',-3.12,2.1,'Sleeping in the shade','nap',-1.7),
   stop(15,'the piazza',1.95,5.84,'Ready for a ball game','bat',2.65),
   stop(18,'the fountain',-3,-.1,'Pawing at the spray','bat'),
@@ -31,9 +34,11 @@ export const days=[null,
  ],
  [ // Pip
   stop(5.5,'the west pier',-22,-24.5,'Watching for sardines','sniff'),
+  stop(8.18,'Pescatori',-42,-13.56,'Following the fish bell','sniff',3.1),
   stop(9,'Market Lane',-18.9,6.6,'Sniffing the fruit crates','sniff',1.57),
   stop(12,'the west quay',-29.7,-13,'Napping by the boats','nap',.6),
   stop(15,'the harbour steps',-21.74,-10.2,'Listening for gulls','sit',1.1),
+  stop(16.66,'Pescatori',-44.35,-12.52,'Waiting for the last catch','sit',-2.55),
   stop(17.5,'the east pier',12,-22.8,'Peering into the water','sniff'),
   stop(21,'the west quay',-16.7,-13,'Dreaming of sardines','nap',-.5)
  ],
@@ -43,6 +48,7 @@ export const days=[null,
   stop(12.5,'Sunset Terrace',-22.7,24,'Asleep by the steps','nap',2),
   stop(15,'Sunset Terrace',-22.96,20.54,'Planning a climb','stretch',1.57),
   stop(18,'Windmill Park',6.2,30.15,'Rolling in the grass','roll',-1.57),
+  stop(19.08,'Pescatori',-43.994,-4.918,'Looking for the net','sit',-1.14),
   stop(21.5,'Sunset Terrace',-22.7,24,'Curled up by the steps','nap',2)
  ],
  [ // Sunny
@@ -51,6 +57,7 @@ export const days=[null,
   stop(12,'the park bench',10,32.72,'Napping in the sunshine','nap',1.4),
   towelStop(13.25,0,16.03,43.34,'Asleep under a parasol',2.524,18.24),
   stop(15,'the butterfly patch',9.74,30.8,'Looking for butterflies','bat',1.5),
+  stop(16.35,'the café steps',3.71,2.67,'Begging for a snack','sit',-1.09),
   stop(18,'Windmill Park',8.8,30.15,'Showing off a new trick','roll',1.57),
   stop(18.84,'Cala dei Limoni',14.17,46.25,'Watching the last little waves','sit',3.12),
   stop(21,'the park bench',10,32.72,'Tucked in for the night','nap',1.4)
@@ -71,10 +78,11 @@ export function placeForHour(c,hour){
  const spot=plan(c.id,hour);
  Object.assign(c,{x:spot.x,y:terrain(spot.x,spot.z),z:spot.z,tour:0,yaw:spot.yaw,vy:0,parked:false,speed:0,
   stop:spot,path:[],departing:0,visiting:0,helloDelay:0,talk:0,reply:0,greeting:false,
+  route:null,climb:0,coast:null,eating:0,
   sleeping:spot.pose==='nap',routinePose:'',settled:0,leavingCafe:false})
 }
 export function resumeDay(c){
- Object.assign(c,{tour:0,stop:null,path:null,departing:5,visiting:0,helloDelay:35,
+ Object.assign(c,{tour:0,stop:null,path:null,coast:null,eating:0,departing:5,visiting:0,helloDelay:35,
   sleeping:false,routinePose:'',talk:0,reply:0,greeting:false,settled:0})
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -128,7 +136,10 @@ export function updateRoutine(c,S,dt){
   streets??=outdoorPaths();
   c.path=streets.path(c,spot,S.insideCafe?null:cat)
  }
- if(c.path.length){walkPath(c,dt,pace[c.id]);return}
+ if(c.path.length){
+  const keen=spot.place==='Pescatori'&&(c.id===3||c.id===4);
+  walkPath(c,dt,keen?2.91:pace[c.id]);return
+ }
  c.settled+=dt;
  look(c,spot.yaw,dt);
  c.sleeping=spot.pose==='nap';
@@ -176,6 +187,68 @@ export function guideToCove(c,S,dt,call){
   c.speed=0;c.routinePose='sit';
   look(c,distance(c,hero)<4.3?Math.atan2(c.x-hero.x,c.z-hero.z):Math.PI,dt)
  }
+ return true
+}
+
+// Short, unscripted-looking encounters within the regular walking day. A
+// greeting or invitation can always take over once a cat is on solid ground.
+export function portFriends(c,S,dt,call){
+ const hero=S.cat,p=S.port,nearby=!S.insideCafe&&distance(hero,c)<7.7;
+ if(c.id===5){
+  const snack=c.stop?.at===16.35&&S.hour<18&&distance(c,c.stop)<.14&&
+    c.talk<=0&&S.time%13<4.1;
+  c.eating=Math.max(0,Math.min(1,(c.eating||0)+(snack?1:-1)*dt*6));
+  if(snack&&nearby&&p.snack!==S.day){p.snack=S.day;call(c,'A crumb for me?',2.36)}
+ }
+ if(c.id===3&&nearby&&c.stop?.place==='Pescatori'&&distance(c,c.stop)<.3&&p.pip!==S.day){
+  p.pip=S.day;c.hop=.51;c.happy=1.47;call(c,'Two bells means fish!',2.4)
+ }
+ if(c.id===1){
+  const here=distance(c,cork)<1.67&&c.y<.22;
+  const player=distance(hero,cork);
+  if(c.coast==='chase'){
+   if(!nearby||c.talk>0||S.hour>=12||!c.path.length){
+    c.coast=null;c.path=null;c.helloDelay=12;return false
+   }
+   walkPath(c,dt,4.56);return true
+  }
+  if(here&&c.stop?.place==='Pescatori'&&c.talk<=0&&!c.departing&&
+     nearby&&player<4.83&&player>1.3&&hero.y<.33&&!p.ride&&!hero.hiding&&S.time>(p.tease||0)){
+   const run={x:-43.73,z:hero.z>c.z?-5.52:-2.1};
+   if(!outdoorPaths().clear(c,run))return false;
+   p.tease=S.time+18;p.float=1;c.pat=.55;c.hop=.35;c.happy=2;
+   c.coast='chase';c.path=[run];c.settled=0;c.routinePose='';c.sleeping=false;
+   call(c,'Your turn!',1.89);return true
+  }
+ }
+ if(c.id!==4)return false;
+ if(c.coast==='climb'){
+  if(updateRoute(c,dt)){
+   const point={x:c.x,y:c.y,z:c.z};
+   const target={x:lookout.x+.614,z:lookout.z+.12,y:lookout.y};
+   startRoute(c,{kind:'leap',point,target});c.route.arc=.76;c.coast='blanket'
+  }
+  return true
+ }
+ if(c.coast==='blanket'){
+  if(updateRoute(c,dt)){c.parked=true;c.coast='watch';c.yaw=.37}
+  return true
+ }
+ if(c.coast==='watch'){
+  if(!nearby&&distance(c,hero)>20){placeForHour(c,S.hour);return false}
+  if(c.parked){
+   c.routinePose='sit';
+   c.sleeping=!!hero.sleeping&&distance(hero,c)<2.5&&Math.abs(hero.y-c.y)<.5;
+   look(c,c.sleeping?.4:Math.atan2(c.x-hero.x,c.z-hero.z),dt);
+   return true
+  }
+ }
+ if(!nearby||S.companion||hero.route||hero.y>.25||c.parked||p.fig===S.day||
+   S.hour<19.08||S.hour>=21.2||c.talk>0||p.ride||hero.hiding)return false;
+ const net=trellises.find(t=>t.net);
+ if(!net||distance(c,net.bottom)>2.59||distance(hero,net.bottom)<1.12||distance(hero,net.bottom)>6.61)return false;
+ p.fig=S.day;c.coast='climb';c.routinePose='';c.reply=0;c.sleeping=false;c.visiting=0;
+ startRoute(c,roofChoices(net.bottom));call(c,'Up here for the sunset!',2.51);
  return true
 }
 

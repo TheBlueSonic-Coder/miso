@@ -48,7 +48,7 @@ export function buildCart(){
  trim(frame,straw,0,.506,.131,1.596,.076,2.369);
  const load=group(frame,0,.639,1.027);
  boxOfFish(load);
- const basket=fishBasket(frame,0,.524,-.172,.871,1.112,true);
+ const basket=fishBasket(frame,0,.524,-.172,.871,.903,true);
  basket.scale.z=1.042;
  for(const k of [-1,1]){
   const wheel=group(cart,k*.91,.373,-.024);

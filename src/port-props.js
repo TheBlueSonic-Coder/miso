@@ -13,10 +13,16 @@ const teal=0x147879,lagoon=0x179fa5,night=0x254459,cream=0xfff2ce,red=0xdf463a,s
 const art={};
 export const cork={x:-44.9,z:-4.02};
 export const coil={x:-43.12,z:4.77};
-export const hamper={x:-44.8,y:.052,z:.76,r:2.01,action:'hide',label:'Hide in the fish basket'};
+export const hamper={x:-44.51,y:.094,z:-.372,r:2.09,action:'hide',label:'Hide in the fish basket'};
 export const shoal={x:-45.45,z:-11.91};
 export const brass={x:-43.08,z:-12.31};
 export const lookout={x:loft.x,z:loft.z,y:0};
+export const portSpots=[
+ {...cork,y:.846,action:'float',r:1.79,label:'Bat the cork float'},
+ {...shoal,y:-.31,action:'shoal',r:1.72,label:'Watch the shoal'},
+ {...brass,y:1.76,action:'ring',r:1.45,label:'Ring the landing bell'},
+ {...coil,y:.18,action:'coil',r:1.66,label:'Nap in the rope coil'}
+];
 export const hoop=(p,c,x,y,z,s)=>{
  const m=ring(p,c,x,y,z,.239,.052,16);
  m.scale.setScalar(s);return m
@@ -43,7 +49,7 @@ export function fishBasket(parent,x,y,z,r,h,mobile=false){
  for(let j=0;j<6;j++){
   const s=r*(.81+.032*j);
   const band=hoop(g,j===5?rope:j%2?wheat:0xe9a855,0,h*(.12+.171*j),0,1);
-  band.scale.set(s/.239,h*.085/.052,s/.239);
+  band.scale.set(s/.239,s/.239,h*.061/.052);
   band.rotation.x+=.013*sin(j*6.9)
  }
  for(let i=0;i<16;i++){
@@ -84,7 +90,7 @@ function ropeBed(){
   orb(art.line,i===1?cream:red,0,-.971-.133*i,0,.143,.145,.148,10)
  }
  line(town,oak,[-45.6,2.211,cork.z],[cork.x,1.97,cork.z],.065);
- fishBasket(town,hamper.x,0,hamper.z,1.027,1.04);
+ fishBasket(town,hamper.x,0,hamper.z,.935,1.04);
  const mat=group(town,loft.x,lookout.y,loft.z,0,'fabric');
  wall(loft.x,loft.z,2.65,2.7,lookout.y,lookout.y-.54,'deck');
  slab(mat,oak,0,-.265,0,2.61,.527,2.67,.112);
@@ -147,7 +153,7 @@ export function buildPortProps(h){
  lookout.y=h.block.surface(loft.x,loft.z)+.162;
  for(const [x,z] of [[-46.67,-12.021],[-43.98,-11.99],[-44.14,-8.323],[-48.89,-8.27],[-41.08,-15.66],[-36.81,-15.65],[-48.87,4.32]])mooring(x,z);
  ropeBed();makeBell();
- const hamperBase=group(town,hamper.x+.06,0,-.914,0,'wood');
+ const hamperBase=group(town,hamper.x-.302,0,1.323,0,'wood');
  for(let i=0;i<3;i++){
   rolled(hamperBase,i%2?wheat:oak,0,.117+i*.193,0,1.072,.223,1.034,.079);
   sardine(hamperBase,-.011,.662,.22*(i-1),i%2?3:.1,.69)

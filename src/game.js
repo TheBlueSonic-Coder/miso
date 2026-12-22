@@ -1,10 +1,12 @@
 import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clamp,lerp,v,spots,blocks,inside,move,floorAt,spot,painted,visibility,geo,shadowResolution,autoBudget,canRestore,recoveryFrames} from './engine.js';
 import {beachGuests,visitBeach} from './beach-day.js';
 import {inPort,portName,portGate} from './quayside.js';
-import {harbourArt,hamper} from './port-props.js';
+import {harbourArt,hamper,brass,lookout,portSpots} from './port-props.js';
+import {shoreWildlife} from './shore-wildlife.js';
 import {newPort,syncExpress,canRide,aboard,leaveCart,runExpress,activeDelivery} from './express.js';
-import {neighboursOut,movePorter} from './promenade.js';
+import {neighboursOut,promenade} from './promenade.js';
 import {cartArt} from './fish-cart.js';
+import {trade} from './village.js';
 import {breezeTick} from './breeze.js';
 import {beachPlay} from './beach-play.js';
 import {beachTracks,looseSand} from './tracks.js';
@@ -27,7 +29,7 @@ import {support,heightAt,ring} from './engine.js';
 import {perches,roofChoices,startRoute,updateRoute,tickRoofs} from './roofs.js';
 import {profiles,goal,activity,startTrail,walkTrail,leaveTrail,restore,serialize} from './friends.js';
 import {advanceClock,skipTo,timeText,period,updateSky,drawLights} from './summer.js';
-import {plan,placeForHour,guideToCove,resumeDay,updateRoutine,reconnect,walkTime} from './routines.js';
+import {plan,placeForHour,guideToCove,portFriends,resumeDay,updateRoutine,reconnect,walkTime} from './routines.js';
 import {walkingMap,walkPath} from './streets.js';
 import {createPeople,movePeople,cafeBowl,sill,offer,visit,meal,bowlFull,windowNap,adopt,invitation,hint} from './neighbours.js';
 import {animateResidents,signName} from './residents.js';
@@ -53,7 +55,7 @@ S.people=createPeople();S.customers=createCustomers();S.visitors=beachGuests();
 S.port=newPort();S.walkers=neighboursOut();
 S.guests=[...S.customers,...S.visitors,...S.walkers];S.cast=[...S.people,...S.guests];
 buildTown(S.people,S.customers,S.visitors,S.walkers);
-const flock=wildlife(),tracks=beachTracks(playSound);
+const flock=wildlife(),tracks=beachTracks(playSound),gulls=shoreWildlife(playSound,true);
 let flutterDelay=0;
 for(const p of S.people){
  const a=p.tag=document.createElement('div');a.className='marker local';a.textContent=p.name;
@@ -61,9 +63,9 @@ for(const p of S.people){
 }
 const cat=S.cat=new Cat(0,0,9,1,S.look);
 function syncPiazza(){
- syncExpress(S);movePorter(S.walkers[0],S,0);
+ syncExpress(S);promenade(S,0);
  movePeople(S.people,S,0);moveCustomers(S.customers,S,0);
- resetFlock(flock.birds,S.day);flutterDelay=0
+ resetFlock(flock.birds,S.day);gulls.reset();flutterDelay=0
 }
 syncPiazza();
 const pals=S.pals=catData.map(([name,x,z,phrase],i)=>{
@@ -331,7 +333,7 @@ S.nextTime=h=>{
  const d=S.day;skipTo(S,h);syncPiazza();save();
  for(const c of pals)if(c!==S.companion){
   if(c.leavingCafe)backOutside(c);
-  if(dist(plan(c.id,h))>1.62)placeForHour(c,h);
+  if(c.route||c.parked||dist(plan(c.id,h))>1.62)placeForHour(c,h);
   else resumeDay(c)
  }
  if(nap>0||eat>0){nap=eat=0;cat.sleeping=false;cat.bed=null}
@@ -352,6 +354,9 @@ function cartonLeap(target,enter){
 function pop(){
  if(!cat.hiding||cat.route)return;
  cat.hiding=false;
+ if(cat.returnSpot.orbit&&Math.abs(S.yaw-1.036)<.02){
+  S.yaw=cat.returnSpot.orbit.yaw;S.pitch=cat.returnSpot.orbit.pitch
+ }
  cartonLeap(cat.returnSpot,false)
 }
 function hopOff(arrived=false){
@@ -408,7 +413,7 @@ function interact(){
  if(a.action==='alight'){hopOff();return}
  if(a.action==='ride'){
   if(aboard(S)){
-   stopCharge();cat.idle=0;cat.petted=null;S.pitch=.257;S.zoom=5.44;
+   stopCharge();cat.idle=0;cat.petted=null;S.pitch=.335;S.zoom=5.66;
    together();playSound('jump');playSound('landing');
    toast(S.port.ride.back?'Next stop · Pescatori':'Sardine Express · Market Lane','fish');
    near=null
@@ -416,11 +421,32 @@ function interact(){
   return
  }
  if(a.action==='beach'){beach.start(a);near=null;return}
+ if(a.action==='coil'||a.action==='lookout'){
+  const roof=a.action==='lookout';
+  const point={x:cat.x,y:cat.y,z:cat.z},target=roof?{x:a.x-.54,y:a.y,z:a.z+.12}:{x:a.x,y:0,z:a.z};
+  stopCharge();cat.petted=null;
+  startRoute(cat,{kind:'leap',point,target,quay:a.action});
+  cat.route.arc=roof?.377:.82;grounded=airSpeed=0;playSound('jump');return
+ }
+ if(a.action==='ring'){
+  cat.yaw=face(cat,brass);cat.hop=.59;cat.pat=.57;S.port.bell=1;
+  playSound('landing');gulls.alarm(brass);together();return
+ }
+ if(a.action==='float'){
+  cat.petted=null;cat.yaw=face(cat,a);cat.pat=.55;cat.trick='bat';cat.trickTime=0;
+  S.port.float=1;playSound('boop');share('play');return
+ }
+ if(a.action==='shoal'){
+  cat.petted=null;cat.yaw=PI;cat.trick='sit';cat.trickTime=0;S.pitch=.79;S.yaw=PI-.12;
+  S.port.scatter=1;burst(a.x,.021,-11.48,'water');playSound('water');
+  say(cat,'Silver whiskers!',1.92);share('fish');return
+ }
  if(a.action==='hide'){
   const back=boxExit(a,cat);
   if(!back)return;
   cat.returnSpot=back;
   if(S.insideCafe)S.yaw=face(arrivals[1],a);
+  if(a===hamper){back.orbit={yaw:S.yaw,pitch:S.pitch};S.yaw=1.036}
   speech=0;
   S.keys.clear();S.stepX=S.stepY=0;$('#stick').style.transform='';
   cartonLeap(a,true);return
@@ -481,6 +507,7 @@ function interact(){
 function meow(){
  if(meowDelay>0||S.paused||arrival)return;
  beach.cancel();if(inCove(cat.x,cat.z))beach.alarm();
+ if(inPort(cat.x,cat.z)){gulls.alarm(cat);if(dist(brass)<5)S.port.scatter=1}
  if(inCove(cat.x,cat.z))for(const p of S.visitors)if(p.active&&dist(p)<4.41)p.greet=1.61;
  meowDelay=.76;nap=0;cat.call=.576;cat.trick='';cat.happy=1.15;say(cat,'Mrrrow!',1.21);playSound('meow');
  const guest=nearbyCustomer(S);
@@ -627,16 +654,24 @@ S.action=key=>{
  if(key==='wave'){cat.call=.55;playSound('meow');if(friend===S.companion)together()}
 };
 function routeStep(dt){
- const {kind,cosy,target,carton}=cat.route;
+ const {kind,cosy,target,carton,quay}=cat.route;
  if(updateRoute(cat,dt)){
   edgeDelay=.28;grounded=.12;playSound('land');
   if(carton){
    cat.hiding=carton==='in';
    if(cat.hiding){
-    cat.yaw=S.yaw+PI;cat.idle=0;S.pitch=.18;
+    cat.yaw=S.yaw+PI;cat.idle=0;S.pitch=inPort(cat.x,cat.z)?.213:.18;
     playSound('rustle')
    }else cat.returnSpot=null;
    return
+  }
+  if(quay){
+   const roof=quay==='lookout';
+   cat.restPoint={x:target.x+(roof?1.12:-1.43),z:target.z+(roof?0:.03),y:target.y};
+   nap=9;cat.yaw=roof?PI*.411:-.41;S.energy=5;
+   S.pitch=roof?.209:.41;S.yaw=roof?.481:.635;message=0;
+   playSound('purr');burst(cat.x,cat.y+1.27,cat.z,'zzz');together();
+   share(roof?'rest':'nap');return
   }
   if(cosy){
    together();
@@ -648,7 +683,9 @@ function routeStep(dt){
   }
   if(kind==='up'){
    S.pitch=.438;share('up');
-   if(!roofHint&&S.companion?.id!==4){toast('Stand on teal arrows and press E to leap.','feather',3.66);roofHint=true}
+   if(!roofHint&&S.companion?.id!==4){
+    toast(matchMedia('(pointer:coarse)').matches?'Tap Leap across at the teal arrows.':'Stand on teal arrows and press E to leap.','feather',3.66);roofHint=true
+   }
   }
   if(kind==='down')S.pitch=.247
  }
@@ -802,6 +839,7 @@ function ai(dt){
    continue
   }
   if(c.id===5&&guideToCove(c,S,dt,sunnyCall))continue;
+  if(portFriends(c,S,dt,sunnyCall))continue;
   const toy=!S.insideCafe&&!c.parked&&!c.departing&&c.ballWait<0&&c.talk<=0&&dist(c)>1.6&&
    balls.find(b=>dist(c,b)<4.82&&Math.hypot(b.vx,b.vz)>.69);
   if(toy){
@@ -822,10 +860,10 @@ function wingSound(){
 function physics(dt,t){
  actionDelay-=dt;
  advanceClock(S,dt);movePeople(S.people,S,dt);moveCustomers(S.customers,S,dt);
- const trip=runExpress(S,dt);movePorter(S.walkers[0],S,dt);
+ const trip=runExpress(S,dt);promenade(S,dt);
  if(trip.done)hopOff(true);
- if(!S.insideCafe&&trip.bell&&dist(S.port.cart)<25){
-  playSound('landing');toast('Two bells · Nico’s catch is in!','fish')
+ if(!S.insideCafe&&trip.bell&&dist(brass)<25){
+  playSound('landing');gulls.alarm(brass);toast('Two bells · Nico’s catch is in!','fish')
  }
  player(dt);ai(dt);visitBeach(S.visitors,S,dt);
  beach.step(dt,t);
@@ -834,6 +872,7 @@ function physics(dt,t){
   return
  }
  flutterDelay-=dt;
+ gulls.step(S,dt,t);
  if(stepFlock(flock.birds,S,dt))wingSound();
  for(let b of balls){
   if(dist(b)<.841&&Math.abs(b.y-cat.y)<.97&&cat.speed>.5&&Math.hypot(b.vx,b.vz)<cat.speed+.501)kick(b,cat.speed+1.63);
@@ -856,20 +895,21 @@ function physics(dt,t){
 let cameraY=0,camDist=5.54;
 function view(dt){
  const {yaw,pitch}=beach.frame(dt,nap>0);
+ const tucked=cat.hiding&&inPort(cat.x,cat.z);
  const sx=sin(yaw),sz=cos(yaw);
  // Frame the adopted seat a little lower so the nameplate stays above
  // the controls. Ease back into the ordinary view when leaving it.
  const seat=S.insideCafe||S.portrait?0:clamp(1.44-dist(sill),0,1)*clamp(1-Math.abs(cat.y-sill.y)*2.2,0,1);
  cameraY=lerp(cameraY,cat.y-.836*seat,1-Math.exp(-dt*(cat.route?.kind==='leap'?7:cat.climb?18:cat.vy?6.4:13)));
  cameraY=clamp(cameraY,cat.y-.88,cat.y+1.1);
- const base=(S.portrait?S.framing.lift:1.27)+cameraY,cx=cat.x,cz=cat.z;
+ const base=(S.portrait?S.framing.lift:tucked?.97:1.27)+cameraY,cx=cat.x,cz=cat.z;
  const dy=sin(pitch+.08),flat=cos(pitch+.08);
  let max=(S.insideCafe?Math.min(S.zoom,5.45):S.zoom)/Math.cos(.327);
  for(const b of blocks){
   if(b.top<=base+.12||b.w<.52&&b.d<.52||b.kind==='beam'||b.kind==='deck'||b.kind==='hull'||b.house&&cat.y>b.house.h-.08)continue;
   // Street-level flowers and shutters project beyond the wall. Taper
   // the camera margin when the player backs right up to the façade.
-  const pad=b.kind==='room'?.39:b.house&&cat.y<3?
+  const pad=b.kind==='room'?.39:S.port.ride||tucked?.316:b.house&&cat.y<3?
    clamp(Math.max(b.left-cx,cx-b.right,b.back-cz,cz-b.front)-.65,.147,1.09):.147;
   const ax=(b.left-pad-cx)/(sx*flat||.000001),bx=(b.right+pad-cx)/(sx*flat||.000001);
   const az=(b.back-pad-cz)/(sz*flat||.000001),bz=(b.front+pad-cz)/(sz*flat||.000001);
@@ -884,11 +924,13 @@ function view(dt){
  const sand=inCove(cx,cz),sitting=sand&&S.portrait&&S.portraitSeat;
  const ease=sitting?(camera.aspect<1?2.02:3.23):2.16;
  const closeSand=sand?clamp((Math.min(sitting?6.17:4.79,S.zoom-.3)-camDist)/ease,0,1):0;
- const nearWall=Math.max(closeSand,clamp(1-camDist/3,0,1));
+ const closePort=(S.port.ride||tucked)?clamp((4.57-camDist)/2.41,0,1):0;
+ const nearWall=Math.max(closePort,closeSand,clamp(1-camDist/3,0,1));
  const h=base+dy*camDist+nearWall*(sitting?1.12:1.967);
  camera.position.set(cx+sx*camDist*flat,S.insideCafe?Math.min(h,ceiling-.57):h,cz+sz*camDist*flat);
  const compose=S.portrait&&cat.trick==='sit'?S.framing.offset*(1-nearWall):0;
- camera.rotation.set(-lerp(pitch,Math.atan2(h-cat.y-.718,camDist*flat),nearWall),yaw+compose,0,'YXZ');
+ const framing=closePort&&!tucked?1.34:.718;
+ camera.rotation.set(-lerp(pitch,Math.atan2(h-cat.y-framing,camDist*flat),tucked?1:nearWall),yaw+compose,0,'YXZ');
  camera.updateMatrixWorld()
 }
 const bubblePoint=v();
@@ -973,7 +1015,7 @@ function hud(dt,t){
  if($('#place span').textContent!==title)$('#place span').textContent=title;
  near=null;let score=1;
  for(let a of S.insideCafe?roomSpots:[...pals,...balls,...spots,...butterflies,piazzaBox,hamper,...scents]){
-  if(a===S.companion||a.departing>3||a.fly>0||a.moving||a.action==='bat'&&Math.abs(cat.y-a.y)>.45)continue;
+  if(a===S.companion||a.route||a.departing>3||a.fly>0||a.moving||a.action==='bat'&&Math.abs(cat.y-a.y)>.45)continue;
   let d=dist(a)/(a.r||2.644);
   if(a.name)d*=.863;
   if(d<score&&Math.abs(cat.y-(a.y||0))<1.51){near=a;score=d}
@@ -997,10 +1039,21 @@ function hud(dt,t){
   const a=beach.prompt();
   if(a&&score>.31)near=a
  }
+ if(inPort(x,z)&&!S.insideCafe&&cat.y<.388){
+  for(const p of portSpots){
+   const d=dist(p)/p.r;
+   if(d<1&&d*.67<score){near=p;score=d*.67}
+  }
+ }
  const action=roofChoices(cat);
  if(action&&(!near||high||action.score<score+.092))near=action;
+ if(high&&inPort(x,z)&&dist(lookout)<1.53&&Math.abs(cat.y-lookout.y)<.56&&(!action||action.score>dist(lookout)/1.53)){
+  const sunset=S.hour>=18&&S.hour<21.2;
+  near={...lookout,action:'lookout',label:sunset?'Nap at sunset':'Nap on the blanket'}
+ }
  if(!near&&cat.speed<.3&&S.companion&&dist(S.companion)<2.73&&Math.abs(S.companion.y-cat.y)<1.2)near=S.companion;
- if(!S.insideCafe&&cat.y<.35&&canRide(S)&&dist(S.port.cart)<2.32)near={action:'ride',label:'Ride the Sardine Express'};
+ if(!S.insideCafe&&cat.y<.35&&canRide(S)&&dist(S.port.cart)<2.32&&
+    (near?.action!=='ring'||dist(S.port.cart)<dist(brass)+.08))near={action:'ride',label:'Ride the Sardine Express'};
  if(beach.active||cat.route||arrival||nap>0||eat>0||holding||grounded<=0||cat.trick==='scratch')near=null;
  if(cat.hiding)near=inPort(x,z)?{action:'pop',label:'Hop out of the basket'}:popOut;
  if(S.port.ride)near={action:'alight',label:'Hop off'};
@@ -1040,7 +1093,7 @@ function animate(dt,t){
     const roll=1-w.fall;
     drift.rotation.set(.047+roll*(.58+.992*sin(w.age*9)),.58+w.fall*5.981,.07+roll*7.19)
    }
-   a.attention=a.petal?.point||(S.portrait||a.hiding?camera.position:focus||camera.position);
+   a.attention=a.petal?.point||(S.portrait||a.hiding||a.inBasket?camera.position:focus||camera.position);
    a.curious=!a.petal&&!!focus&&!S.portrait&&!a.hiding;
    if(a.curious&&focus.action==='sniff'&&dist(focus)<focus.r&&idleTime>3&&idleTime<4.68)a.autoTrick='sniff';
   }else{
@@ -1053,7 +1106,7 @@ function animate(dt,t){
   if(a===cat)view(dt)
  }
  if(!S.insideCafe){updateSky(S.hour,t);visibility(cat,graphics()==='Eco')}
- if(!S.insideCafe)cartArt(S,t);
+ if(!S.insideCafe){cartArt(S,t);trade(S)}
  animateResidents(S,t,stage);
  if(S.insideCafe)cafeRoom().update(S.hour,camera,cat);
  else{
@@ -1065,7 +1118,7 @@ function animate(dt,t){
   beach.draw(dt,t);
   const sand=inCove(cat.x,cat.z);
   beachSound(sand?clamp(1.18-shoreDistance(cat.x,cat.z)*.127,.19,1):0,sand?waterReach(cat.x,cat.z,t)*.5:0);
-  harbourArt(S,t,S.port);breezeTick(S,t);
+  harbourArt(S,t,S.port);gulls.draw(S,t);breezeTick(S,t);
   flock.draw(S,t);lidoHour(S.hour,cat);rockLife(dt,t,cat);seasideClock(S,t);drawLights();drawMotion()
  }
  drawCats(stage,S);

@@ -50,11 +50,12 @@ function crab(root,x,z,dx,dz,id){
  shade(g,0,0,.903,.682);
  return {g,shell,claws,feet,x,z,homeX:x,homeZ:z,dx,dz,id,hide:0,wait:0}
 }
-export function shoreWildlife(sound){
+export function shoreWildlife(sound,port=false){
  const root=group(moving);
- const gulls=[[16.81,46.97],[22.79,44.82],[29.46,47.12],[37.72,27.96]].map(([x,z],i)=>gull(root,x,z,i));
+ const roost=port?[[-42.15,-14.97],[-45.83,-12.79],[-37.64,-14.33]]:[[16.81,46.97],[22.79,44.82],[29.46,47.12],[37.72,27.96]];
+ const gulls=roost.map(([x,z],i)=>gull(root,x,z,i));
  // The end of each run lies inside the shadow of its own outcrop.
- const crabs=[[12.02,45.94,-1.39,-.68],[15.64,49.66,-1.76,1.494],[29.53,47.64,1.3,1.64],
+ const crabs=port?[]:[[12.02,45.94,-1.39,-.68],[15.64,49.66,-1.76,1.494],[29.53,47.64,1.3,1.64],
   [40.09,44.43,1.556,-2.72],[38.874,34.46,1.361,.826]].map(([x,z,dx,dz],i)=>crab(root,x,z,dx,dz,i));
  let cool=0;
  function scatter(b){
@@ -69,21 +70,22 @@ export function shoreWildlife(sound){
  function step(S,dt,t){
   const {cat,hour}=S;
   cool=Math.max(0,cool-dt);
-  root.visible=!S.insideCafe&&cat.x>1&&cat.z>16;
+  root.visible=!S.insideCafe&&(port?cat.x< -17&&cat.z<12:cat.x>1&&cat.z>16);
   if(!root.visible)return;
   for(const b of gulls){
    b.awake=b.body.visible=b.shadow.visible=hour>=5.58&&hour<20.71;
    if(!b.awake){b.air=0;continue}
    const d=Math.hypot(cat.x-b.x,cat.z-b.z);
-   if(!b.air&&d<(S.prowl?1.02:cat.speed>4.83?3.26:1.63))scatter(b);
+   if(!b.air&&Math.abs(cat.y-terrain(b.x,b.z))<2.73&&d<(S.prowl?1.02:cat.speed>4.83?3.26:1.63))scatter(b);
    const a=t*.81+b.id*3.2;
    if(b.air){
     b.air+=dt;
     const u=Math.min(1,b.air/7.16);
     const wave=sin(u*PI),loop=sin(TAU*u),s=b.id===3?.23:1;
     b.x=lerp(b.fromX,b.hx,u)+loop*3.24*s+wave*(1-s)*9;
-    b.z=lerp(b.fromZ,b.hz,u)+11.4*s*wave;
-    b.body.rotation.y=Math.atan2(-6.48*cos(TAU*u)*s-9*(1-s)*cos(PI*u),-11.4*s*cos(PI*u));
+    const offshore=(port?-1:1)*11.4*s;
+    b.z=lerp(b.fromZ,b.hz,u)+offshore*wave;
+    b.body.rotation.y=Math.atan2(-6.48*cos(TAU*u)*s-9*(1-s)*cos(PI*u),-offshore*cos(PI*u));
     if(u>=1)b.air=0
    }else{
     b.x=b.hx+.316*sin(a);b.z=b.hz+.239*cos(a);

@@ -25,6 +25,10 @@ function streetPose(p,t){
    arm.rotation.x=-.52;arm.rotation.z=.041*s;
    elbow.rotation.x=-.84
   }
+ }else if(p.greet>0){
+  p.head.rotation.x=.422+.088*sin(5*t);
+  const {arm,elbow}=p.limbs[0];
+  arm.rotation.z=-2.24+.24*sin(10*t);elbow.rotation.x=-.48
  }else if(p.chat){
   p.head.rotation.x=.118*sin(4*t+p.id);
   const {arm,elbow}=p.limbs[0];
@@ -382,7 +386,7 @@ export function animateResidents(S,clock,stage=scene){
    const height=lerp(c.y,S.cat.y+1.09,f)-p.y;
    if(f<.985&&height>-.08&&height<3.18&&Math.hypot(c.x+f*dx-p.x,c.z+f*dz-p.z)<.692)p.draw=false
   }
-  if(p.beach&&p.draw&&Math.hypot(p.x-S.cat.x,p.z-S.cat.z)<.714)p.draw=false;
+  if((p.beach||p.walker)&&p.draw&&Math.hypot(p.x-S.cat.x,p.z-S.cat.z)<.714)p.draw=false;
   p.shadow.visible=p.draw&&(!p.guest||p.sit<.8);
   if(!p.draw)continue;
   if(p.shadow.parent!==stage)stage.add(p.shadow);

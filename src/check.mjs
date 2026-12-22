@@ -388,6 +388,7 @@ console.log('Each legacy key, fallback order, malformed slots, three active slot
  const eye={x:0,y:0,z:0,yaw:0};
  const rolling={x:0,z:-3,y:0,vx:4};
  assert.equal(interest(eye,[{x:0,y:0,z:-1.6},rolling]),rolling);
+ assert.equal(interest(eye,[{x:0,z:-1.6},{x:NaN,y:0,z:-1}]),null);
  assert.equal(interest(eye,[{x:0,y:0,z:1}]),null);
  console.log('Both box exits, spoon bounce, re-batting at three time steps and gaze priority pass.');
  for(let id=1;id<=5;id++){

@@ -6,7 +6,7 @@ import {dayLength} from './summer.js';
 // Sample once by distance. Wheels, driver and rider share the same origin.
 const stops=[
  [landing.x,landing.z],[-42.41,-8.77],[-43.15,-6.01],[-43.13,-3.72],
- [-42.69,-.418],[-42.67,2.52],[-41.65,4.17],[-39.521,4.69],
+ [-42.071,-.298],[-42.143,1.06],[-42.419,2.78],[-41.65,4.23],[-39.521,4.69],
  [-36.41,4.54],[-31.96,4.54],[-27.06,4.378],[-25.831,3.883],
  [-24.773,3.21],[-23.517,3.072],[-22.01,3.621],[-20.85,4.688],[-19.626,5.007]
 ];
@@ -67,7 +67,7 @@ export function aboard(S){
  if(!canRide(S))return false;
  const {cat,port:p}=S,c=p.cart;
  const back=c.elapsed>=crossing;
- p.ride={from:{x:cat.x,y:cat.y,z:cat.z},age:0,back,lastYaw:S.yaw,autoLook:true};
+ p.ride={from:{x:cat.x,y:cat.y,z:cat.z,yaw:cat.yaw||0},age:0,back,lastYaw:S.yaw,autoLook:true};
  p.automatic=false;p.bell=1;
  c.elapsed=back?Math.max(c.elapsed,returning-1.21):Math.max(0,c.elapsed);
  cat.inBasket=true;cat.speed=cat.vy=0;
@@ -112,13 +112,23 @@ export function runExpress(S,dt){
  c.loaded=outbound||c.elapsed<0&&S.hour>=7.73&&S.hour<19;
  if(ride){
   const cat=S.cat,a=clamp(ride.age/.67,0,1),smooth=ease(a);
-  cat.x=lerp(ride.from.x,c.x,smooth);cat.z=lerp(ride.from.z,c.z,smooth);
-  cat.y=lerp(ride.from.y,.558,smooth)+4*1.5*a*(1-a);
-  cat.vy=a<1?(1-2*a)*8.9:0;cat.speed=0;cat.yaw=c.angle+PI;
+  cat.x=lerp(ride.from.x,c.x-.078*sin(c.angle),smooth);cat.z=lerp(ride.from.z,c.z-.078*cos(c.angle),smooth);
+  cat.y=lerp(ride.from.y,.789,smooth)+4*1.5*a*(1-a);
+  cat.vy=a<1?(1-2*a)*8.9:0;cat.speed=0;
+  // Settle looking back at the porter. Glance over the rim on the bends.
+  const glance=c.angle+.14+.16*sin(ride.age*1.516);
+  const delta=glance-ride.from.yaw;
+  cat.yaw=ride.from.yaw+Math.atan2(sin(delta),cos(delta))*smooth;
   if(Math.abs(S.yaw-ride.lastYaw)>.002||S.portrait)ride.autoLook=false;
   if(ride.autoLook){
-   const turn=cat.yaw+.311-S.yaw;
-   S.yaw+=Math.atan2(sin(turn),cos(turn))*(1-Math.exp(-dt*3.12));
+   // Aim back along the part of the street just travelled. A camera
+   // attached directly to the axle swings through walls at the corners.
+   const off=(ride.back?1:-1)*4.65/length;
+   const last=cartPoint(c.f+off),dx=last.x-c.x,dz=last.z-c.z;
+   const far=Math.min(1,Math.hypot(dx,dz)/3.41);
+   const straight=c.angle+PI,along=Math.atan2(dx,dz)-straight;
+   const turn=straight+Math.atan2(sin(along),cos(along))*far+.115-S.yaw;
+   S.yaw+=Math.atan2(sin(turn),cos(turn))*(1-Math.exp(-dt*4.01));
    ride.lastYaw=S.yaw
   }
  }

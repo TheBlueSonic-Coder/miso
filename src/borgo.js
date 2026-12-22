@@ -52,20 +52,20 @@ export function board(p,title,x,y,z,w,colour='#116672',ink='#fff0c8'){
 function portico(){
  // Street side. Leave a clear opening for the cart, even with a friend.
  const a=group(town,-34.38,0,4.54,PI/2,'plaster');
+ const top=overheadGroup(a,.38);
  for(const side of [-1,1]){
   const z=4.54-side*1.826;
   wall(-34.38,z,.612,.59,3.29);
   slab(a,0xf4b485,side*1.826,1.61,0,.59,3.22,.612,.119,2);
   slab(a,salt,side*1.826,.21,0,.713,.435,.756,.099);
   slab(a,salt,side*1.826,2.93,0,.735,.208,.747,.097);
-  const trail=group(a,side*1.826,2.935,0);
+  const trail=group(top,side*1.826,2.935,0);
   for(let j=0;j<6;j++){
    const r=(j+.5)*PI/12;
    const brick=slab(trail,j%3===1?0xf7c191:salt,side*(1.826*cos(r)-1.826),1.47*sin(r),0,.584,.511,.646,.107,1);
    brick.rotation.z=side*r
   }
  }
- const top=overheadGroup(a);
  for(const k of [0,PI]){
   const face=group(top,0,0,0,k);
   board(face,k?'Mercato':'Pescatori',0,4.199,.387,2.79);
@@ -77,7 +77,7 @@ export function buildBorgo(paving){
  embankment(paving);
  house(loft.x,loft.z,loft.depth,loft.width,-PI/2,0xffc080,aqua,'',6.79,'nets');
  house(-47.65,-5.05,5.47,4.28,PI/2,0xffeee0,0x19739c,'',6.23,true);
- house(-47.45,1.03,4.84,4.32,PI/2,0xffaf8d,0x1b816e,'',6.24,true);
+ house(-47.92,1.03,4.84,4.32,PI/2,0xffaf8d,0x1b816e,'',6.24,true);
  house(-38.36,1.31,4.58,3.37,0,0xffe6a0,0x287ca1,'',6.49,true);
  portico();
  const corner=group(town,-37.01,0,-9.18,PI);

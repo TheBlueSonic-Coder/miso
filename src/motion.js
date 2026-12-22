@@ -10,6 +10,7 @@ export function prepareMotion(){
  moving.traverse(m=>{
   if(!m.isMesh)return;
   const finish=m.material.userData.pressed;
+  if(finish&&!packedRecipes[finish])throw Error('Unknown moving clay finish '+finish);
   const key=m.geometry.id+':'+(finish?'pressed':m.material.id);
   if(!batches.has(key))batches.set(key,[]);
   batches.get(key).push(m)

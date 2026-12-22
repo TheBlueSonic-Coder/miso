@@ -133,7 +133,7 @@ export function teaspoon(scene,centre){
 export function interest(cat,targets){
  let choice=null,best=Infinity;
  for(const a of targets){
-  if(!a||a===cat)continue;
+  if(!a||a===cat||!Number.isFinite(a.x+a.y+a.z))continue;
   const dx=a.x-cat.x,dz=a.z-cat.z,d=Math.hypot(dx,dz);
   if(d>5.3||d<.12||Math.abs(cat.y-a.y)>2.52)continue;
   const ahead=-(dx*sin(cat.yaw)+dz*cos(cat.yaw))/d;

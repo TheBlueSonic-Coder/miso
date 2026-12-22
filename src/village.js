@@ -1,6 +1,8 @@
 import {T,town,mesh,orb,cyl,ring,group,box,plane,line,painted,PI,TAU,cos,sin,R,rng,pick,wall,shade,spot,buildings,v,geo} from './engine.js';
 import {atDistance} from './distance.js';
 import {hinge} from './breeze.js';
+import {moving} from './motion.js';
+import {activeDelivery} from './express.js';
 import {overheadGroup,finishAs,potShade,insetShade} from './engine.js';
 import {slab,rolled,bloom,bud,leaf,flowerpot} from './mould.js';
 import {canopy,coffeeBoard,tile,plasterWall,casement} from './set-pieces.js';
@@ -341,6 +343,7 @@ export function cafe(x,z,c=red,byDoor=false){
  mesh(g,geo('orange-juice',()=>thrown([[0,.969],[.062,.971],[.088,.997],[.119,1.302],[.115,1.33],[.09,1.332],[.082,1.307],[0,1.305]],14)),0xffae1b,.356,0,.131);
  cord(g,'straw',white,[[.36,1.26,.131],[.411,1.53,.145],[.427,1.567,.145],[.507,1.594,.16]],.017,6,6)
 }
+const stalls=[];
 export function market(x,z,ry,c){
  const a=group(town,x,0,z,ry,'wood');
  placeBlock(a,0,0,4.2,1.72,1.24);
@@ -349,9 +352,34 @@ export function market(x,z,ry,c){
  for(let j=0;j<4;j++)rolled(a,0xd1874d,0,.115+.223*j,.842,4.198,.216,.124,.06).rotation.y=j%2?PI:0;
  for(let j of [-1,1]){line(a,bark,[j*1.928,0,-.75],[j*1.928,3.232,-.75],.07);line(a,bark,[j*1.928,0,.73],[j*1.928,2.677,.73],.07)}
  awning(a,0,-.832,4.83,c,3.271);
+ const stock=group(moving,x,0,z,ry,'prop'),trays=[];
+ const closed=group(stock,0,0,0,0,'fabric');
+ box(closed,0xd88653,0,1.08,0,4.18,.183,1.72,.12);
+ for(const k of [-1,1])box(closed,milk,k*1.324,1.11,0,.113,.178,1.737,.094);
  for(let j=-1;j<=1;j++){
   slab(a,0xeaaf69,j*1.34,.931,0,1.294,.27,1.51,.096);
-  for(let b=0;b<20;b++)orb(a,[0xffb923,0xe33d23,0x8cba2d][j+1],j*1.34+(b%4-1.5)*.3,R(1.047,1.175),(Math.floor(b/4)-2)*.261,.147,.158,.157,7)
+  const tray=group(stock,j*1.34);trays.push(tray);
+  // Retain the original random calls so the rest of the town stays put.
+  for(let b=0;b<20;b++)orb(tray,[0xffb923,0xe33d23,0x8cba2d][j+1],(b%4-1.5)*.3,R(1.047,1.175),(Math.floor(b/4)-2)*.261,.147,.158,.157,7)
  }
- spot(x,z,2.44,'Sniff the fruit','fruit')
+ const fruit=spot(x,z,2.44,'Sniff the fruit','fruit');
+ stalls.push({stock,closed,trays,fruit,fish:stalls.length===0})
+}
+export function trade(S){
+ const open=S.hour>=7.7&&S.hour<19.68,caught=activeDelivery(S)&&S.hour<18.58;
+ for(const {stock,closed,trays,fruit,fish} of stalls){
+  stock.visible=Math.hypot(S.cat.x-fruit.x,S.cat.z-fruit.z)<32;
+  if(!stock.visible)continue;
+  closed.visible=!open;
+  fruit.label=!open?'Sniff the market stall':fish&&caught?'Sniff the catch':'Sniff the fruit';
+  fruit.note=!open?'The last lemon went home.':fish&&caught?'Sardines and lemon!':'Smells like summer!';
+  for(let j=0;j<3;j++){
+   const tray=trays[j];
+   tray.visible=open&&!(fish&&caught&&j===0);
+   const left=Math.min(20,Math.max(4,Math.floor((19.72-S.hour)*2.2)+j*2));
+   if(!tray.visible||tray.userData.left===left)continue;
+   tray.userData.left=left;
+   tray.children.forEach((piece,i)=>piece.visible=(i*13)%20<left)
+  }
+ }
 }
