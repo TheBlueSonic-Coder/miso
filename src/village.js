@@ -3,6 +3,7 @@ import {atDistance} from './distance.js';
 import {hinge} from './breeze.js';
 import {moving} from './motion.js';
 import {activeDelivery} from './express.js';
+import {inPort} from './quayside.js';
 import {overheadGroup,finishAs,potShade,insetShade} from './engine.js';
 import {slab,rolled,bloom,bud,leaf,flowerpot} from './mould.js';
 import {canopy,coffeeBoard,tile,plasterWall,casement} from './set-pieces.js';
@@ -229,7 +230,9 @@ export function house(x,z,W,D,rot=0,c=pick(paint),sh=pick(shades),store='',heigh
     awning(a,.22,front,2*half-.374,store==='Limone'?0xffba27:store==='Caffè Sole'?0xe94838:sh,3.58);
     sign(a,store==='Caffè Sole'?.65:.42,4.054,front+.164,store,2.81,store==='Caffè Sole'?'#a02e26':'#166979')
    }else if(half>3.1&&flowers!=='nets')windowAt(a,half*.622,1.96,front,sh,true,false);
-   if(flowers)vine(a,-half+.314,3.53,front+.296,half*1.239,3.184,flowers==='arch');
+   // Keep the overhanging flowers off the lens as the cart turns
+   // between the cottages, including during a phone rotation.
+   if(flowers)vine(inPort(x,z)?overheadGroup(a,.134):a,-half+.314,3.53,front+.296,half*1.239,3.184,flowers==='arch');
    if((!flowers||half>3)&&flowers!=='nets')pot(a,store?-half+.333:-1.4,front+.51,R(.81,1.16),true);
   }else if(j===2)door(a,.31,front,sh);
   else windowAt(a,0,1.984,front,sh,rng()<.53,false);

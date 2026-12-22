@@ -1,0 +1,80 @@
+// Run the offline browser walks one at a time. Separate the reports by
+// build hash so a later rerun cannot quietly mix captures from two games.
+import {createHash} from 'node:crypto';
+import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {join} from 'node:path';
+import assert from 'node:assert/strict';
+
+process.chdir(fileURLToPath(new URL('..',import.meta.url)));
+const digest=()=>createHash('sha256').update(readFileSync('outputs/clay/Porto Miao.html')).digest('hex');
+const game=digest(),root='work/qa-clay-c10/'+game.slice(0,10);
+const checks=[];
+function run(group,name,args='',file='cafe.mjs',capture=group==='port'){
+ checks.push({group,name,file,args:['--native',...args.split(' ').filter(Boolean)],capture})
+}
+run('port','first','--port --large');
+run('port','together','--port --friends --large');
+run('port','story','--port --large --story');
+run('port','day','--port --daily --large');
+run('port','views','--port --views --large');
+run('port','phone','--port --touch --stop-motion');
+run('port','rotate','--port --touch --friends --rotate --stop-motion --auto');
+run('port','landscape','--port --touch --landscape --eco');
+run('port','phone-story','--port --story --touch --auto');
+run('port','return','--port --frames');
+run('port','audio','--port --sounds --auto');
+run('port','high','--port --measure');
+run('port','eco','--port --measure --eco');
+run('core','offline','--wide','offline.mjs');
+run('core','upgrade','','upgrade.mjs');
+for(const [name,args] of [
+ ['cafe',''],['cafe-stop','--stop-motion'],['homecoming','--clay --homecoming'],
+ ['routines','--routines'],['curious','--curious'],['piazza','--piazza'],['piazza-stop','--piazza --stop-motion'],
+ ['clay','--clay'],['budget','--clay --budget'],['focus','--clay --focus'],['lighting','--clay --lighting'],
+ ['atelier','--workshop'],['atelier-touch','--workshop --touch']
+])run('core',name,args);
+for(const [name,args] of [
+ ['shells','--controls'],['sand','--play'],['walk','--walk'],['friends','--afternoon --friends'],
+ ['finds','--finds'],['surf','--surf'],['tour','--tour --dusk']
+]){
+ run('beach',name,'--clay --cove '+args);
+ run('beach',name+'-touch','--clay --cove '+args+' --touch --stop-motion')
+}
+for(const time of ['morning','afternoon','dusk'])run('beach','visits-'+time,'--clay --cove --visits --'+time);
+run('beach','towels','--clay --cove --towels');
+for(const [name,args] of [
+ ['groom','--groom'],['groom-stop','--groom --stop-motion'],['poses','--poses'],['poses-touch','--poses --touch'],
+ ['outdoors','--scenery'],['outdoors-eco','--scenery --eco'],['outdoors-touch','--scenery --touch'],
+ ['dusk','--sunset --large'],['dusk-touch','--sunset --touch --eco --quick --stop-motion'],
+ ['study','--study'],['harbour','--harbour'],['sculpt','--sculpt']
+])run('scenery',name,'--clay '+args);
+for(const suffix of ['c81','c8','c78','c7','c6','c51','c5']){
+ const old='outputs/clay-'+suffix+'/Porto Miao.html';
+ if(existsSync(old))checks.push({group:'archive',name:'from-'+suffix,file:'upgrade.mjs',args:['--native',old]})
+}
+const selected=process.argv.slice(2);
+if(!selected.length)selected.push('port','core');
+const plan=checks.filter(c=>selected.includes(c.group)||selected.includes(c.name)||selected.includes('all'));
+assert.ok(plan.length,'Choose port, core, beach, scenery, archive, all or a check name');
+mkdirSync(root,{recursive:true});
+const results=join(root,'checks.json');
+const report=existsSync(results)?JSON.parse(readFileSync(results)):{game,checks:{}};
+assert.equal(report.game,game);
+console.log(plan.length,'sequential checks under',root);
+for(const {group,name,file,args,capture} of plan){
+ assert.equal(digest(),game,'The game was rebuilt during the run');
+ const env={...process.env};
+ delete env.PORTO_GAME;delete env.PORTO_SHOTS;
+ if(capture)env.PORTO_SHOTS=join(root,name);
+ const begin=Date.now(),command=['tests/'+file,...args];
+ const r=spawnSync(process.execPath,command,{encoding:'utf8',env,windowsHide:true,timeout:360000});
+ const log=(r.stdout||'')+(r.stderr||'')+(r.error?.message||'');
+ const passed=r.status===0&&digest()===game;
+ writeFileSync(join(root,name+'.log'),log);
+ report.checks[name]={group,command,passed,seconds:Math.round((Date.now()-begin)/1000)};
+ writeFileSync(results,JSON.stringify(report,null,2)+'\n');
+ console.log(passed?'PASS':'FAIL',name,report.checks[name].seconds+'s');
+ if(!passed){console.error(log.slice(-950));process.exitCode=1}
+}

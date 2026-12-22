@@ -83,6 +83,29 @@ export async function pescatori({p,tick,shot:snap,shots,walk,graphics,ask}){
   await go('w',3.18);await use('Greet Luna');assert.ok(await p.locator('#buddy').isVisible())
  }
  await town();await click('#hold');await click('[data-hour="8"]');await tick(214);
+ if(args.includes('--views')){
+  // Postcards use the ordinary orbit and pose controls, including HUD.
+  const hold=async()=>coast(2850,130);
+  const sit=async()=>{
+   await p.keyboard.press('b');await p.getByText('Sit',{exact:true}).first().dispatchEvent('click');
+   await coast(580,115)
+  };
+  await port();await turn(-Math.PI*.078);await go('w',5.06);await go('d',.57);await go('w',2.815);
+  await turn(1.242,.184);await hold();await shot('morning-shift');
+  await turn(1.358,.156);await shot('warehouse');
+  await hour(20);await hold();await shot('second-boat');
+  await turn(-.628,-.25);await shot('mooring');
+  await port();await turn(-Math.PI*.078);await go('w',3.91);await go('d',.557);
+  await turn(-.768,-.07);await sit();await shot('sails');
+  await lane();await go('w',3.718);await go('d',.766);
+  await sit();await turn(-.233,-.108);await shot('flower-street');
+  await turn(3.328,-.051);await shot('lane-portrait');
+  await p.keyboard.press('v');await hold();await shot('portrait');
+  await hour(22.25);await hold();await shot('stars');
+  await port();await go('w',1.75);await turn(.337,-.054);await shot('lamplight');
+  await hour(20);await port();await hold();await shot('evening');
+  console.log('Landing, alley, lights and two portraits passed.');return
+ }
  if(args.includes('--sounds')){
   // Run the actual Web Audio graph, with one observer for scheduled
   // oscillator pitches and a count of the looping noise sources.

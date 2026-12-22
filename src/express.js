@@ -149,8 +149,8 @@ export function runExpress(S,dt){
 export function portNews(S){
  const {cart,ride}=S.port;
  if(ride)return 'Jump or choose Hop off to leave the basket.';
- if(cart.moving)return cart.back?'The empty cart is on its way back to the inlet.':'Follow the red fish through the arch to Market Lane.';
- if(cart.f===1)return 'The sardine cart is turning round at the fruit stall.';
+ if(cart.moving)return cart.back?'The empty cart is on its way back to the inlet.':'Follow the cart through the arch to Market Lane.';
+ if(cart.f===1)return canRide(S)?'Hop in at the fruit stall for a ride back to the inlet.':'The sardine cart is turning round at the fruit stall.';
  if(S.hour<7.75||S.hour>=19)return 'The cart is resting. Try Morning, or climb the net for the view.';
  return 'Hop in the basket by the brass bell. The cart leaves at 08:36 and 17:03, or when you board.'
 }
