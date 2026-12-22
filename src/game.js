@@ -401,7 +401,8 @@ function throughDoor(indoors){
  stopCharge();nap=eat=edgeDelay=airSpeed=0;grounded=.12;
  S.keys.clear();S.stepX=S.stepY=0;$('#stick').style.transform='';
  arrive(cat,S.companion,indoors);
- S.yaw=indoors?0:PI+.46;S.pitch=indoors?.154:.247;S.zoom=indoors?5.39:5.24;
+ // Look along the terrace on the way out, clear of Sofia's lunch tables.
+ S.yaw=indoors?0:-.225;S.pitch=indoors?.154:.247;S.zoom=indoors?5.39:5.24;
  cameraY=0;camDist=indoors?4.6:4.5;
  playSound('chime');
  $('#toast').hidden=true;
@@ -929,8 +930,10 @@ function view(dt){
  const ease=sitting?(camera.aspect<1?2.02:3.23):2.16;
  const closeSand=sand?clamp((Math.min(sitting?6.17:4.79,S.zoom-.3)-camDist)/ease,0,1):0;
  const closePort=(S.port.ride||tucked)?clamp((4.57-camDist)/2.41,0,1):0;
- const nearWall=Math.max(closePort,closeSand,clamp(1-camDist/3,0,1));
- const h=base+dy*camDist+nearWall*(sitting?1.12:1.967);
+ // Rise above the cat on the café mat as the door cuts the orbit short.
+ const stepView=camDist<3&&cat.y<1.6?clamp(3-dist(entrance),0,1)*clamp((3-camDist)/1.56,0,1)*clamp(1.6-cat.y,0,1):0;
+ const nearWall=Math.max(closePort,closeSand,stepView,clamp(1-camDist/3,0,1));
+ const h=base+dy*camDist+nearWall*(sitting?1.12:1.967)+stepView*(camera.aspect<1?2.66:1.21);
  camera.position.set(cx+sx*camDist*flat,S.insideCafe?Math.min(h,ceiling-.57):h,cz+sz*camDist*flat);
  const compose=S.portrait&&cat.trick==='sit'?S.framing.offset*(1-nearWall):0;
  const framing=closePort&&!tucked?1.34:.718;

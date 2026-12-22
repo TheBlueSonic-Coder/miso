@@ -33,6 +33,8 @@ run('port','high','--port --measure');
 run('port','eco','--port --measure --eco');
 run('core','offline','--wide','offline.mjs');
 run('core','upgrade','','upgrade.mjs');
+run('core','door','--port --porch --friends --stop-motion','cafe.mjs',true);
+run('core','door-touch','--port --porch --touch --rotate --insets --auto --friends','cafe.mjs',true);
 for(const [name,args] of [
  ['cafe',''],['cafe-stop','--stop-motion'],['homecoming','--clay --homecoming'],
  ['routines','--routines'],['curious','--curious'],['piazza','--piazza'],['piazza-stop','--piazza --stop-motion'],

@@ -110,6 +110,22 @@ export async function pescatori({p,tick,shot:snap,shots,walk,graphics,ask}){
   await go('w',3.18);await use('Greet Luna');assert.ok(await p.locator('#buddy').isVisible())
  }
  await town();await click('#hold');await click('[data-hour="8"]');await tick(214);
+ if(args.includes('--porch')){
+  // Arrive while lunch is being served and keep walking into the
+  // doormat. Orbit against the wall, then use both sides of the door.
+  await hour(12);await key('Escape','#pauseBtn');await click('#home');await tick(221);
+  await go('w',8.58);await go('d',6.6);await shot('mat');await ask('Enter Caffè Sole');
+  await go('s',.33);await turn(.9);await shot('side');await turn(.7);await shot('top');
+  await rotate();await turn(.46);await shot('reverse');await rotate();
+  await use('Enter Caffè Sole');await coast(1200);await shot('inside');
+  assert.equal(await p.locator('#place span').innerText(),'Caffè Sole');
+  await go('s',4.66);await use('Back to the piazza');await coast(1200);await shot('exit');
+  assert.equal(await p.locator('#place span').innerText(),'Piazza del Sole');
+  await ask('Enter Caffè Sole');
+  if(args.includes('--friends'))assert.ok(await p.locator('#buddy').isVisible());
+  console.log('Café mat, camera orbit, lunch and return passed.');
+  return
+ }
  if(args.includes('--interrupt')){
   // A rider can leave at any point. Test an occupied save against a second
   // cat with an established home, always in this browser's disposable book.

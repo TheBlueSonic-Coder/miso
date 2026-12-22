@@ -204,6 +204,9 @@ export function buildTown(people=createPeople(),customers=[],visitors=[],walkers
   if(i%2===0)bloom(doorstep,0xe63262,.195*sin(t),.923+.061*sin(3*t),.19*cos(t),.143,t).rotation.y=t
  }
  wall(5.525,1.323,.515,.515,.824);
+ // Leave room for a cat's head under the paw sign. Only the plaster
+ // wall behind the doormat should shorten the camera arm.
+ wall(5.376,.271,1.732,1.76,2.85).clearsView=true;
  for(let j=0;j<26;j++){
   const x=(j%2?1:-1)*(2.502+2.168*(.5+.5*cos(2.278*j))),z=4.35+3.47*(1+sin(j*7.3));
   orb(town,j%3?0xd8275d:0xff6c91,x,.035,z,.096,.023,.068,8).rotation.y=j*2.31

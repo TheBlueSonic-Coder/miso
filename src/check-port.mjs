@@ -237,6 +237,8 @@ function checkStreets(m){
   S.hour=6+tick/360;m.promenade(S,1/12);
   for(const p of S.walkers.slice(1)){
    if(!p.active)continue;
+   if(p.role==='baker'&&S.hour>=20&&S.hour<=20.1)
+    assert.ok(Math.hypot(p.x,p.z-9)>4,'Keep the sunset portrait clear');
    if(p.before)assert.ok(Math.hypot(p.x-p.before.x,p.z-p.before.z)<.135,'Continuous street walk');
    p.before={x:p.x,z:p.z};
    assert.ok(m.onLand(p.x,p.z,.32));

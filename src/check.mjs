@@ -302,6 +302,13 @@ console.log('Each legacy key, fallback order, malformed slots, three active slot
 {
  const {arrive,arrivals,entrance,exit,cafeRoom,basket,seat,centre,halfWidth,halfDepth,besideBasket,besideSeat}=mod.exports;
  assert.ok(reach(entrance.x,entrance.z,.7,0));
+ const visitor={x:0,y:0,z:entrance.z,id:0,vy:0};
+ for(let i=0;i<144;i++)move(visitor,.05,0,.324,1.19);
+ assert.ok(visitor.x<=4.25&&Math.hypot(visitor.x-entrance.x,visitor.z-entrance.z)<entrance.r,
+  'A cat pressing into the paw sign should stop on the mat with an entry prompt');
+ const mat=arrivals[0];
+ assert.ok(Math.hypot(mat.x-entrance.x,mat.z-entrance.z)<entrance.r);
+ assert.ok(Math.hypot(mat.x-mat.friendX,mat.z-mat.friendZ)>2);
  const snapshot=serialize(town);
  const before=blocks.length;
  const room=cafeRoom(),count=blocks.length;

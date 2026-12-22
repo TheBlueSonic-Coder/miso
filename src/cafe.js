@@ -1,4 +1,4 @@
-import {wall,zones,PI} from './engine.js';
+import {wall,zones} from './engine.js';
 import {startTrail} from './friends.js';
 import {carton,delivery,teaspoon,treats} from './curiosity.js';
 import {buildSalon} from './salon.js';
@@ -6,7 +6,7 @@ import {buildSalon} from './salon.js';
 // Keep an isolated patch of collision space far from every outdoor route.
 // Coordinates in the model and furniture layout are relative to its centre.
 export const centre=80, halfWidth=6.8, halfDepth=6.4, ceiling=7.4;
-export const entrance={action:'enter',label:'Enter Caffè Sole',x:5.07,z:.56,y:0,r:1.72};
+export const entrance={action:'enter',label:'Enter Caffè Sole',x:4.12,z:.56,y:0,r:1.01};
 export const exit={action:'exit',label:'Back to the piazza',x:centre,z:5.66,y:0,r:1.98};
 export const basket={action:'cosy',label:'Curl up in the basket',x:centre-4.13,z:2.45,y:.36,r:2};
 export const seat={action:'cosy',label:'Nap by the window',x:centre+5.72,z:.4,y:1.01,r:2.15};
@@ -15,7 +15,8 @@ export const besideSeat={x:seat.x,y:seat.y,z:seat.z-1.38};
 const parcel=carton(centre+3.37,4.5);
 export const roomSpots=[exit,basket,seat,parcel,...treats(centre)];
 export const arrivals=[
- {x:4.81,z:.79,yaw:PI/2,friendX:2.77,friendZ:1.51},
+ // Face the open terrace so a companion can settle alongside the mat.
+ {x:entrance.x,z:entrance.z,yaw:.645,friendX:2.14,friendZ:1.61},
  {x:centre,z:1.25,yaw:0,friendX:centre+2.46,friendZ:1.46}
 ];
 export function arrive(cat,friend,indoors){
