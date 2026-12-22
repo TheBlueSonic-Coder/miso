@@ -51,13 +51,16 @@ function lemonSprig(p,x,y,z,a,size,tilt,colour){
  blade.rotation.order='YXZ';blade.rotation.y=side*.3;blade.rotation.x=-.3
 }
 
-export function lemon(x,z,s=1){
- const trunk=group(town,x,0,z,0,'wood');
- shade(trunk,0,0,5*s,4.53*s,.041);wall(x,z,.62*s,.64*s,3.5*s);
+export function lemon(x,z,s=1,clearTrunk=false){
+ // At the market the camera also passes between the forks of the tree.
+ const trunk=group(clearTrunk?overheadGroup(town):town,x,0,z,0,'wood');
+ shade(trunk,0,0,5*s,4.53*s,.041);
+ const solid=wall(x,z,.62*s,.64*s,3.5*s);
+ solid.clearsView=clearTrunk;
  trunk.scale.setScalar(s);
  cord(trunk,'lemon-bole',bark,[[0,0,0],[-.044,.48,.047],[.08,1.19,0],[.16,1.77,-.024],[.063,2.874,.12]],
   u=>.188+.117*Math.exp(-u*14)+.037*sin(4.5*u),10,12);
- const crown=finishAs(overheadGroup(trunk),'leaf');
+ const crown=finishAs(clearTrunk?group(trunk):overheadGroup(trunk),'leaf');
  const phase=x*.73-z*.42;
  for(let j=0;j<7;j++){
   const top=j===6,a=phase+j*TAU/6+.127*sin(7*j+phase);

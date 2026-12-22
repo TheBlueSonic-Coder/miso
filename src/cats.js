@@ -557,6 +557,12 @@ export class Cat{
   head.position.set(.019*pace*sin(beat),.435-.435*roll-.177*nap-.339*eat+.071*stretch-.085*sit,-.549-.189*eat-.095*stretch+.142*nap+.05*sit);
   head.position.z-=.165*sniff+.042*breathe-.235*peek;
   head.position.y+=.11*peek+.022*breathe-.096*sniff;
+  if(this.hiding&&this.returnSpot?.orbit){
+   // Tuck the chin back over the chest. Unlike the square box the reed
+   // basket narrows at the front, close to the eyes of a larger cat.
+   head.position.z+=.278*peek;
+   head.position.y+=peek*(.184+.084*sin(t*2.571)+Math.max(0,1-this.bodySize)*.54);
+  }
   head.rotation.y=look*(this.lookYaw+(1-pace)*(.109*sin(t*1.61+this.id)+.049*sin(2*t)+.129*listen))+nap*.89+.316*roll;
   head.rotation.x=-.17*sniff+.055*breathe+look*this.lookPitch+.037*sin(beat*2)*pace+.047*sin(2.2*t)+this.happy*.067-.72*climb-.337*sit+.113*stretch-.89*claw-.132*nap-eat*(.747+.14*sin(t*11));
   head.rotation.z=.195*this.tilt+.103*listen-.56*this.bank+(this.happy>0?.173*sin(4*t):.042*sin(1.98*t))-.204*nap+wave*.184+.091*roll;

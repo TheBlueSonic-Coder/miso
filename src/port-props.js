@@ -1,4 +1,4 @@
-import {PI,TAU,clamp,group,mesh,geo,box,line,orb,cyl,ring,shade,wall,town,sin,cos} from './engine.js';
+import {PI,TAU,clamp,group,mesh,geo,box,line,orb,cyl,ring,shade,wall,town,sin,cos,v} from './engine.js';
 import {moving} from './motion.js';
 import {poseTime} from './animation.js';
 import {hull} from './harbour.js';
@@ -14,7 +14,9 @@ const art={};
 export const cork={x:-44.9,z:-4.02};
 export const coil={x:-43.12,z:4.77};
 export const hamper={x:-44.51,y:.094,z:-.372,r:2.09,action:'hide',label:'Hide in the fish basket'};
-export const shoal={x:-45.45,z:-11.91};
+export const shoal={x:-46.63,z:-12.914};
+// Keep the shoal outside the breakwater, clear of the returning hull.
+export const feeding={x:-48.61,z:-13.19};
 export const brass={x:-43.08,z:-12.31};
 export const lookout={x:loft.x,z:loft.z,y:0};
 export const portSpots=[
@@ -47,9 +49,9 @@ export function fishBasket(parent,x,y,z,r,h,mobile=false){
  const shell=geo('basket-willow',()=>thrown([[0,0],[.74,0],[.8,.051],[.942,.86],[.98,.931],[.945,.966],[.87,.946],[.742,.12],[.7,.102],[0,.102]],24));
  mesh(g,shell,0xc27438,0,0,0,r,h,r);
  for(let j=0;j<6;j++){
-  const s=r*(.81+.032*j);
-  const band=hoop(g,j===5?rope:j%2?wheat:0xe9a855,0,h*(.12+.171*j),0,1);
-  band.scale.set(s/.239,s/.239,h*.061/.052);
+  const s=r*(.836+.026*j);
+  const band=ring(g,j===5?rope:j%2?wheat:0xe9a855,0,h*(.12+.168*j),0,1,.066,24);
+  band.scale.set(s,s,h*(j===5?1.066:.827));
   band.rotation.x+=.013*sin(j*6.9)
  }
  for(let i=0;i<16;i++){
@@ -161,8 +163,46 @@ export function buildPortProps(h){
  wall(hamperBase.position.x,hamperBase.position.z,1.091,1.04,.639);
  art.lead=fishingBoat(lagoon,false);art.lead.scale.set(1.193,1.221,1.129);
  art.red=fishingBoat(red,true);art.red.scale.setScalar(.921);
- art.fish=group(moving,shoal.x,-.785,-10.16);
- art.school=Array.from({length:6},(_,i)=>sardine(art.fish,0,0,0,0,.4+.046*i))
+ art.tie=group(moving,0,0,0,0,'fabric');
+ art.rope=Array.from({length:5},()=>pin(art.tie,wheat,0,0,0,.034,1));
+ art.handFloat=group(moving);
+ for(let j=0;j<3;j++)orb(art.handFloat,j===1?cream:red,0,.108*(j-1),0,.131,.134,.138,10);
+ orb(art.handFloat,bark,0,.244,0,.046);
+ art.brush=pin(moving,oak,0,0,0,.028,1);
+ art.paint=pin(moving,red,0,0,0,.052,1);
+ art.fish=group(moving,feeding.x,-.792,feeding.z);
+ art.school=Array.from({length:6},(_,i)=>sardine(art.fish,0,0,0,0,.473+.045*i))
+}
+// The work tools join the posed hands to a moving cleat or a float.
+// Set endpoints only for a visible fisherman to avoid a second rig update.
+const left=v(),right=v(),tip=v(),point=v(),prior=v(),up=v(0,1,0),along=v();
+function link(m,a,b){
+ m.position.lerpVectors(a,b,.5);along.subVectors(b,a);m.scale.y=along.length()+.014;
+ m.quaternion.setFromUnitVectors(up,along.normalize())
+}
+function dockHands(p,boat,t){
+ const {tie,rope,handFloat,brush,paint}=art;
+ const job=p?.draw&&p.wharf&&p.duty?.pose;
+ tie.visible=job==='haul';
+ paint.visible=brush.visible=handFloat.visible=job==='paint';
+ if(!tie.visible&&!paint.visible)return;
+ left.set(.018,-.415,.047).applyMatrix4(p.limbs[0].elbow.matrixWorld);
+ right.set(-.018,-.415,.047).applyMatrix4(p.limbs[1].elbow.matrixWorld);
+ if(tie.visible){
+  link(rope[0],right,left);
+  tip.set(1.61,.683,-.817).multiply(boat.scale).applyQuaternion(boat.quaternion).add(boat.position);
+  prior.copy(left);
+  for(let j=1;j<=4;j++){
+   const f=j/4;
+   point.lerpVectors(left,tip,f);point.y-=.202*sin(f*PI);
+   link(rope[j],prior,point);prior.copy(point)
+  }
+ }else{
+  handFloat.position.copy(left);handFloat.position.y+=.079;
+  handFloat.rotation.z=.237*sin(2.74*t);
+  tip.copy(left);tip.y+=.219+.061*sin(t*6.1);tip.x+=.098;
+  point.lerpVectors(right,tip,.79);link(brush,right,point);link(paint,point,tip)
+ }
 }
 const ramp=(h,a,b)=>{
  const f=clamp((h-a)/(b-a),0,1);return f*f*(3-2*f)
@@ -186,6 +226,7 @@ export function harbourArt(S,t,events={}){
   red.rotation.set(.065*sin(1.58*clock),-.11-.51*pos.second,.047*sin(1.13*clock))
  }
  const near=cat.x< -19&&cat.z<17;
+ dockHands(near&&S.people?.[1],lead,clock);
  bell.visible=swing.visible=line.visible=fish.visible=near;
  if(!near)return;
  const gust=poseTime(t,S.stopMotion,19);
@@ -197,8 +238,13 @@ export function harbourArt(S,t,events={}){
  line.rotation.x=.088*sin(gust*1.42)+.242*u*cos(u*13);
  const alarm=events.scatter||0;
  for(let i=0;i<art.school.length;i++){
-  const f=art.school[i],w=clock*1.44+i*1.255;
-  f.position.set(.271+.792*sin(w)-alarm*(1.1+i*.37),.046+.018*sin(2*w),-1.143+.169*cos(w*2)+.044*i+alarm*1.479);
-  f.rotation.y=Math.atan2(.338*sin(w*2),.792*cos(w))+.14*sin(clock*9+i)
+  const f=art.school[i],w=clock*1.44+i*TAU/6;
+  const leap=clamp(((1-alarm)-i*.048)*2.31,0,1),arc=4*leap*(1-leap);
+  const dart=leap*alarm*1.82;
+  f.position.set(.396*cos(w)-dart*(.68+.13*i),.044+.019*sin(2*w)+arc*(1.04+.117*(i%3)),
+   1.052*sin(w)+.054*(i-2.5)+dart*.136*(i-2.5));
+  const swim=Math.atan2(-1.052*cos(w),-.396*sin(w)),turn=PI-swim;
+  f.rotation.set(0,swim+arc*Math.atan2(sin(turn),cos(turn))+.14*sin(clock*9+i),
+   arc*1.58*(1-2*leap),'YXZ')
  }
 }

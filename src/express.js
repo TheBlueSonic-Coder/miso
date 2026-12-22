@@ -27,13 +27,19 @@ export function cartPoint(f,back=false){
 function clear(x,z){
  return onLand(x,z,.369)&&!nearbyBlocks(x,z,.4).some(b=>b.top>.05&&b.bottom<1.37&&inside(b,x,z,.409))
 }
-export function dismount(cart,friend){
+export function dismount(cart,friend,neighbours=[]){
  let best,score=Infinity;
  for(const k of [1,-1,1.49,-1.49,.61,-.61,0,2])for(const gap of [1.94,1.63,2.12,1.36]){
   const a=cart.angle+k*PI*.5,dx=sin(a)*gap,dz=cos(a)*gap;
   const x=cart.x+dx,z=cart.z+dz;
   if(!clear(x,z)||!clear(cart.x+dx*.62,cart.z+dz*.62))continue;
-  const rating=2*Math.abs(Math.abs(k)-1)+Math.abs(gap-1.94)+(friend?Math.max(0,2.3-Math.hypot(x-friend.x,z-friend.z)):0);
+  let rating=2*Math.abs(Math.abs(k)-1)+Math.abs(gap-1.94);
+  if(friend)rating+=Math.max(0,2.3-Math.hypot(x-friend.x,z-friend.z));
+  if(cart.f>.98&&cart.turn<.1&&k>0)rating+=.57;
+  for(const p of neighbours)if(p.active&&!p.indoors&&p.y<1){
+   const d=Math.hypot(x-p.x,z-p.z);
+   if(d<1.62)rating+=(1.62-d)*4
+  }
   if(rating<score){best={x,z,y:0};score=rating}
  }
  return best||{x:cart.x,y:0,z:cart.z}
@@ -74,9 +80,21 @@ export function aboard(S){
  return true
 }
 export function leaveCart(S){
- const {cat,port}=S,spot=dismount(port.cart,S.companion);
+ const {cat,port}=S,spot=dismount(port.cart,S.companion,S.cast);
  port.ride=null;cat.inBasket=false;cat.speed=cat.vy=0;
  return spot
+}
+// Aim along the open lane between the balconies. Turn on the outside
+// of the sea wall bend, then look across the fruit stall as we arrive.
+function trackAngle(c,back){
+ const east=ease(clamp((c.f-.372)/(back?.133:.1),0,1));
+ const middle=clamp((c.x+43.4)/5.41,-.368,.331);
+ const dock=back?ease(clamp((.105-c.f)/.1,0,1)):0;
+ const lane=back?lerp(-middle,-1.325,dock):PI+middle;
+ const street=back?PI/2:PI*1.5;
+ const across=lerp(lane,street,east);
+ const market=ease(clamp((c.f-.82)/.18,0,1));
+ return lerp(across,(back?0:2*PI)-.127,market)
 }
 // Physics time alone advances the trolley. The bob of the sprung wooden
 // frame is deliberately tiny and never enters walking or floor collision.
@@ -121,14 +139,8 @@ export function runExpress(S,dt){
   cat.yaw=ride.from.yaw+Math.atan2(sin(delta),cos(delta))*smooth;
   if(Math.abs(S.yaw-ride.lastYaw)>.002||S.portrait)ride.autoLook=false;
   if(ride.autoLook){
-   // Aim back along the part of the street just travelled. A camera
-   // attached directly to the axle swings through walls at the corners.
-   const off=(ride.back?1:-1)*4.65/length;
-   const last=cartPoint(c.f+off),dx=last.x-c.x,dz=last.z-c.z;
-   const far=Math.min(1,Math.hypot(dx,dz)/3.41);
-   const straight=c.angle+PI,along=Math.atan2(dx,dz)-straight;
-   const turn=straight+Math.atan2(sin(along),cos(along))*far+.115-S.yaw;
-   S.yaw+=Math.atan2(sin(turn),cos(turn))*(1-Math.exp(-dt*4.01));
+   const turn=trackAngle(c,ride.back)-S.yaw;
+   S.yaw+=Math.atan2(sin(turn),cos(turn))*(1-Math.exp(-dt*(ride.age<1?4:9)));
    ride.lastYaw=S.yaw
   }
  }

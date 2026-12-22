@@ -6,8 +6,17 @@ import {sampleScene} from './scenery.mjs';
 // player. The shared test clock makes each crossing independent of FPS.
 export async function pescatori({p,tick,shot:snap,shots,walk,graphics,ask}){
  const args=process.argv,phone=args.includes('--touch'),stats={};
+ const rotate=async()=>{
+  if(!phone||!args.includes('--rotate'))return;
+  const {width,height}=p.viewportSize();
+  await p.setViewportSize({width:height,height:width});
+  await tick(211);
+  const box=await p.locator('#world').boundingBox();
+  assert.ok(Math.abs(box.width-height)<1&&Math.abs(box.height-width)<1,'Rotated view')
+ };
  const shot=async name=>{
   await snap(name);
+  if(phone)await onScreen(p,name);
   if(args.includes('--measure')&&['landing','cart','market','net','rooftop','float','nap','express'].includes(name)){
    stats[name]=await sampleScene(p);
    if(shots)writeFileSync(shots+'/port.json',JSON.stringify(stats,null,2))
@@ -49,7 +58,21 @@ export async function pescatori({p,tick,shot:snap,shots,walk,graphics,ask}){
   }
   await tick(222)
  };
- const coast=async (ms,step=316)=>{while(ms>0){await tick(Math.min(ms,step));ms-=step}};
+ let crossing='',frame=0;
+ const coast=async (ms,step=316)=>{
+  while(ms>0){
+   await tick(Math.min(ms,step));ms-=step;
+   if(crossing&&args.includes('--frames')){
+    const sample=await p.evaluate(()=>{
+     const colors=new Uint8ClampedArray(window.probePixels),r=colors.filter((_,i)=>i%4===0);
+     return {high:window.dominant,spread:Math.max(...r)-Math.min(...r)}
+    });
+    assert.ok(sample.high<.7&&sample.spread>57,'Blocked cart camera at '+crossing+frame);
+    if(shots)await p.screenshot({path:shots+'/'+crossing+'-'+frame+'.jpg',type:'jpeg',quality:72,scale:'css'});
+    frame++
+   }
+  }
+ };
  const lane=async()=>{
   await port();await go('w',5.2);
   await turn(Math.PI*.422);await go('w',1.65);await go('d',1.93);await go('w',6.4);
@@ -60,23 +83,118 @@ export async function pescatori({p,tick,shot:snap,shots,walk,graphics,ask}){
   await go('w',3.18);await use('Greet Luna');assert.ok(await p.locator('#buddy').isVisible())
  }
  await town();await click('#hold');await click('[data-hour="8"]');await tick(214);
+ if(args.includes('--sounds')){
+  // Run the actual Web Audio graph, with one observer for scheduled
+  // oscillator pitches and a count of the looping noise sources.
+  await p.evaluate(()=>{
+   const proto=AudioBufferSourceNode.prototype,start=proto.start,end=proto.stop;
+   const active=new Set(),log=window.audioProbe={loops:0,top:0,notes:[]};
+   proto.start=function(...a){
+    const result=start.apply(this,a);
+    if(this.loop){active.add(this);log.loops=active.size;log.top=Math.max(log.top,log.loops)}
+    return result
+   };
+   proto.stop=function(...a){
+    const result=end.apply(this,a);active.delete(this);log.loops=active.size;return result
+   };
+   const set=AudioParam.prototype.setValueAtTime;
+   AudioParam.prototype.setValueAtTime=function(value,...rest){
+    if(value>1)log.notes.push(value);
+    return set.call(this,value,...rest)
+   }
+  });
+  const sound=()=>p.evaluate(()=>window.audioProbe);
+  await port();await coast(2078,128);
+  assert.equal((await sound()).loops,1);
+  assert.ok((await sound()).notes.includes(199),'Creak at the landing');
+  await go('w',5.21);await use('Ride the Sardine Express');await coast(2080,126);
+  const {notes,top}=await sound();
+  assert.equal(top,1);assert.equal(notes.filter(n=>n===807).length,2);
+  assert.ok(notes.includes(135),'Wheels turning');
+  await key('Escape','#pauseBtn');assert.equal((await sound()).loops,0);
+  await click('#sound');await click('#port');await tick(191);
+  const muted=await sound();await key('q','#mew');await tick(196);
+  assert.deepEqual(await sound(),muted);
+  await key('Escape','#pauseBtn');await click('#sound');await click('#home');await tick();
+  await hour(12);await go('w',9.7);await go('d',1.106);await coast(2650,130);
+  assert.equal((await sound()).loops,0);
+  assert.ok((await sound()).notes.includes(1718),'Café crockery');
+  console.log('One surf loop, wood, bell, wheels, mute and café crockery passed.');return
+ }
+ if(args.includes('--daily')){
+  // Start in town and walk down the public quay with the clock held.
+  await go('d',1.154);await go('w',20.736);await turn(Math.PI/2);
+  await go('w',23.702);await shot('old-pier');
+  await go('d',1.52);await go('w',12.929);await shot('welcome');
+  assert.match(await p.locator('#place').innerText(),/Pescatori/);
+  await go('w',6.53);await go('d',.981);await turn(.744,.179);await shot('unloading');
+  await town();await click('#hold');await click('#resume');await tick(170);
+  await tick(5260);await shot('arrival');
+  await tick(7240);await shot('breakfast');
+  await tick(6700);await shot('depart');
+  await tick(2750);await shot('paint');
+  await port();await go('w',5.2);await turn(-Math.PI*.078);await go('w',1.24);
+  await turn(1.344,.093);await shot('skipper');
+  await tick(10910);await shot('late-morning');
+  await tick(47100);await lane();await shot('luna');
+  assert.match(await p.locator('#speech').innerText(),/Your turn/);
+  await coast(1900);await shot('dare');
+  await hour(12);await port();await turn(-Math.PI*.078);await go('w',4.931);
+  await use('Ride the Sardine Express');await coast(15800);await shot('produce');
+  await coast(10780);await shot('fruit');
+  await coast(2200);await turn(.862,.235);await shot('orange');
+  await use('Bat the orange');await shot('swat');
+  await hour(20);await port();await shot('harbour-sunset');
+  await hour(22.25);await lane();await go('w',3.134);await shot('night');
+  console.log('West pier walk, working day, live sailing, orange and night passed.');return
+ }
+ if(args.includes('--story')){
+  await go('w',6.65);await go('d',1.577);await shot('sofia');
+  await use('Greet Sofia');await tick(700);
+  await town();await shot('town-life');await click('#portGate');await tick();
+  await key('m','nav [data-map]');await shot('map');await click('#routes');await shot('routes');
+  await click('#localMap');await shot('people');await click('#resume');await tick();
+  await turn(-Math.PI*.078);await go('w',5.06);await go('d',.57);await go('w',2.815);
+  await shot('bell');await use('Ring the landing bell');await tick(512);await shot('gulls');
+  await go('d',.553);await go('w',2.671);await go('a',1.98);await shot('shoal');
+  await use('Watch the shoal');await coast(662);await shot('fish');
+  await port();await go('w',5.21);await use('Ride the Sardine Express');
+  await coast(16900);await shot('delivered');
+  await key('Escape','#pauseBtn');await click('#home');await tick();
+  await hour(12);await go('w',9.7);await go('d',1.106);await shot('lunch');
+  await use('Ask Sofia');await tick(311);
+  assert.match(await p.locator('#speech').innerText(),/brought my sardines/);
+  await turn(phone?-.937:-1.36,.11);await shot('menu-board');
+  await coast(2122);await turn(.373,.033);await shot('terrace');
+  console.log('Port map and clock, boat bell, shoal, delivery and remembered lunch passed.');
+  return
+ }
  await port();await shot('landing');
  await go('w',5.21);await shot('express');
  await use('Ride the Sardine Express');await ask('Hop off');
- await coast(2110);await shot('cart');
+ crossing='out';
+ await coast(2110);await shot('cart');await rotate();
  await coast(4650);await shot('bend');
- await coast(4210);await shot('arch');
+ await coast(4210);await shot('arch');await rotate();
  await coast(5500);await shot('market');
  assert.match(await p.locator('#place').innerText(),/Market Lane/);
+ crossing='back';frame=0;
  await use('Ride the Sardine Express');await coast(5340);await shot('return');
+ if(args.includes('--frames')){
+  await coast(13400);await shot('home-again');
+  assert.match(await p.locator('#place').innerText(),/Pescatori/);
+  await ask('Ride the Sardine Express');
+  console.log('Full return journey and cart camera checks passed.');return
+ }
+ crossing='';
  await key('Space','#leap');await tick(972);await shot('jump');
  assert.doesNotMatch(await p.locator('#ask').innerText(),/Hop off/);
  if(args.includes('--short'))return;
  await hour(20);await lane();await shot('net');
  await coast(3996);await shot('fig');
- await use('Climb the net');await coast(3132);await shot('summit');
+ await use('Climb the net');await coast(3132);await shot('summit');await rotate();
  await go('w',1.76);await go('a',1.81);await shot('rooftop');
- await use('Nap at sunset');await coast(2281);await shot('nap');
+ await use('Nap at sunset');await coast(2281);await shot('nap');await rotate();
  await hour(12);await lane();await go('d',1.186);await shot('float');
  await use('Bat the cork float');await tick(112);await shot('play');
  await go('a',1.12);await go('w',4.26);await go('d',.78);await shot('basket');
@@ -85,4 +203,22 @@ export async function pescatori({p,tick,shot:snap,shots,walk,graphics,ask}){
  await go('a',.52);await go('w',4.32);await shot('coil');
  await use('Nap in the rope coil');await coast(1900);await shot('rest');
  console.log('The Sardine Express, return jump, net, two naps, cork and fish basket passed.')
+}
+
+async function onScreen(p,where){
+ const errors=await p.evaluate(()=>{
+  if(document.querySelector('#close')?.getBoundingClientRect().width>0)return [];
+  const visible=['ask','leap','acts','pad','mew','clock','pauseBtn'].map(id=>[id,document.getElementById(id)?.getBoundingClientRect()])
+   .filter(([,r])=>r?.width&&r.height);
+  const issues=[];
+  for(const [id,r] of visible){
+   if(r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5)issues.push(id+' outside');
+   if(id!=='ask')continue;
+   const x=r.x+r.width/2,y=r.y+r.height/2;
+   if(!document.elementFromPoint(x,y)?.closest('#ask'))issues.push('covered action');
+   for(const [key,b] of visible)if(key!==id&&b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top)issues.push('action over '+key)
+  }
+  return issues
+ });
+ assert.deepEqual(errors,[],where+' touch targets')
 }

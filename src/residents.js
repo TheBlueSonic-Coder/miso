@@ -66,7 +66,9 @@ function mug(g,x,y,z){
  ring(g,ivory,x+.13,y,z,.074,.019,12).rotation.x=0;cyl(g,ivory,x,y-.112,z,.203,.189,.026)
 }
 function human(p){
- const id=p.id,c=tones[id],dark=hair[id],shirt=p.shirt||stripes[id],cloth=p.cloth||apron[id];
+ const id=p.id,florist=p.role==='florist',baker=p.role==='baker';
+ const c=florist?tones[4]:baker?tones[1]:tones[id],dark=florist?hair[4]:baker?hair[3]:hair[id];
+ const shirt=p.shirt||stripes[id],cloth=p.cloth||apron[id];
  const root=group(null),hips=group(root,0,1.1,0),body=group(hips),head=group(body,0,1.224,0);
  const height=[1,1.056,.966,.896,1.024,.996,1.03,.95][id];
  const width=[1.019,1.09,.976,.933,.949,1.044,.986,.938][id];
@@ -92,7 +94,7 @@ function human(p){
   orb(head,c,.446*s,-.019,0,.096,.122,.091);
   if(id===0||id===2)orb(head,0xffc543,s*.472,-.125,.029,.046,.071,.046)
  }
- if(id===6)stripedShirt(body,shirt,ivory);
+ if(id===6&&!baker)stripedShirt(body,shirt,ivory);
  else piece(body,'trunk',shirt);
  const waist=group(body);
  piece(waist,'waist',id===3?navy:cloth);
@@ -113,7 +115,7 @@ function human(p){
   orb(head,cloth,0,.398,-.022,.459,.094,.407);
   for(let s of [-1,1])orb(head,cloth,.29+.103*s,.467,.196,.151,.102,.092).rotation.z=s*.584;
  }
- if(p.guest){
+ if(p.guest&&!p.walker){
   if(id===5){
    for(let i=-2;i<=2;i++)orb(head,dark,.36*sin(i*.73),-.06,-.31*cos(i*.73),.196,.34,.193);
    for(let i=0;i<6;i++)orb(head,ivory,-.37+.109*cos(i*PI/3),.32+.109*sin(i*PI/3),.321,.078,.077,.05);
@@ -151,7 +153,18 @@ function human(p){
  }
  p.tray=group(body,0,.438,.71);
  if(p.walker){
-  if(p.role==='porter'){
+  if(florist){
+   cyl(head,0xeab050,0,.379,0,.659,.654,.072,22);
+   orb(head,0xffc66b,0,.469,0,.461,.245,.454);
+   cyl(head,cloth,0,.462,0,.449,.465,.085,17);
+   for(let i=0;i<5;i++)orb(head,rose,.336+.095*cos(2*i*PI/5),.477+.094*sin(2*i*PI/5),.348,.079,.075,.046);
+   orb(head,ochre,.336,.477,.386,.072)
+  }else if(baker){
+   cyl(head,ivory,0,.393,0,.453,.484,.192,18);
+   for(let i=-1;i<=1;i++)orb(head,ivory,.265*i,.553-.043*i*i,-.021,.286,.237,.446);
+   for(let s of [-1,1])orb(head,dark,s*.077,-.093,.444,.107,.052,.047).rotation.z=-s*.32;
+   slab(body,cloth,0,.529,.347,.512,.546,.07,.03)
+  }else if(p.role==='porter'){
    orb(head,tealCap,0,.362,-.02,.524,.19,.484);
    orb(head,tealCap,0,.328,.417,.451,.065,.267);
    orb(head,ochre,0,.42,.417,.081)
@@ -339,10 +352,21 @@ function workPose(p,t){
   body.rotation.x+=work*(pose==='unload'?.41*beat:.07);
   if(pose!=='look')head.rotation.x+=work*.27*beat;
   if(pose==='unload'&&!p.carry)for(const l of limbs)l.arm.rotation.x-=work*.89*beat
+  if(pose==='haul'||pose==='paint'){
+   const haul=pose==='haul',pull=.5+.5*sin(t*(haul?3.65:6.1));
+   body.rotation.x=haul?.262-.301*pull:.103;
+   head.rotation.x+=.13;
+   for(const {arm,elbow,s} of limbs){
+    arm.rotation.z=-s*(haul?.328:.156);
+    arm.rotation.x=haul?-.955+.624*pull:-.83+(s===1?.13*pull:0);
+    elbow.rotation.x=haul?-.738-.662*pull:-.81
+   }
+  }
  }else if(id===2){
   // A little toss over the fruit basket, then catch it.
   const f=clamp((t%4.6-1.1)/.87,0,1),lift=pose==='sort'?work*4*f*(1-f):0;
   p.orange.position.y=.254+.69*lift;
+  p.orange.visible=!p.dropped;
   head.rotation.x+=.13*work-.36*lift;
   if(pose==='sort')limbs[0].elbow.rotation.x-=.49*lift
  }else if(id===3){
@@ -384,7 +408,8 @@ export function animateResidents(S,clock,stage=scene){
    const c=camera.position,dx=S.cat.x-c.x,dz=S.cat.z-c.z;
    const f=clamp(((p.x-c.x)*dx+(p.z-c.z)*dz)/(dx*dx+dz*dz+.001),0,1);
    const height=lerp(c.y,S.cat.y+1.09,f)-p.y;
-   if(f<.985&&height>-.08&&height<3.18&&Math.hypot(c.x+f*dx-p.x,c.z+f*dz-p.z)<.692)p.draw=false
+   const radius=S.port?.ride?1.038:.692;
+   if(f<.985&&height>-.08&&height<3.18&&Math.hypot(c.x+f*dx-p.x,c.z+f*dz-p.z)<radius)p.draw=false
   }
   if((p.beach||p.walker)&&p.draw&&Math.hypot(p.x-S.cat.x,p.z-S.cat.z)<.714)p.draw=false;
   p.shadow.visible=p.draw&&(!p.guest||p.sit<.8);

@@ -21,12 +21,13 @@ function boxOfFish(g){
 }
 function blackboard(){
  // One painted square at the café, with embossed details around the frame.
- const g=group(town,5.681,0,-2.834,-PI/2,'wood');
+ const x=3.297,z=-3.91,angle=-1.368;
+ const g=group(town,x,0,z,angle,'wood');
  for(const s of [-1,1])trim(g,oak,s*.591,.785,0,.136,1.569,.161).rotation.z=-s*.089;
  trim(g,oak,0,1.226,.063,1.541,1.704,.169);
  trim(g,0x1d4b47,0,1.226,.149,1.39,1.548,.057);
  fishMark(g,0,1.777,.212,ice,.904);
- wall(5.681,-2.834,.384,1.48,2.081);
+ wall(x-.048,z,.559,1.522,2.081);
  const sheet=painted(512,(c,n,h)=>{
   c.fillStyle='#1d4b47';c.fillRect(0,0,n,h);c.textAlign='center';
   for(const [i,title] of ['Sardine','Espresso'].entries()){
@@ -37,8 +38,8 @@ function blackboard(){
   }
  },736);
  sheet.repeat.y=.5;
- const face=plane(scene,new T.MeshLambertMaterial({map:sheet}),5.49,1.034,-2.834,1.244,.899);
- face.rotation.y=-PI/2;
+ const face=plane(scene,new T.MeshLambertMaterial({map:sheet}),x+.191*sin(angle),1.034,z+.191*cos(angle),1.244,.899);
+ face.rotation.y=angle;
  return face
 }
 export function buildCart(){
@@ -91,8 +92,8 @@ export function cartArt(S,t){
  const caught=activeDelivery(S),lunch=caught&&S.hour>=11.75&&S.hour<15.25;
  market.visible=atMarket&&caught&&S.hour<18.58;
  garnish.visible=S.hour>=9.22;
- plate.visible=lunch&&S.customers[0].sit>.89;
+ plate.visible=lunch&&S.customers[0].active&&S.customers[0].sit>.89;
  S.customers[0].lunch=plate.visible;
- face.visible=Math.hypot(eye.x-5.49,eye.z+2.83)<19;
+ face.visible=Math.hypot(eye.x-face.position.x,eye.z-face.position.z)<19;
  face.material.map.offset.y=lunch?.5:0
 }

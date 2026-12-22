@@ -218,7 +218,7 @@ export function buildTown(people=createPeople(),customers=[],visitors=[],walkers
  house(-29.248,-5.69,6.732,8.357,0,0xfff3db,blue,'',6.798,true);
  house(-29.485,10.25,7.967,6.612,PI/2,0xffc099,sea,'',7.584,true);
  market(-18.86,1.52,0,red);market(-29,2.05,0,0xf39b22);market(-16.21,7.99,-PI/2,sea);
- flags(-30,7.19,-11.5,8.2,4.766,1.316,27);lemon(-23.79,4.727,1.17);bench(-21.209,9.995,PI);lamp(-26.1,12.67);
+ flags(-30,7.19,-11.5,8.2,4.766,1.316,27);lemon(-23.79,4.727,1.17,true);bench(-21.209,9.995,PI);lamp(-26.1,12.67);
  crate(-25.136,-11.277);crate(-26.589,-11.367);crate(-26.495,-11.39,.82,1.109);
  // Lemon grove and east jetty.
  house(19.617,7.233,7.898,6.482,0,0xffdb90,sea,'Limone',7.87);

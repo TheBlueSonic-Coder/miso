@@ -1,7 +1,7 @@
 import {buildings,clamp,cos,sin,TAU,PI,zones} from './engine.js';
 import {shoreDistance,inCove} from './shore.js';
 import {quay,inPort,landing} from './quayside.js';
-import {portNews} from './express.js';
+import {portNews,cartPoint} from './express.js';
 import {entrance} from './cafe.js';
 import {fishData} from './world.js';
 import {trellises,perches,jumps,beams} from './roofs.js';
@@ -60,7 +60,7 @@ export function beachSound(strength=0,swell=0){
  surf.filter.frequency.setTargetAtTime(544+510*swell,ctx.currentTime,.22);
  surf.gain.setTargetAtTime(strength*(.023+.049*swell),ctx.currentTime,.206)
 }
-export function playSound(type){
+export function playSound(type,level=1){
  if(!store.sound||!ctx)return;
  let time=ctx.currentTime;
  function bell(freq,end,len,delay=0,gain=.113,kind='sine'){
@@ -70,6 +70,16 @@ export function playSound(type){
   a.connect(b);b.connect(ctx.destination);a.start(now);a.stop(now+len+.03)
  }
  switch(type){
+  case 'church':
+   for(const delay of [0,.883]){
+    bell(293,290,2.58,delay,.041);bell(437,436,1.645,delay,.023);
+    bell(592,588,1.884,delay,.014);bell(766,761,.87,delay,.012)
+   }
+   break;
+  case 'foot':hiss(653,.021*level,.115,257);bell(108,66,.124,0,.017*level);break;
+  case 'china':bell(1718,1711,.192,0,.012);bell(1229,1226,.278,.12,.017);bell(2224,2215,.192,.127,.007);break;
+  case 'axle':bell(135,82,.141,0,.023);bell(419,271,.224,.039,.009,'triangle');break;
+  case 'creak':bell(199,139,.596,0,.017,'triangle');bell(149,212,.44,.323,.012,'triangle');hiss(563,.019,.601,217);break;
   case 'landing':for(const delay of [0,.336]){bell(807,798,.871,delay,.064);bell(1629,1622,.564,delay,.024);bell(2454,2460,.218,delay,.013)}break;
   case 'coin':case 'win':(type==='coin'?[784,1175,1568]:[523,659,784,1047,1319,1568]).forEach((f,i)=>bell(f,f,.52,i*.086,.105));break;
   case 'chime':[523,784,1046].forEach((f,i)=>bell(f,f,.83,.15*i,.063));break;
@@ -230,6 +240,17 @@ function drawMap(S,high,local=false){
  }
  reserve(u(here.x),k(here.z),12,13);
  if(!local){
+  const cart=S.port.cart,cx=u(cart.x),cy=k(cart.z);
+  g.save();g.beginPath();g.setLineDash([2,5]);g.lineCap='round';
+  g.strokeStyle='#087a88';g.lineWidth=2.9;
+  for(let i=0;i<=44;i++){
+   const p=cartPoint(i/44);
+   g.lineTo(u(p.x),k(p.z))
+  }
+  g.stroke();g.restore();reserve(cx,cy,11,10);
+  rect(cx-10,cy-7,20,13,'#fff5db',5);rect(cx-8,cy-5,16,9,'#157680',4);
+  for(const j of [-1,1])dot(cx+j*5,cy+5,2.3,'#71472e');
+  dot(cx,cy-.65,2.07,'#ffd64d');
   fishData.forEach(([x,z],i)=>{if(!S.fish.has(i))reserve(u(x),k(z),9,7)});
   const marks=S.pals.map(a=>S.insideCafe&&(a===S.companion||a.leavingCafe)?entrance:a);
   for(const a of marks)reserve(u(a.x),k(a.z),10,10);
@@ -368,7 +389,7 @@ function townLife(S,p,menu,save){
  <div class="piazza" id="coastLife"><strong>Cala dei Limoni</strong> · ${S.shellCount()} of 5 shells
  <small>${S.shellCount()===5?'Your garland hangs under the blue boat until tomorrow.':S.hour>=5.48&&S.hour<9.73?'Follow the boardwalk to the fisherman mending his nets.':S.hour>=10.8&&S.hour<17.7?'Look for little mounds by the sandcastle and along the shore.':S.hour>=18.56&&S.hour<20.94?'Watch the crabs scuttle home as the lanterns come on.':'Walk through Windmill Park and follow the steps down to the beach.'}</small>
  <div class="flow"><span>Shells reset at midnight or on reload.</span><button id="beachGate">Visit beach</button></div></div>
- ${S.people.map(a=>`<div class="neighbour">${faceCard(a)}<div><b>${a.name}</b> ${S.met[a.id]?'♥':''} · ${a.role}<small>${a.place} · ${timeText(a.hours[0])} – ${timeText(a.hours[1])}</small><span class="duty">${a.active?a.duty?.label:'Off duty'}</span></div></div>`).join('')}
+ ${S.people.map(a=>`<div class="neighbour">${faceCard(a)}<div><b>${a.name}</b> ${S.met[a.id]?'♥':''} · ${a.role}<small>${a.wharf?(a.pathTo?.length?'West quay':'Pescatori'):a.place} · ${timeText(a.hours[0])} – ${timeText(a.hours[1])}</small><span class="duty">${a.active?a.duty?.label:'Off duty'}</span></div></div>`).join('')}
  <div class="row"><button class="action" id="neighbourMap">Find people</button>${S.bond===4?'<button class="action" id="visitCafe">Caffè Sole</button>':''}<button class="action main" id="resume">Resume</button></div>`;
  p.querySelectorAll('[data-hour]').forEach(b=>b.onclick=()=>S.nextTime(Number(b.dataset.hour)));
  $('#hold').onclick=()=>{S.still=!S.still;save();$('#hold').textContent=S.still?'Resume clock':'Hold clock'};
@@ -419,7 +440,7 @@ export function showMenu(S,menu,save,home,reset){
  else if(mode==='journal'||mode==='plans')journal(S,p,menu);
  else if(mode==='map'||mode==='roofs'||mode==='locals'){
   const high=mode==='roofs',local=mode==='locals';p.className='map';
-  const legend=local?'<span class="blue">● Outside</span><span>z Indoors</span>':high?'<span class="coral">↑ Trellis</span><span class="blue">★ Feather</span><span class="blue">··· Leap</span><span style="color:#89523a">━ Beam</span>':'<span class="coral">● New cats</span><span class="blue">✓ Friends</span><span><svg><use href="#fish"/></svg>Hidden fish</span>';
+  const legend=local?'<span class="blue">● Outside</span><span>z Indoors</span>':high?'<span class="coral">↑ Climb</span><span class="blue">★ Feather</span><span class="blue">··· Leap</span><span style="color:#89523a">━ Beam</span>':'<span class="coral">● New cats</span><span class="blue">✓ Friends</span><span><svg><use href="#fish"/></svg>Hidden fish</span><span class="blue">··· Fish cart</span>';
   const status=local?S.met.filter(Boolean).length+' of 5 neighbours met · '+timeText(S.hour):high?S.feathers.size+' of 6 feathers · Climb and leap at the marked spots.':S.friends.size+' of 5 friends &nbsp; · &nbsp; '+S.fish.size+' of 12 golden fish';
   p.innerHTML+='<h1>Porto Miao</h1><div class="tabs"><button id="town">Streets</button><button id="routes">Rooftops</button><button id="localMap">People</button></div><div class="legend"><span style="color:#1c4677">▲ Miso</span>'+legend+'</div><canvas id="mapview" width="1200" height="928"></canvas><div class="legend">'+status+'</div><div class="row"><button class="action" id="pauseMenu">Menu</button><button class="action" id="book">Journal</button><button class="action main" id="resume">Resume</button></div>';
   $(local?'#localMap':high?'#routes':'#town').className='on';$('#localMap').onclick=()=>menu('locals');$('#town').onclick=()=>menu('map');$('#routes').onclick=()=>menu('roofs');$('#book').onclick=()=>menu('journal');

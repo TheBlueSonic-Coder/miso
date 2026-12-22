@@ -11,11 +11,12 @@ const file=args.find(f=>!f.startsWith('--'))||fileURLToPath(new URL('../outputs/
 const minutes=Number(args.find(s=>s.startsWith('--minutes='))?.split('=')[1]||30);
 assert.ok(Number.isInteger(minutes)&&minutes>=1&&minutes<=120);
 const output=process.env.PORTO_SHOTS,scenery=args.includes('--scenery'),beach=args.includes('--beach');
-assert.ok(!(scenery&&beach),'Choose one timed route');
+const port=args.includes('--port');
+assert.ok([scenery,beach,port].filter(Boolean).length<=1,'Choose one timed route');
 if(output)mkdirSync(output,{recursive:true});
 const viewport={width:1280,height:764};
 const report={hash:createHash('sha256').update(readFileSync(file)).digest('hex'),viewport,minutes,
- scenery,beach,stopMotion:args.includes('--stop-motion'),started:new Date().toISOString(),samples:[],stalls:[]};
+ scenery,beach,port,stopMotion:args.includes('--stop-motion'),started:new Date().toISOString(),samples:[],stalls:[]};
 const browser=await chromium.launch({channel:'chrome',args:['--mute-audio']});
 const errors=[];
 // Optional, coarse whole-machine utilisation for a long run. This cannot
@@ -69,7 +70,7 @@ try{
  await p.getByText('Imported Miso into save 2.').waitFor();
  await p.locator('#slots .slot:nth-child(2)').click();
  if(diagnose)observeCPU();
- await p.evaluate(({minutes,scenery,beach,diagnose})=>{
+ await p.evaluate(({minutes,scenery,beach,port,diagnose})=>{
   let tasks=[];
   if(diagnose)new PerformanceObserver(records=>{
    for(const entry of records.getEntries())tasks.push([Math.round(performance.timeOrigin+entry.startTime),Math.round(entry.duration)])
@@ -88,13 +89,38 @@ try{
   const route=[];
   const at=(ms,fn)=>route.push([ms,fn]);
   const hold=(ms,code,duration)=>{at(ms,()=>key(code,true));at(ms+duration,()=>key(code,false))};
-  const hours=[8,12,20,22.25,20];
+  const hours=port?[8,12,8,12,8]:[8,12,20,22.25,20];
   let index=0,lap=0,start=0,last=0,warm=50,rows=[],places=new Set(),segment='';
   function visit(name){segment=name}
   at(0,()=>{
-   recall(beach?'#beach':'#home');press('KeyT');click('[data-hour="'+hours[lap%5]+'"]');visit(beach?'shore':scenery?'park':'square')
+   recall(port?'#port':beach?'#beach':'#home');press('KeyT');click('[data-hour="'+hours[lap%5]+'"]');visit(port?'landing':beach?'shore':scenery?'park':'square')
   });
-  if(beach){
+  if(port){
+   const act=()=>{
+    const prompt=document.querySelector('#ask');
+    tried.push(prompt.hidden?'—':prompt.innerText.replace(/^E\s*/,''));
+    press('KeyE')
+   };
+   const returnToPort=h=>{
+    recall('#port');press('KeyT');click('[data-hour="'+h+'"]')
+   };
+   hold(440,'KeyW',1375);at(2350,()=>{act();visit('cart')});
+   at(17900,()=>visit('market'));at(19800,act);
+   at(21900,()=>press('Space'));
+   at(23700,()=>{returnToPort(20);visit('lane')});
+   hold(24100,'KeyW',1375);hold(25780,'ArrowLeft',628);
+   hold(26600,'KeyW',470);hold(27330,'KeyD',545);hold(28100,'KeyW',1680);
+   at(30900,()=>{act();visit('net')});
+   at(34100,()=>visit('blanket'));
+   hold(34150,'KeyW',505);hold(35000,'KeyA',517);at(36300,act);
+   at(41300,()=>{returnToPort(22.25);visit('lamps')});
+   hold(41620,'KeyW',1330);hold(43400,'ArrowRight',2801);
+   at(46920,()=>press('KeyQ'));
+   at(47900,()=>{returnToPort(8);visit('boats')});
+   hold(48400,'KeyW',1355);hold(50500,'ArrowRight',1703);
+   at(52700,()=>press('KeyQ'));hold(54000,'ArrowLeft',2431);
+   hold(57100,'KeyS',1200)
+  }else if(beach){
    // Keep the real clock, the live Auto budget and the DOM interaction
    // prompts. Key times allow for a frame or two of variation on the N95.
    const act=()=>{
@@ -179,8 +205,8 @@ try{
    requestAnimationFrame(frame)
   };
   requestAnimationFrame(frame)
- },{minutes,scenery,beach,diagnose});
- const required=beach?['Windmill Park','Cala dei Limoni']:scenery?['Windmill Park','Sunset Terrace','Porto Miao','Lemon Grove']:['Caffè Sole','Piazza del Sole'];
+ },{minutes,scenery,beach,port,diagnose});
+ const required=port?['Borgo dei Pescatori','Pescatori Rooftops','Market Lane']:beach?['Windmill Park','Cala dei Limoni']:scenery?['Windmill Park','Sunset Terrace','Porto Miao','Lemon Grove']:['Caffè Sole','Piazza del Sole'];
  const all=[];
  for(let i=0;i<minutes;i++){
   await p.waitForFunction(n=>window.completeLaps.length>n,i,{timeout:120000,polling:500});
@@ -191,7 +217,8 @@ try{
   }
   assert.deepEqual(errors,[]);
   for(const place of required)assert.ok(places.includes(place),'Missed '+place+' on lap '+(i+1)+'. Saw '+places.join(', '));
-  assert.equal(focusChecks.length,scenery||beach?4:6);
+  assert.equal(focusChecks.length,scenery||beach||port?4:6);
+  if(port)assert.ok(tried[0]==='Ride the Sardine Express'&&tried.includes('Climb the net'),'Port lap '+(i+1)+' reached '+tried.join(', '));
   if(beach)assert.ok(tried.includes('Test the water')&&tried.length>=3,'Beach lap '+(i+1)+' reached '+tried.join(', '));
   const lap={minute:i+1,hour,places,focusChecks,tried,...stats(rows)};
   for(let j=0;j<rows.length;j++){

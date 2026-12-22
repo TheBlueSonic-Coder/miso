@@ -4,10 +4,10 @@ import {lookOf} from './looks.js';
 import {loadTown,saveTown} from './neighbours.js';
 export const profiles=[
  null,
- {trait:'Playful',title:'A ball game',want:'Bat a beach ball with Luna nearby.',ask:'Pass me the beach ball!',scarf:'Lagoon',color:0x159e9c},
+ {trait:'Playful',title:'A ball game',want:'Bat a ball or the cork float with Luna.',ask:'Pass me the beach ball!',scarf:'Lagoon',color:0x159e9c},
  {trait:'Sleepy',title:'A quiet afternoon',want:'Rest together by any bench.',ask:'Know a sunny bench for a nap?',scarf:'Cornflower',color:0x5275db},
- {trait:'Curious',title:'Sardine watch',want:'Watch fish at the end of either harbour pier.',ask:'Let’s look for sardines on the pier!',scarf:'Marigold',color:0xffac14},
- {trait:'Adventurous',title:'Up the wall',want:'Climb a wooden trellis together.',ask:'I’ll follow you up the trellis!',scarf:'Bougainvillea',color:0xec4789},
+ {trait:'Curious',title:'Sardine watch',want:'Watch fish on a pier or at Pescatori.',ask:'Let’s look for sardines on the pier!',scarf:'Marigold',color:0xffac14},
+ {trait:'Adventurous',title:'Up the wall',want:'Climb a trellis or a fishing net together.',ask:'I’ll follow you up the trellis!',scarf:'Bougainvillea',color:0xec4789},
  {trait:'Goofy',title:'Butterfly chase',want:'Pounce on a butterfly near the windmill.',ask:'See those butterflies by the mill?',scarf:'Leaf',color:0x50a839}
 ];
 const games=['','play','nap','fish','up','butterfly'];

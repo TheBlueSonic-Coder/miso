@@ -317,6 +317,27 @@ export function onLand(x,z,pad=.28){
  return false
 }
 export function heightAt(b,x,z){return b.surface?b.surface(x,z):b.top}
+// Trace the camera arm from the cat. The margin allows for flowers and
+// shutters but tapers when the player backs right up to a façade.
+export function viewDistance(cat,base,dx,dy,dz,max,riding=false,tucked=false){
+ const {x,z,y}=cat,rx=1/(dx||.000001),rz=1/(dz||.000001);
+ for(const b of blocks){
+  if(b.top<=base+.12||b.w<.52&&b.d<.52||b.kind==='beam'||b.kind==='deck'||b.kind==='hull'||
+    b.clearsView||b.house&&y>b.house.h-.08)continue;
+  let pad=riding||tucked?.316:.147;
+  if(b.kind==='room')pad=.39;
+  else if(!tucked&&b.house&&y<3){
+   const gap=Math.max(b.left-x,x-b.right,b.back-z,z-b.front);
+   pad=riding?clamp(gap-.194,.147,.584):clamp(gap-.65,.147,1.09)
+  }
+  const ax=(b.left-pad-x)*rx,bx=(b.right+pad-x)*rx,az=(b.back-pad-z)*rz,bz=(b.front+pad-z)*rz;
+  const start=Math.max(0,Math.min(ax,bx),Math.min(az,bz));
+  if(start>=max)continue;
+  const end=Math.min(Math.max(ax,bx),Math.max(az,bz));
+  if(end>start&&base+dy*start<heightAt(b,x+dx*start,z+dz*start)+.11)max=Math.max(.17,start-.11)
+ }
+ return max
+}
 export function support(x,z,y=20,r=.25){
  let best=null,floor=terrain(x,z);
  for(const b of nearbyBlocks(x,z,r)){

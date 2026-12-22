@@ -247,7 +247,7 @@ export function house(x,z,W,D,rot=0,c=pick(paint),sh=pick(shades),store='',heigh
 }
 export function flags(x,z,x2,z2,y,drop,n){
  const colors=[0xe9513b,0xffc554,0x198788,0xffe5ae,0x346294,0xf7795d];
- const a=group(town,x,y,z,-Math.atan2(z2-z,x2-x)),w=Math.hypot(x2-x,z2-z);
+ const a=group(overheadGroup(town,.368),x,y,z,-Math.atan2(z2-z,x2-x)),w=Math.hypot(x2-x,z2-z);
  const yy=f=>-drop*4*f*(1-f);
  for(let i=0;i<n;i++){
   const f=(i+.5)/n;

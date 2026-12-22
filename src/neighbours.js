@@ -110,20 +110,25 @@ export function movePeople(people,S,dt){
   if(!p.active){p.visiting=false;p.duty=null;p.work=0;p.wharf=null;continue}
   if(p.id===1&&S.port&&fishShift(p,S,dt))continue;
   shift(p,S,dt);
+  // Ines meets the cart on the fish side of her stall, leaving the
+  // unloading space clear and keeping her normal route between visits.
+  const receive=p.id===2&&S.port?.cart.elapsed>=0&&!S.port.cart.back;
   const attention=close<2.6&&S.cat.y<2.32||p.talk>0;
   if(attention&&!p.visiting)p.greet=1.27;
   p.visiting=attention;
   let angle=p.angle;
   if(attention)angle=p.id===3?PI/2:Math.atan2(S.cat.x-p.x,S.cat.z-p.z);
-  else if((p.wait-=dt)<=0){
-   const [x,z]=p.path[(p.point+1)%p.path.length],dx=x-p.x,dz=z-p.z,dist=Math.hypot(dx,dz);
+  else if(receive||(p.wait-=dt)<=0){
+   const next=receive?0:(p.point+1)%p.path.length;
+   const [x,z]=p.path[next],dx=x-p.x,dz=z-p.z,dist=Math.hypot(dx,dz);
    const step=Math.min(dist,dt*(p.id===1?1.24:p.id===3?.72:.96));
    if(dist>.0001){
     angle=Math.atan2(dx,dz);p.x+=dx*step/dist;p.z+=dz*step/dist;
     p.step+=step*5.4;p.speed=1;
    }
    if(dist<=step+.0001){
-    p.point=(p.point+1)%p.path.length;
+    p.point=next;
+    if(receive)angle=S.port.cart.f>.87?-.202:PI;
     p.wait=p.point===p.duty.anchor?10:p.id===1?(p.point===3||!p.point?3.62:0):2.1+(p.point%3)*1.35;
    }
   }else if(p.id===1)angle=p.point===3?PI/2:PI;

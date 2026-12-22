@@ -1,4 +1,4 @@
-import {T,town,camera,group,v,box,line,orb,PI,cos,sin,clamp} from './engine.js';
+import {T,town,camera,group,v,box,line,orb,PI,cos,sin,clamp,overheadGroup} from './engine.js';
 import {moving} from './motion.js';
 import {poseTime} from './animation.js';
 import {screened} from './distance.js';
@@ -31,7 +31,8 @@ export function hinge(window,c,id){
 }
 function washing(x,z,x2,z2,y,id){
  const delta=x2-x,len=Math.hypot(delta,z2-z),angle=-Math.atan2(z2-z,delta);
- const string=group(town,x,y,z,angle),rack=group(moving,x,y,z,angle,'fabric');
+ const strand=overheadGroup(town,1.12);
+ const string=group(strand,x,y,z,angle),rack=group(moving,x,y,z,angle,'fabric');
  bounds(rack,(x+x2)*.5,y-.8,(z+z2)*.5,Math.abs(delta)*.5+.7,1.3,Math.abs(z2-z)*.5+.7);
  const n=Math.max(3,Math.floor(len/.96)),clothes=[];
  const h=u=>-1.69*u*(1-u);
@@ -51,7 +52,7 @@ function washing(x,z,x2,z2,y,id){
   for(const j of [0,1])soft(piece,colour===cream?lagoon:cream,0,-t+.088+j*.106,0,w*.978,.044,.117);
   clothes.push({clip,piece})
  }
- lines.push({rack,clothes,id})
+ lines.push({rack,clothes,id,cover:strand.userData.sightline})
 }
 export function clotheslines(){
  washing(-45.67,-2.86,-40.92,-2.03,4.57,0);
@@ -84,8 +85,8 @@ export function breezeTick(S,t){
    sides[k].rotation.y=(1-2*k)*(PI-.031-a*3.013)
   }
  }
- for(const {rack,clothes,id} of lines){
-  rack.visible=eye.distanceToSquared(rack.position)<884;
+ for(const {rack,clothes,id,cover} of lines){
+  rack.visible=!cover.hidden&&eye.distanceToSquared(rack.position)<884;
   if(!rack.visible)continue;
   for(let i=0;i<clothes.length;i++){
    const {clip,piece}=clothes[i],beat=clock*2.1+i*.73+id;

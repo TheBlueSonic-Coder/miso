@@ -103,7 +103,11 @@ export function updateRoutine(c,S,dt){
  c.departing=Math.max(0,c.departing-dt);
  c.helloDelay=Math.max(0,c.helloDelay-dt);
  c.visiting=Math.max(0,c.visiting-dt);
- const awake=d<(c.visiting?2.76:3.1)&&Math.abs(cat.y)<1.6;
+ // A cat approaching a prop must get close enough to use it. Otherwise
+ // a spectator at the net or bowl would interrupt every visit midway.
+ const errand=spot.place==='Pescatori'||c.id===5&&spot.at===16.35;
+ const approaching=errand&&distance(c,spot)>.12;
+ const awake=d<(approaching?1.09:c.visiting?2.76:3.1)&&Math.abs(cat.y)<1.6;
  c.sleeping=false;
  if(spot!==c.stop){
   c.path=null;c.stop=spot;c.settled=0;c.visiting=0;
@@ -116,7 +120,7 @@ export function updateRoutine(c,S,dt){
  }
  // A familiar face can come a little closer for a hello. Never attach a
  // companion without an invitation, or pull a sleeper out of a nap.
- if(!c.departing&&!c.visiting&&!c.helloDelay&&!S.companion&&S.friends.has(c.id)&&
+ if(!errand&&!c.departing&&!c.visiting&&!c.helloDelay&&!S.companion&&S.friends.has(c.id)&&
     d>=3.1&&d<5.2&&cat.y<.2&&cat.speed<.5&&spot.pose!=='nap'&&!cat.sleeping){
   streets??=outdoorPaths();
   if(streets.clear(c,cat)){
@@ -200,7 +204,7 @@ export function portFriends(c,S,dt,call){
   c.eating=Math.max(0,Math.min(1,(c.eating||0)+(snack?1:-1)*dt*6));
   if(snack&&nearby&&p.snack!==S.day){p.snack=S.day;call(c,'A crumb for me?',2.36)}
  }
- if(c.id===3&&nearby&&c.stop?.place==='Pescatori'&&distance(c,c.stop)<.3&&p.pip!==S.day){
+ if(c.id===3&&nearby&&c.stop?.place==='Pescatori'&&distance(c,c.stop)<1.23&&p.pip!==S.day){
   p.pip=S.day;c.hop=.51;c.happy=1.47;call(c,'Two bells means fish!',2.4)
  }
  if(c.id===1){
