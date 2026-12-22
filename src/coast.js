@@ -43,6 +43,7 @@ export function paving(){
    block.rotation.y=(w>d?0:PI/2)+i%2*PI+.005*sin(i*2.3)
   }
  }
+ return map
 }
 const boats=[],gulls=[],flashes=[];
 function sailBoat(x,z,scale,angle,color,length=scale){

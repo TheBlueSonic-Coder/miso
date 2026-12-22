@@ -224,14 +224,15 @@ export function house(x,z,W,D,rot=0,c=pick(paint),sh=pick(shades),store='',heigh
     for(let l of [-1,0,1])box(a,panes[2],.962+l*.847,1.51,front+.232,.759,1.929,.044);
     awning(a,.22,front,2*half-.374,store==='Limone'?0xffba27:store==='Caffè Sole'?0xe94838:sh,3.58);
     sign(a,store==='Caffè Sole'?.65:.42,4.054,front+.164,store,2.81,store==='Caffè Sole'?'#a02e26':'#166979')
-   }else if(half>3.1)windowAt(a,half*.622,1.96,front,sh,true,false);
+   }else if(half>3.1&&flowers!=='nets')windowAt(a,half*.622,1.96,front,sh,true,false);
    if(flowers)vine(a,-half+.314,3.53,front+.296,half*1.239,3.184,flowers==='arch');
-   if(!flowers||half>3)pot(a,store?-half+.333:-1.4,front+.51,R(.81,1.16),true);
+   if((!flowers||half>3)&&flowers!=='nets')pot(a,store?-half+.333:-1.4,front+.51,R(.81,1.16),true);
   }else if(j===2)door(a,.31,front,sh);
   else windowAt(a,0,1.984,front,sh,rng()<.53,false);
   if(h>=5.4){
    const yy=store?h-1.627:h-1.72;
    for(let u of (half>2.94?[-half*.472,half*.472]:[0])){
+    if(!j&&flowers==='nets'&&u>0)continue;
     windowAt(a,u,yy,front,sh,rng()<.42,rng()<.27)
    }
    if(h>8.3)windowAt(a,0,yy-2.78,front,sh,true,true)

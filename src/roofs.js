@@ -1,4 +1,5 @@
 import {moving} from './motion.js';
+import {netZ} from './quayside.js';
 import {leaf,bud,bloom} from './mould.js';
 import {town,group,box,rock,cyl,orb,line,PI,TAU,cos,sin,wall,buildings,clamp,lerp} from './engine.js';
 
@@ -8,7 +9,8 @@ export const routes=[
  [7,8,'z',-29.4,true],[8,13,'z',-29.6],[13,14,'z',-28,true],[14,15,'x',33.3,true],
  [0,11,'z',-7.5],[0,3,'x',11.4,true],[3,4,'z',9.45],[4,5,'z',10.9],
  [3,12,'z',8.55],[4,9,'x',5.7],[9,10,'x',6.65],[10,17,'z',29,true],
- [17,16,'x',19.55,true],[16,12,'x',20.85]
+ [17,16,'x',19.55,true],[16,12,'x',20.85],
+ [7,18,'x',-5.46,true],[18,19,'x',-6.21],[19,20,'z',-47.5,true],[18,21,'z',-37.55]
 ];
 export const perches=[],trellises=[],jumps=[],beams=[];
 const rope=0xf0c283,teal=0x158f95,cream=0xfff5d6,oak=0xa8572a,light=0xe19347;
@@ -17,14 +19,14 @@ function paw(p,x,y,z,s,color=cream){
  orb(g,color,0,-.073,0,.264,.19,.06);
  for(let i of [-1.5,-.5,.5,1.5])orb(g,color,i*.189,.233-Math.abs(i)*.09,0,.081,.107,.05).rotation.z=-i*.25;
 }
-function trellis(index,side,at){
+function trellis(index,side,at,net=false){
  const h=buildings[index],dx=side==='e'?1:side==='w'?-1:0,dz=side==='s'?1:side==='n'?-1:0;
  const x=dx?h.x+dx*h.w/2:at,z=dz?h.z+dz*h.d/2:at;
  const y=h.block.surface(x,z);
  const g=group(town,x+dx*.31,0,z+dz*.31,Math.atan2(dx,dz));
  for(const i of [-1,1]){
   box(g,oak,i*.638,y*.5,0,.107,y+.19,.157);
-  for(let j=0;j<y;j+=.58){
+  for(let j=0;!net&&j<y;j+=.58){
    const u=i*(.647+.097*sin(2*j)),f=j+.322;
    leaf(g,j%2<1?0x488249:0x84a634,u,f,.096,.367,-i*(.447+.28*sin(6*j)));
    if(j%3<1.6){
@@ -33,14 +35,22 @@ function trellis(index,side,at){
    }
   }
  }
- for(let j=.29;j<y;j+=.488)box(g,light,0,j,.026,1.373,.103,.146,.062);
+ if(net){
+  // Diamond-knotted trammel net held away from the plaster by oak pegs.
+  for(let n=0;n<14;n++)for(let i=0;i<4;i++){
+   const a=-.64+i*.32,h=.14+n*(y-.21)/14;
+   line(g,n%3?rope:cream,[a,h,.095],[a+.32,h+(y-.21)/14,.091],.027,.027,6);
+   line(g,rope,[a+.32,h,.091],[a,h+(y-.21)/14,.095],.025,.025,6);
+   if(i===0||i===3)orb(g,n%3===0?0xf26738:rope,i===0?-.67:.67,h,.147,.092,.122,.092,8)
+  }
+ }else for(let j=.29;j<y;j+=.488)box(g,light,0,j,.026,1.373,.103,.146,.062);
  for(let j of [.26,y-.65]){
   box(g,teal,0,j+.59,.165,.971,.817,.11,.114);
   paw(g,0,j+.57,.244,1)
  }
  const bottom={x:x+dx*1.073,z:z+dz*1.073,y:0},top={x:x-dx*.994,z:z-dz*.994};
  top.y=h.block.surface(top.x,top.z);
- trellises.push({id:index,dx,dz,x,z,y,top,bottom})
+ trellises.push({id:index,dx,dz,x,z,y,top,bottom,net})
 }
 function landingPoint(h,axis,lane,s){
  const x=axis==='x'?h.x+s*(h.w*.5-.88):lane,z=axis==='z'?h.z+s*(h.d*.5-.88):lane;
@@ -131,6 +141,7 @@ export function roofDetails(){
  trellis(0,'e',8.67);trellis(3,'w',10.14);trellis(6,'n',-21.7);
  trellis(9,'n',18.4);trellis(13,'e',20.21);trellis(12,'s',9.21);
  trellis(8,'e',10.62);trellis(17,'w',22.1);
+ trellis(18,'w',netZ,true);
  routes.forEach(connect);
  hideaway(2,'Harbour Hideaway');hideaway(4,'Café Canopy');hideaway(7,'Market Loft');
  hideaway(15,'Sunset Corner');hideaway(12,'Windmill Watch');hideaway(10,'Lemon Lookout')
@@ -142,8 +153,8 @@ export function roofChoices(cat){
   if(d<range&&Math.abs(cat.y-point.y)<.85)list.push({point,kind,label,target,info,score:d/range})
  };
  for(let t of trellises){
-  offer(t.bottom,1.89,'up','Climb the trellis',t.top,t);
-  offer(t.top,1.26,'down','Climb down',t.bottom,t)
+  offer(t.bottom,1.89,'up',t.net?'Climb the net':'Climb the trellis',t.top,t);
+  offer(t.top,1.26,'down',t.net?'Climb down the net':'Climb down',t.bottom,t)
  }
  for(const {a,b} of jumps){
   offer(a,1.69,'leap','Leap across',b);offer(b,1.69,'leap','Leap across',a)

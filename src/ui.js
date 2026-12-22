@@ -1,5 +1,6 @@
 import {buildings,clamp,cos,sin,TAU,PI,zones} from './engine.js';
 import {shoreDistance,inCove} from './shore.js';
+import {quay,inPort,landing} from './quayside.js';
 import {entrance} from './cafe.js';
 import {fishData} from './world.js';
 import {trellises,perches,jumps,beams} from './roofs.js';
@@ -166,12 +167,16 @@ export function bindControls(S,menu,interact,meow,jump,release,cancel){
 }
 function drawMap(S,high,local=false){
  const c=$('#mapview'),g=c.getContext('2d');g.scale(2,2);
- const sx=6.45,sz=5.35,u=x=>291+x*sx,k=z=>163+z*sz;
+ const sx=5.87,sz=5.35,u=x=>315+x*sx,k=z=>163+z*sz;
  function rect(x,y,w,h,fill,r=0){g.fillStyle=fill;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
  function dot(x,y,r,fill){g.fillStyle=fill;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}
  rect(0,0,600,464,'#66cddd',26);
  for(let j=0;j<65;j++){let x=(j*109+14)%599,y=(j*157+8)%463;rect(x,y,13,2,'#94e1e2',1)}
- rect(58,64,466,328,'#a5ede1',23);
+ rect(u(-34)-12,64,68*sx+24,328,'#a5ede1',23);
+ g.beginPath();
+ for(const [x,z] of quay)g.lineTo(u(x),k(z));
+ g.closePath();g.lineJoin='round';g.lineWidth=8;g.strokeStyle='#a5ede1';g.stroke();
+ g.fillStyle='#ffce93';g.fill();
  // Follow the physical coastline, including the two outcrops and inlet.
  for(let i=0;i<238;i++){
   const x=7+i/6.4;
@@ -231,6 +236,12 @@ function drawMap(S,high,local=false){
   })
  }else for(const a of S.people)reserve(u(a.x),k(a.z)-6,22,18);
  reserve(u(21.34),k(41.52),22,5);
+ label('Pescatori',u(-42.7),k(-19.1),'#72413a');
+ if(!local){
+  g.save();g.translate(u(landing.x-4.7),k(landing.z));
+  g.fillStyle='#087a88';g.beginPath();g.ellipse(0,0,13,5,0,0,TAU);g.fill();
+  rect(-7,-2,9,4,'#fff3cb',2);g.restore()
+ }
  for(let [x,z,name] of [[-5,-19,'Porto Miao'],[-23,10.2,'Market Lane'],[24,-13.5,'Lemon Grove'],[0,-1.5,'Piazza del Sole'],[-16,28.5,'Sunset Terrace'],[.5,38.5,'Windmill Park'],[25.3,47.27,'Cala dei Limoni'],[0,16.5,'Via del Vento']]){
   label(name,u(x),k(z)-4.5,'#5f4839')
  }
@@ -239,7 +250,7 @@ function drawMap(S,high,local=false){
    const x=u(p.x),y=k(p.z);
    dot(x,y,11,'#fff8eb');dot(x,y,9,p.active?p.colour:'#8b8072');
    g.font='bold 13px Nunito';g.textAlign='center';g.fillStyle='white';g.fillText(p.active?p.name[0]:'z',x,y+4);
-   const tx=p.id===0?363:p.id===3?254:x,ty=p.id===0?Math.max(216,y+5):p.id===3?y+4:y-14;
+   const tx=p.id===0?u(11):p.id===3?u(-6):x,ty=p.id===0?Math.max(216,y+5):p.id===3?y+4:y-14;
    if(p.id===0||p.id===3){
     const side=p.id===0?1:-1;
     g.beginPath();g.strokeStyle=p.colour;g.lineWidth=1.5;g.moveTo(x+side*10,y);g.lineTo(tx-side*4,ty-4);g.stroke()
@@ -279,7 +290,7 @@ function drawMap(S,high,local=false){
    dot(x,y,10,'#fff9e9');dot(x,y,8,S.feathers.has(p.id)?'#619367':'#127e94');g.font='bold 13px Nunito';g.fillStyle='white';g.textAlign='center';
    g.fillText(S.home===p.id?'♥':S.feathers.has(p.id)?'✓':'★',x,y+4)
   }
-  g.font='600 15px Fredoka, sans-serif';g.fillStyle='#225065';g.fillText('Porto Miao',271,81)
+  g.font='600 15px Fredoka, sans-serif';g.fillStyle='#225065';g.fillText('Porto Miao',308,81);g.fillText('Net loft',u(-41),k(-19))
  }
  g.save();g.translate(u(here.x),k(here.z));g.rotate(-S.yaw-(S.insideCafe?PI/2:0));g.beginPath();g.moveTo(0,-13);g.lineTo(-8,8);g.lineTo(0,5);g.lineTo(8,8);g.closePath();g.strokeStyle='#ffffff';g.lineWidth=4;g.stroke();g.fillStyle='#1c4677';g.fill();g.restore()
 }
@@ -350,6 +361,8 @@ function townLife(S,p,menu,save){
  <div class="message"><div><strong>${S.bond===4?'Home at Caffè Sole':'Miso & Sofia'}</strong><span class="link">${[1,2,3,4].map(i=>'<svg style="color:'+(S.bond>=i?'#ed615c':'#dac4af')+'"><use href="#heart"/></svg>').join('')}</span></div>${hint(S)}<br>${S.insideCafe?"Use the Piazza door to reach the outdoor window seat.":"Look for the paw on the blue door under the striped awning to go inside."}</div>
  <div class="piazza"><strong>Caffè Sole</strong> · ${service(S)}
  <small>${birdHours(S.hour)?'Prowl to get closer to the pigeons. Try a meow by the tables.':'Look for fireflies near the fountain and in Windmill Park.'}</small></div>
+ <div class="piazza" id="portLife"><strong>Borgo dei Pescatori</strong>
+ <div class="flow"><span>Look for a net with teal paw marks above the inlet.</span><button id="portGate">Visit port</button></div></div>
  <div class="piazza" id="coastLife"><strong>Cala dei Limoni</strong> · ${S.shellCount()} of 5 shells
  <small>${S.shellCount()===5?'Your garland hangs under the blue boat until tomorrow.':S.hour>=5.48&&S.hour<9.73?'Follow the boardwalk to the fisherman mending his nets.':S.hour>=10.8&&S.hour<17.7?'Look for little mounds by the sandcastle and along the shore.':S.hour>=18.56&&S.hour<20.94?'Watch the crabs scuttle home as the lanterns come on.':'Walk through Windmill Park and follow the steps down to the beach.'}</small>
  <div class="flow"><span>Shells reset at midnight or on reload.</span><button id="beachGate">Visit beach</button></div></div>
@@ -359,6 +372,7 @@ function townLife(S,p,menu,save){
  $('#hold').onclick=()=>{S.still=!S.still;save();$('#hold').textContent=S.still?'Resume clock':'Hold clock'};
  $('#neighbourMap').onclick=()=>menu('locals');
  $('#beachGate').onclick=S.visitBeach;
+ $('#portGate').onclick=S.visitPort;
  if($('#visitCafe'))$('#visitCafe').onclick=S.visitCafe
 }
 function adoption(S,p,menu){
@@ -418,6 +432,7 @@ export function showMenu(S,menu,save,home,reset){
   p.innerHTML+='<h1>Porto Miao</h1><p>Meet five cats and collect twelve golden fish. Walk with a friend or stop for a nap. Hearts refill when Miso slows down.</p><div class="guide">'+guide.map((a,i)=>i%2?'<b>'+a+'</b>':'<span>'+a+'</span>').join('')+'</div><div class="row"><button class="action" id="showMap">Town map</button><button class="action" id="sound">'+sound()+'</button></div><div class="row"><button class="action" id="home">Go to square</button><button class="action main" id="resume">Resume</button></div><div class="row"><button class="action" id="editKitty">Edit your cat</button><button class="action" id="reset">Your cats &amp; saves</button></div><div style="font-size:12px;color:#647466;margin-top:10px">'+(S.save?'Friends and fish save in this browser.':'Progress lasts until this tab closes.')+'</div>';
   p.querySelector('p').textContent=touch?'Tap Jump for a hop or hold and release for a long pounce. Tap the prompt to climb trellises and leap from teal arrows.':'Tap Space for a hop or hold and release to pounce. Press E at a trellis or teal arrows. Press X to say goodbye.';
   if(S.insideCafe)p.querySelector('p').textContent='Find the spoon on the checked table, sniff the pastries or hide in the lemon box. The blue Piazza door leads outside.';
+  else if(inPort(S.cat.x,S.cat.z))p.querySelector('p').textContent='Follow the boats to the landing, climb the net or walk under the Pescatori arch to Market Lane.';
   else if(inCove(S.cat.x,S.cat.z))p.querySelector('p').textContent=S.shellCount()===5?
    'You found all five shells! Curl up under the blue boat to see your garland.':
    'Look for shells in the sand. You’ve found '+S.shellCount()+' of 5 today. Visit the little pools or test the water by the foam.';
@@ -427,7 +442,8 @@ export function showMenu(S,menu,save,home,reset){
   btn('Journal',()=>menu('journal'));btn('Town life',()=>menu('life'));btn('Rooftops',()=>menu('roofs'));
   {
    const houses=document.createElement('div');houses.className='row';
-   houses.innerHTML='<button id="beach" class="action">Visit beach</button>'+(S.home!=null?'<button id="roofHome" class="action">Rooftop home</button>':'')+(S.bond===4?'<button class="action" id="visitCafe">Caffè Sole</button>':'');
+   houses.innerHTML='<button id="port" class="action">Visit port</button><button id="beach" class="action">Visit beach</button>'+(S.home!=null?'<button id="roofHome" class="action">Rooftop home</button>':'')+(S.bond===4?'<button class="action" id="visitCafe">Caffè Sole</button>':'');
+   houses.querySelector('#port').onclick=S.visitPort;
    extra.after(houses);$('#beach').onclick=S.visitBeach;if($('#visitCafe'))$('#visitCafe').onclick=S.visitCafe;if($('#roofHome'))$('#roofHome').onclick=S.recall
   }
   p.lastElementChild.textContent=S.save?'Your progress saves in this browser.':'Progress lasts until this tab closes.';

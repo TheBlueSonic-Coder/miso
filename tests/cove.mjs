@@ -127,7 +127,7 @@ export async function cove({p,tick,shot:snap,shots,walk,graphics}){
   assert.ok((await state()).shots>0,'Sand footsteps');
   if(phone)await click('#status');else await p.keyboard.press('k');
   await live(0,'in the cat editor');
-  assert.equal(await p.locator('#wordmark b').textContent(),'PAWS IN THE SAND · C9');
+  assert.equal(await p.locator('#wordmark b').textContent(),'WHEN THE BOATS COME IN · C10');
   await p.keyboard.press('Escape');await tick(141);await live(1,'after editing');
   await p.keyboard.press('Escape');await live(0,'in the menu');
   await click('#sound');await p.keyboard.press('Escape');await tick();

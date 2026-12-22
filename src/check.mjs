@@ -18,15 +18,15 @@ checkAnimation(mod.exports);
 const walkers=mod.exports.createPeople(),patrons=mod.exports.createCustomers(),visitors=mod.exports.beachGuests();buildTown(walkers,patrons,visitors);
 checkScenery(mod.exports);checkBeach(mod.exports);checkBeachActions(mod.exports);checkBeachDay(mod.exports,visitors);
 console.log('Solids',blocks.length,'interactions',spots.length);
-const grid=4,w=344,h=332,cells=new Float32Array(w*h).fill(-5),done=new Uint8Array(cells.length);
+const grid=4,w=392,h=332,cells=new Float32Array(w*h).fill(-5),done=new Uint8Array(cells.length);
 for(let i=0;i<cells.length;i++){
- let x=(i%w)/grid-40,z=Math.floor(i/w)/grid-28;
+ let x=(i%w)/grid-52,z=Math.floor(i/w)/grid-28;
  if(onLand(x,z,.324)){
   let h=floorAt(x,z,20,.324);
   cells[i]=mod.exports.support(x,z,20,.324)?.kind==='beam'?floorAt(x,z,5,.324):h
  }
 }
-let index=(x,z)=>Math.round((x+40)*grid)+w*Math.round((z+28)*grid);
+let index=(x,z)=>Math.round((x+52)*grid)+w*Math.round((z+28)*grid);
 const todo=[index(0,9)];done[todo[0]]=1;
 for(let k=0;k<todo.length;k++){
  let i=todo[k];
@@ -35,7 +35,7 @@ for(let k=0;k<todo.length;k++){
  }
 }
 function reach(x,z,r,height){
- for(let i of todo)if(Math.hypot(i%w/grid-40-x,Math.floor(i/w)/grid-28-z)<r&&Math.abs(cells[i]-height)<1.285)return true;
+ for(let i of todo)if(Math.hypot(i%w/grid-52-x,Math.floor(i/w)/grid-28-z)<r&&Math.abs(cells[i]-height)<1.285)return true;
  return false
 }
 for(let [x,z,y] of fishData){
@@ -66,7 +66,7 @@ const {perches,trellises,jumps,beams,buildings,roofChoices,routes,startRoute,upd
   assert.equal(street.clear({x:x+.01,z},{x,z}),free,'Street grid at '+x+', '+z)
  }
 }
-assert.equal(buildings.length,18);assert.equal(perches.length,6);assert.equal(trellises.length,8);
+assert.equal(buildings.length,22);assert.equal(perches.length,6);assert.equal(trellises.length,9);
 let linked=new Set([0]);
 for(let i=0;i<buildings.length;i++)for(let [a,b] of routes)if(linked.has(a)||linked.has(b)){linked.add(a);linked.add(b)}
 assert.equal(linked.size,buildings.length);
