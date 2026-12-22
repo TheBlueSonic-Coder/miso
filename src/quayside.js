@@ -8,7 +8,7 @@ export const quay=[
 export const portName='Borgo dei Pescatori';
 export const inPort=(x,z)=>x< -33.95&&z<=6.72;
 export const portGate={x:-35.44,z:-13.01,y:0};
-export const landing={x:-42.06,z:-10.32};
+export const landing={x:-41.91,z:-11.88};
 export const loft={x:-38.28,z:-5.3,width:5.56,depth:7.34};
 export const netZ=-3.43;
 const edges=quay.slice(1).map(([u,v],i)=>{

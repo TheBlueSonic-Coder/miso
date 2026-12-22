@@ -41,7 +41,7 @@ export function castShadows(cats,people,customers){
  spread=.049+.00135*look.shadow;
  shapes.material.opacity=clamp((sun.intensity-.29)*.205,.041,.458)*(1-.00229*look.shadow);
  shapes.count=0;
- for(const a of cats)if(a.visible&&!a.base&&!a.hiding&&a.y<1.7){
+ for(const a of cats)if(a.visible&&!a.base&&!a.hiding&&!a.inBasket&&a.y<1.7){
   const s=a.bodySize;
   shadow(a.torso,.759*s,.38);shadow(a.torso,.736*s,-.23);shadow(a.head,.929*s);
   for(const leg of a.legs)if(leg.b===-1)shadow(leg.lower,.312*s)

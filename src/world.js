@@ -2,6 +2,7 @@ import {buildBeach} from './beach.js';
 import {buildBorgo} from './borgo.js';
 import {buildPortProps} from './port-props.js';
 import {clotheslines} from './breeze.js';
+import {buildCart} from './fish-cart.js';
 import {buildings} from './engine.js';
 import {moving} from './motion.js';
 import {T,town,mesh,orb,cyl,ring,group,box,PI,TAU,cos,sin,R,rng,pick,wall,shade,blockShade,spot,geo,batch} from './engine.js';
@@ -172,7 +173,7 @@ export const catData=[
 ];
 import {buildResidents} from './residents.js';
 import {createPeople} from './neighbours.js';
-export function buildTown(people=createPeople(),customers=[],visitors=[]){
+export function buildTown(people=createPeople(),customers=[],visitors=[],walkers=[]){
  const pavingMap=paving();scenery();quay();delivery(town,piazzaBox);
  // The seafront piazza and its cafés.
  house(-9.14,9.43,7.52,8.2,PI/2,0xffe3aa,blue,'',7.63,'arch');
@@ -257,7 +258,7 @@ export function buildTown(people=createPeople(),customers=[],visitors=[]){
  scratchPost(-3.76,11.39,sea);scratchPost(-23.74,8.67,red);
  scratchPost(24.62,.08,blue);scratchPost(3.29,28.15,red);
  buildBorgo(pavingMap);buildPortProps(buildings[18]);clotheslines();
- roofDetails();evening();buildResidents(people,customers,visitors);buildBeach();batch(town)
+ roofDetails();evening();buildResidents(people,customers,[...visitors,...walkers]);buildBeach();buildCart();batch(town)
 }
 export function worldTick(t){
  coastTick(t);blades.rotation.z=t*.345;

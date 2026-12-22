@@ -393,7 +393,7 @@ export class Cat{
   this.bank=lerp(this.bank||0,airborne||climb?0:turnRate*pace*.028,1-Math.exp(-dt*7));
   const investigating=active==='sniff'&&still;
   this.sniff=lerp(this.sniff||0,investigating?1:0,blend);
-  this.peek=lerp(this.peek||0,this.hiding?1:0,blend);
+  this.peek=lerp(this.peek||0,this.hiding||this.inBasket?1:0,blend);
   const sniff=this.sniff,peek=this.peek;
   const scentPhase=(this.trick?phase:t)*14.7;
   const breathe=sin(scentPhase)*sniff,curious=this.curious&&still&&!active&&!this.hiding;
@@ -453,12 +453,12 @@ export class Cat{
   const floor=this.preview?this.y:base?heightAt(base,this.x,this.z):terrain(this.x,this.z);
   const sand=!base&&!this.preview&&inCove(this.x,this.z);
   const at=(x,z)=>sand?terrain(x,z):base?.surface?.(x,z)??floor;
-  this.base=base;this.floor=floor;this.pawsDown=!airborne&&climb<.1;
+  this.base=base;this.floor=floor;this.pawsDown=!airborne&&climb<.1&&!this.inBasket;
   if(!this.preview)for(const b of [this.blob,this.contact]){
    b.position.set(this.x,floor+(base?.kind==='deck'?.075:base?.house?.047:.022),this.z);
    b.rotation.set(-PI/2-Math.atan((at(this.x,this.z+.07)-at(this.x,this.z-.07))/.14),0,Math.atan((at(this.x+.07,this.z)-at(this.x-.07,this.z))/.14),'ZXY');
    if(!base?.surface&&!sand)b.rotation.set(-PI/2,this.yaw,0,'YXZ');
-   b.visible=climb<.1&&(b===this.blob||this.y-floor<.35)
+   b.visible=!this.inBasket&&climb<.1&&(b===this.blob||this.y-floor<.35)
   }
   for(const {a,b,upper,heel,lower,paw} of this.legs){
    const fore=b===-1;

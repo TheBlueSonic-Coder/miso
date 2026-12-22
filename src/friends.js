@@ -67,7 +67,7 @@ export function walkTrail(c,cat,dt,rest,restPoint=null){
   if(d>.03){
    const nx=-dz/d,nz=dx/d;
    if((nx*c.offsetX+nz*c.offsetZ)*c.side<-.35)c.side*=-1;
-   const r=d<1.6?1.88:1.43;
+   const r=cat.cart?1.91:d<1.6?1.88:1.43;
    tx=nx*c.side*r;tz=nz*c.side*r
   }
  }
@@ -127,7 +127,7 @@ function trace(c,cat,dt,rest,restPoint){
  let trailLength=0;
  // Wait for the leader to clear a climb. Once committed, finish the crossing
  // instead of stopping halfway up the trellis or in the air.
- const spacing=finishRoute?0:resting?standingGap:followGap;
+ const spacing=finishRoute?0:resting?standingGap:cat.cart?3.51:followGap;
  for(let i=1;i<list.length&&trailLength<spacing+1;i++)trailLength+=dist(list[i-1],list[i]);
  while(list.length>1&&budget>0){
   const a=list[1],d=dist(c,a);

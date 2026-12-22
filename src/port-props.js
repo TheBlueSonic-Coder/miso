@@ -147,7 +147,7 @@ export function buildPortProps(h){
  lookout.y=h.block.surface(loft.x,loft.z)+.162;
  for(const [x,z] of [[-46.67,-12.021],[-43.98,-11.99],[-44.14,-8.323],[-48.89,-8.27],[-41.08,-15.66],[-36.81,-15.65],[-48.87,4.32]])mooring(x,z);
  ropeBed();makeBell();
- const hamperBase=group(town,hamper.x+.338,0,-.861,0,'wood');
+ const hamperBase=group(town,hamper.x+.06,0,-.914,0,'wood');
  for(let i=0;i<3;i++){
   rolled(hamperBase,i%2?wheat:oak,0,.117+i*.193,0,1.072,.223,1.034,.079);
   sardine(hamperBase,-.011,.662,.22*(i-1),i%2?3:.1,.69)

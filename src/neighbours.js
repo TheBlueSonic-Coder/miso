@@ -1,4 +1,5 @@
 import {PI,sin,cos} from './engine.js';
+import {fishShift} from './promenade.js';
 // The anchor is a waypoint on the resident's own route. Change duties
 // without moving the resident instantly, except on a clock skip or load.
 export const duties=[
@@ -97,7 +98,7 @@ export function createPeople(){
  return locals.map((person,id)=>{
   const [x,z]=person.path[0];
   return {...person,id,x,z,y:person.y||0,point:0,wait:id===0?14:1.7+id,step:0,angle:id===3?PI/2:id===1?0:-.44,
-   greet:0,speed:0,talk:0,pet:0,active:false,carry:id===1,visiting:false,duty:null,work:0}
+   greet:0,speed:0,talk:0,pet:0,active:false,carry:id===1,visiting:false,duty:null,work:0,wharf:null}
  })
 }
 export function movePeople(people,S,dt){
@@ -106,7 +107,8 @@ export function movePeople(people,S,dt){
   p.greet=Math.max(0,p.greet-dt);p.talk=Math.max(0,p.talk-dt);p.pet=Math.max(0,p.pet-dt);
   p.speed=0;
   const close=Math.hypot(S.cat.x-p.x,S.cat.z-p.z);
-  if(!p.active){p.visiting=false;p.duty=null;p.work=0;continue}
+  if(!p.active){p.visiting=false;p.duty=null;p.work=0;p.wharf=null;continue}
+  if(p.id===1&&S.port&&fishShift(p,S,dt))continue;
   shift(p,S,dt);
   const attention=close<2.6&&S.cat.y<2.32||p.talk>0;
   if(attention&&!p.visiting)p.greet=1.27;

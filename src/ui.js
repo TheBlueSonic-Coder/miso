@@ -1,6 +1,7 @@
 import {buildings,clamp,cos,sin,TAU,PI,zones} from './engine.js';
 import {shoreDistance,inCove} from './shore.js';
 import {quay,inPort,landing} from './quayside.js';
+import {portNews} from './express.js';
 import {entrance} from './cafe.js';
 import {fishData} from './world.js';
 import {trellises,perches,jumps,beams} from './roofs.js';
@@ -69,6 +70,7 @@ export function playSound(type){
   a.connect(b);b.connect(ctx.destination);a.start(now);a.stop(now+len+.03)
  }
  switch(type){
+  case 'landing':for(const delay of [0,.336]){bell(807,798,.871,delay,.064);bell(1629,1622,.564,delay,.024);bell(2454,2460,.218,delay,.013)}break;
   case 'coin':case 'win':(type==='coin'?[784,1175,1568]:[523,659,784,1047,1319,1568]).forEach((f,i)=>bell(f,f,.52,i*.086,.105));break;
   case 'chime':[523,784,1046].forEach((f,i)=>bell(f,f,.83,.15*i,.063));break;
   case 'jump':bell(268,629,.253,0,.055);break;
@@ -362,7 +364,7 @@ function townLife(S,p,menu,save){
  <div class="piazza"><strong>Caffè Sole</strong> · ${service(S)}
  <small>${birdHours(S.hour)?'Prowl to get closer to the pigeons. Try a meow by the tables.':'Look for fireflies near the fountain and in Windmill Park.'}</small></div>
  <div class="piazza" id="portLife"><strong>Borgo dei Pescatori</strong>
- <div class="flow"><span>Look for a net with teal paw marks above the inlet.</span><button id="portGate">Visit port</button></div></div>
+ <div class="flow"><span>${portNews(S)}</span><button id="portGate">Visit port</button></div></div>
  <div class="piazza" id="coastLife"><strong>Cala dei Limoni</strong> · ${S.shellCount()} of 5 shells
  <small>${S.shellCount()===5?'Your garland hangs under the blue boat until tomorrow.':S.hour>=5.48&&S.hour<9.73?'Follow the boardwalk to the fisherman mending his nets.':S.hour>=10.8&&S.hour<17.7?'Look for little mounds by the sandcastle and along the shore.':S.hour>=18.56&&S.hour<20.94?'Watch the crabs scuttle home as the lanterns come on.':'Walk through Windmill Park and follow the steps down to the beach.'}</small>
  <div class="flow"><span>Shells reset at midnight or on reload.</span><button id="beachGate">Visit beach</button></div></div>
