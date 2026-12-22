@@ -1,5 +1,6 @@
-import {T,v,PI,clamp,lerp,cos,sin,onLand,inside,nearbyBlocks} from './engine.js';
+import {T,v,PI,clamp,lerp,cos,sin,onLand,inside,nearbyBlocks,viewDistance} from './engine.js';
 import {landing} from './quayside.js';
+import {curvedLeap} from './roofs.js';
 import {dayLength} from './summer.js';
 
 // Centripetal curves keep the two tight bends inside the market street.
@@ -24,25 +25,71 @@ export function cartPoint(f,back=false){
  const angle=Math.atan2(to.x-from.x,to.z-from.z)+(back?PI:0);
  return {x:lerp(a.x,b.x,i-n),z:lerp(a.z,b.z,i-n),angle}
 }
-function clear(x,z){
- return onLand(x,z,.369)&&!nearbyBlocks(x,z,.4).some(b=>b.top>.05&&b.bottom<1.37&&inside(b,x,z,.409))
-}
-export function dismount(cart,friend,neighbours=[]){
+// Evaluate only when the rider gets out. A paw-sized walking radius can
+// put the head through a shutter. Allow for the settled pose as well as
+// the flight past the porter, and favour a clear line back to the camera.
+export function dismount(cart,friend,neighbours=[],view){
+ const {x:cx,z:cz,angle}=cart,sideX=cos(angle),sideZ=-sin(angle);
+ const walls=nearbyBlocks(cx,cz,4).filter(b=>b.top>.05&&b.bottom<1.79&&inside(b,cx,cz,4));
+ const clear=(x,z,r)=>!walls.some(b=>inside(b,x,z,r));
+ const pitch=(view?.pitch??.335)+.08,flat=cos(pitch);
  let best,score=Infinity;
- for(const k of [1,-1,1.49,-1.49,.61,-.61,0,2])for(const gap of [1.94,1.63,2.12,1.36]){
-  const a=cart.angle+k*PI*.5,dx=sin(a)*gap,dz=cos(a)*gap;
-  const x=cart.x+dx,z=cart.z+dz;
-  if(!clear(x,z)||!clear(cart.x+dx*.62,cart.z+dz*.62))continue;
-  let rating=2*Math.abs(Math.abs(k)-1)+Math.abs(gap-1.94);
-  if(friend)rating+=Math.max(0,2.3-Math.hypot(x-friend.x,z-friend.z));
-  if(cart.f>.98&&cart.turn<.1&&k>0)rating+=.57;
-  for(const p of neighbours)if(p.active&&!p.indoors&&p.y<1){
-   const d=Math.hypot(x-p.x,z-p.z);
-   if(d<1.62)rating+=(1.62-d)*4
+ // Start with a short sideways jump. In the alley use the space that
+ // opens up behind the wheels and turn lengthwise before the paws land.
+ for(const angleStep of [1,1.26,1.4,1.5,1.6,1.68,1.74,.76,.62,.48,.36])for(const sign of [1,-1]){
+  const offset=angleStep*PI*.5,a=angle+sign*offset,dx=sin(a),dz=cos(a);
+  for(const gap of [1.94,1.63,2.12,1.36,1.22]){
+   const side=gap*sin(offset);
+   let rating=2*Math.abs(angleStep-1)+Math.abs(gap-1.94)+Math.max(0,.996-side)*21;
+   const x=cx+dx*gap,z=cz+dz*gap;
+   if(rating>=score||!onLand(x,z,.369)||!clear(x,z,.41))continue;
+   if(!clear(x,z,.8))rating+=38;
+   if(!clear(x,z,1.08))rating+=.92;
+   if(angleStep<.8&&cart.speed>1)rating+=7;
+   if(cart.f>.98&&cart.turn<.1&&sign>0)rating+=.57;
+   if(friend)rating+=Math.max(0,2.3-Math.hypot(x-friend.x,z-friend.z));
+   for(const p of neighbours)if(p.active&&!p.indoors&&p.y<1){
+    const step=p.role==='porter'?cart.speed*.61:0;
+    const d=Math.hypot(x-p.x+sideZ*step,z-p.z-sideX*step);
+    if(d<1.62)rating+=(1.62-d)*4
+   }
+   if(rating>=score)continue;
+   let face=a+PI;
+   if(!clear(x+.8*dx,z+.8*dz,1.02)){
+    const along=angle+(angleStep<1?PI:0);
+    face=null;
+    for(const turn of [0,.47,-.47,.84,-.84]){
+     const b=along+turn*sign;
+     if(clear(x-.8*sin(b),z-.8*cos(b),.9)){face=b;rating+=.28+Math.abs(turn)*.37;break}
+    }
+    if(face==null){rating+=34;face=a+PI}
+   }
+   if(rating>=score)continue;
+   // Bow the leap away from the handles as the porter walks through.
+   const bend=angleStep>1.18?sign*Math.max(0,1.24-side*.5):0;
+   const start=view?.cat||{x:cx,z:cz};
+   const target={x,z,y:0,yaw:face},sample={};
+   const room=r=>{
+    target.bendX=sideX*r;target.bendZ=sideZ*r;
+    for(const t of [.27,.48,.67,.85]){
+     curvedLeap(sample,start,target,t);
+     if(!clear(sample.x,sample.z,.57)||
+       !clear(sample.x-.66*sin(sample.yaw),sample.z-.66*cos(sample.yaw),.68))return false
+    }
+    return true
+   };
+   if(!room(bend)){
+    rating+=1.32;
+    if(!room(bend*.57)&&!room(0))rating+=29
+   }
+   if(view?.yaw!=null){
+    const d=viewDistance({x,z,y:0},1.27,sin(view.yaw)*flat,sin(pitch),cos(view.yaw)*flat,5.54);
+    rating+=Math.max(0,3.86-d)*2.1+Math.max(0,2.75-d)*10
+   }
+   if(rating<score){best=target;score=rating}
   }
-  if(rating<score){best={x,z,y:0};score=rating}
  }
- return best||{x:cart.x,y:0,z:cart.z}
+ return best||{x:cx,z:cz,y:0,yaw:angle,bendX:0,bendZ:0}
 }
 export function newPort(){
  return {cart:{...cartPoint(0),elapsed:-1,turn:0,f:0,speed:0,roll:0},ride:null,bell:0,float:0,scatter:0,rode:0,
@@ -80,7 +127,7 @@ export function aboard(S){
  return true
 }
 export function leaveCart(S){
- const {cat,port}=S,spot=dismount(port.cart,S.companion,S.cast);
+ const {cat,port}=S,spot=dismount(port.cart,S.companion,S.cast,S);
  port.ride=null;cat.inBasket=false;cat.speed=cat.vy=0;
  return spot
 }

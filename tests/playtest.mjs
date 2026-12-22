@@ -23,6 +23,8 @@ run('port','phone','--port --touch --stop-motion');
 run('port','rotate','--port --touch --friends --rotate --stop-motion --auto');
 run('port','landscape','--port --touch --landscape --eco');
 run('port','phone-story','--port --story --touch --auto');
+run('port','interrupt','--port --interrupt --auto');
+run('port','compact','--port --interrupt --touch --rotate --auto --stop-motion');
 run('port','return','--port --frames');
 run('port','audio','--port --sounds --auto');
 run('port','high','--port --measure');
@@ -45,6 +47,12 @@ for(const [name,args] of [
 for(const time of ['morning','afternoon','dusk'])run('beach','visits-'+time,'--clay --cove --visits --'+time);
 run('beach','towels','--clay --cove --towels');
 for(const [name,args] of [
+ ['seated-evening','--postcards --large --dusk'],['seated-day','--postcards --large --afternoon'],
+ ['seated-phone','--postcards --touch --dusk'],['tour-first','--tour --morning'],
+ ['tour-day','--tour --afternoon'],['tour-night','--tour --night'],
+ ['tour-high','--tour --measure'],['tour-eco','--tour --measure --eco']
+])run('coast',name,'--clay --cove '+args,'cafe.mjs',args.includes('--measure'));
+for(const [name,args] of [
  ['groom','--groom'],['groom-stop','--groom --stop-motion'],['poses','--poses'],['poses-touch','--poses --touch'],
  ['outdoors','--scenery'],['outdoors-eco','--scenery --eco'],['outdoors-touch','--scenery --touch'],
  ['dusk','--sunset --large'],['dusk-touch','--sunset --touch --eco --quick --stop-motion'],
@@ -54,10 +62,17 @@ for(const suffix of ['c81','c8','c78','c7','c6','c51','c5']){
  const old='outputs/clay-'+suffix+'/Porto Miao.html';
  if(existsSync(old))checks.push({group:'archive',name:'from-'+suffix,file:'upgrade.mjs',args:['--native',old]})
 }
+run('graphics','square-800','','graphics.mjs',true);
+run('graphics','square-1280','--wide','graphics.mjs',true);
+run('graphics','auto-800','--trace','offline.mjs');
+run('graphics','auto-1280','--wide --trace','offline.mjs');
+run('graphics','auto-1920','--desktop --trace','offline.mjs');
+checks.push({group:'graphics',name:'software',file:'offline.mjs',args:[]});
+assert.equal(new Set(checks.map(c=>c.name)).size,checks.length);
 const selected=process.argv.slice(2);
 if(!selected.length)selected.push('port','core');
 const plan=checks.filter(c=>selected.includes(c.group)||selected.includes(c.name)||selected.includes('all'));
-assert.ok(plan.length,'Choose port, core, beach, scenery, archive, all or a check name');
+assert.ok(plan.length,'Choose port, core, beach, coast, scenery, archive, graphics, all or a check name');
 mkdirSync(root,{recursive:true});
 const results=join(root,'checks.json');
 const report=existsSync(results)?JSON.parse(readFileSync(results)):{game,checks:{}};

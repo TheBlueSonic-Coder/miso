@@ -169,6 +169,14 @@ export function startRoute(cat,choice){
  cat.route={...choice,from:{x:cat.x,y:cat.y,z:cat.z},elapsed:0,approach:distance/4.52,duration:kind==='leap'?.48+len*.078:1.62+Math.abs(target.y-point.y)*.082};
  cat.vy=cat.speed=0;
 }
+// Sample the same arc when selecting a landing and when animating it.
+// Turn the shoulders into the lane before the paws reach the paving.
+export function curvedLeap(cat,p,q,s){
+ const bow=4*s*(1-s),t=clamp((s-.14)/.74,0,1);
+ const yaw=Math.atan2(p.x-q.x,p.z-q.z),delta=q.yaw-yaw;
+ cat.x=lerp(p.x,q.x,s)+q.bendX*bow;cat.z=lerp(p.z,q.z,s)+q.bendZ*bow;
+ cat.yaw=yaw+Math.atan2(sin(delta),cos(delta))*t*t*(3-2*t)
+}
 export function updateRoute(cat,dt){
  const r=cat.route,{point:p,from:f,target:q,kind,approach,duration,info}=r;
  const time=(r.elapsed+=dt),jump=kind==='leap';
@@ -181,7 +189,9 @@ export function updateRoute(cat,dt){
  cat.yaw=kind==='down'?aim(q,p):aim(p,q);
  if(jump){
   const arc=r.arc??(1.52+Math.abs(q.y-p.y)*.21);
-  cat.x=lerp(p.x,q.x,s);cat.z=lerp(p.z,q.z,s);cat.y=lerp(p.y,q.y,s)+4*arc*s*(1-s);
+  if(r.alight)curvedLeap(cat,p,q,s);
+  else{cat.x=lerp(p.x,q.x,s);cat.z=lerp(p.z,q.z,s)}
+  cat.y=lerp(p.y,q.y,s)+4*arc*s*(1-s);
   cat.vy=(q.y-p.y+4*arc*(1-2*s))/duration;cat.speed=5;
  }else{
   const a=kind==='down'?1-s:s,t=clamp((a-.74)/.26,0,1);

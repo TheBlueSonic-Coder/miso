@@ -9,10 +9,22 @@ export async function pescatori({p,tick,shot:snap,shots,walk,graphics,ask}){
  const rotate=async()=>{
   if(!phone||!args.includes('--rotate'))return;
   const {width,height}=p.viewportSize();
+  // Chrome delivers the resize event independently from the stepped
+  // clock. Let the renderer resize before advancing the next game frame.
+  await p.evaluate(()=>{
+   window.rotationSeen=false;
+   addEventListener('resize',()=>{window.rotationSeen=true},{once:true})
+  });
   await p.setViewportSize({width:height,height:width});
+  await p.waitForFunction(()=>window.rotationSeen,null,{polling:20,timeout:4000});
   await tick(211);
   const box=await p.locator('#world').boundingBox();
-  assert.ok(Math.abs(box.width-height)<1&&Math.abs(box.height-width)<1,'Rotated view')
+  assert.ok(Math.abs(box.width-height)<1&&Math.abs(box.height-width)<1,'Rotated view');
+  const painted=await p.evaluate(()=>{
+   const canvas=document.getElementById('world');
+   return Math.abs(canvas.width/canvas.height-innerWidth/innerHeight)<.01&&window.dominant<.82
+  });
+  assert.ok(painted,'A painted frame at the rotated aspect ratio')
  };
  const shot=async name=>{
   await snap(name);
@@ -83,6 +95,50 @@ export async function pescatori({p,tick,shot:snap,shots,walk,graphics,ask}){
   await go('w',3.18);await use('Greet Luna');assert.ok(await p.locator('#buddy').isVisible())
  }
  await town();await click('#hold');await click('[data-hour="8"]');await tick(214);
+ if(args.includes('--interrupt')){
+  // A rider can leave at any point. Test an occupied save against a second
+  // cat with an established home, always in this browser's disposable book.
+  if(phone){await p.setViewportSize({width:375,height:667});await tick(219)}
+  const book=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('porto-miao-clay-c5')));
+  const startRide=async()=>{
+   await port();await go('w',5.21);await use('Ride the Sardine Express');
+   await coast(3260);await ask('Hop off')
+  };
+  const onFoot=async name=>{
+   await coast(1030);await shot(name);
+   assert.doesNotMatch(await p.locator('#ask').innerText(),/Hop off/);
+   await key('Space','#leap');await tick(289);await coast(710)
+  };
+  const pause=()=>key('Escape','#pauseBtn');
+  await startRide();await shot('small-ride');await rotate();await shot('sideways');
+  await use('Hop off');await onFoot('early');await rotate();
+  await hour(20);await port();await go('w',5.21);await shot('after-hours');
+  assert.doesNotMatch(await p.locator('#ask').innerText(),/Sardine Express/);
+  await town();assert.match(await p.locator('#panel').innerText(),/cart is resting/);
+  await click('[data-hour="8"]');await tick(241);
+  await startRide();await hour(12);await onFoot('time-skip');
+  await hour(8);await startRide();await pause();await click('#reset');
+  const original=(await book()).slots[0];
+  const cat={...original,look:{...original.look,name:'Fico'},day:24,hour:8,still:true,home:2,feathers:[1,2]};
+  await p.locator('#incoming').setInputFiles({name:'Fico.json',mimeType:'application/json',
+   buffer:Buffer.from(JSON.stringify({game:'Porto Miao',edition:4,cat}))});
+  await p.getByText('Imported Fico into save 2.').waitFor();
+  const select=i=>click('#slots .slot:nth-child('+i+')');
+  await select(2);await onFoot('switched');assert.equal(await p.locator('#name b').innerText(),'Fico');
+  const first=(await book()).slots[0];
+  for(const k of ['cart','port','ride','rode','delivery','inBasket'])assert.ok(!(k in first));
+  await hour(20);await lane();await use('Climb the net');await coast(3132);
+  await go('w',1.76);await go('a',1.81);await use('Nap at sunset');await coast(1933);await shot('fico');
+  await hour(8);
+  const second=(await book()).slots[1];
+  assert.equal(second.home,2);assert.deepEqual(second.feathers,[1,2]);
+  await startRide();await pause();await click('#reset');await select(1);
+  await onFoot('returned');assert.equal(await p.locator('#name b').innerText(),'Miso');
+  const restored=await book();
+  assert.equal(restored.active,0);assert.deepEqual(restored.slots[0],first);
+  assert.equal(restored.slots[1].home,2);assert.equal(restored.slots[1].day,25);
+  console.log('Hop off, closing time, time change, two mid-ride slot changes and original rooftop home passed.');return
+ }
  if(args.includes('--views')){
   // Postcards use the ordinary orbit and pose controls, including HUD.
   const hold=async()=>coast(2850,130);

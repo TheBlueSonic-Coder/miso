@@ -113,7 +113,9 @@ function checkDepartures(m){
 
 function checkCartCamera(m){
  const f=Math.cos(.415),dy=Math.sin(.415);
- let closest=6;
+ let closest=6,exits=0;
+ const porter=m.neighboursOut()[0];
+ const open=(x,z,r)=>!m.nearbyBlocks(x,z,r).some(b=>b.top>.05&&b.bottom<1.79&&m.inside(b,x,z,r));
  for(const back of [false,true]){
   const start=back?m.cartPoint(1):m.landing;
   const S={hour:back?9.1:8,day:1,cat:{...start,y:0,yaw:1.81},port:m.newPort(),yaw:back?-.127:1.81};
@@ -123,6 +125,23 @@ function checkCartCamera(m){
    const d=m.viewDistance(S.cat,S.cat.y+1.27,Math.sin(S.yaw)*f,dy,Math.cos(S.yaw)*f,5.98,true);
    closest=Math.min(d,closest);
    assert.ok(d>2.94,'Abrupt cart zoom at '+S.port.cart.f)
+   // Check the whole jump at each possible departure frame. The old
+   // walking-radius check let a cat land with its head inside a cottage.
+   m.movePorter(porter,S,1/60);
+   const target=m.dismount(S.port.cart,null,[porter],S);
+   const cat={...S.cat};
+   m.startRoute(cat,{kind:'leap',point:{...S.cat},target,alight:true});
+   cat.route.arc=1.08;
+   const step=cat.route.duration/10+.000001;
+   for(let j=0;j<10;j++){
+    m.updateRoute(cat,step);
+    assert.ok(open(cat.x,cat.z,.39),'Body on cart exit '+i);
+    assert.ok(open(cat.x-.66*Math.sin(cat.yaw),cat.z-.66*Math.cos(cat.yaw),.42),'Head on cart exit '+i)
+   }
+   assert.ok(!cat.route&&cat.y===0&&open(cat.x,cat.z,.74));
+   assert.ok(open(cat.x-.8*Math.sin(cat.yaw),cat.z-.8*Math.cos(cat.yaw),.8),'Turn before landing');
+   assert.ok(m.viewDistance(cat,1.27,Math.sin(S.yaw)*f,dy,Math.cos(S.yaw)*f,5.54)>1.85,'Exit view '+i);
+   exits++
   }
   m.leaveCart(S);
   S.hour=8;m.syncExpress(S);m.aboard(S);
@@ -131,6 +150,7 @@ function checkCartCamera(m){
   assert.equal(S.yaw,1.142,'Respect manual orbit')
  }
  console.log('Cart camera at 60 samples per second, both directions and manual control passed. Closest view',closest.toFixed(2))
+ console.log(exits,'timed hops off passed with body, head and view clearance.')
 }
 
 function checkVisits(m){

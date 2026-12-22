@@ -326,7 +326,8 @@ S.visitCafe=()=>{
 S.nextTime=h=>{
  beach.cancel();orange.reset();
  if(S.port.ride){
-  Object.assign(cat,leaveCart(S));grounded=.12;
+  const {x,y,z,yaw}=leaveCart(S);
+  Object.assign(cat,{x,y,z,yaw});grounded=.12;
   if(S.companion)startTrail(S.companion,cat)
  }
  const d=S.day;skipTo(S,h);syncPiazza();save();
