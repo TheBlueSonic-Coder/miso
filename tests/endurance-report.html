@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Porto Miao · Frame rate on Auto</title>
+<style>
+@font-face{font-family:Fredoka;src:url(data:font/woff2;base64,FONT_DATA);font-weight:600}
+:root{color-scheme:light dark;--page:#fff8e8;--text:#163544;--calm:#47616e;--sea:#096b6e;--mark:#a64224;
+ --grid:#c2d0c9;--tint:#e2efdf;--one:#137b79;--two:#dc874f;--three:#4f64a7;--four:#9981b8}
+@media(prefers-color-scheme:dark){:root{--page:#142630;--text:#fff0d9;--calm:#bcd0d0;--sea:#7cdbce;
+ --mark:#ffa985;--grid:#415865;--tint:#224445;--one:#53c1bb;--two:#e9a365;--three:#99a6f2;--four:#dc9acd}}
+*{box-sizing:border-box}
+body{background:var(--page);color:var(--text);margin:0;font:15px/1.42 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1190px;margin:auto;padding:clamp(12px,3.2vw,43px)}
+header{display:flex;gap:16px;align-items:center;margin-bottom:26px}
+header svg{flex:none;width:clamp(50px,6vw,74px);transform:rotate(-7deg)}
+h1,h2,b,p{margin:0}h1,h2,b{font:600 24px/1.15 Fredoka,system-ui,sans-serif}
+h1{font-size:clamp(24px,4vw,40px)}h2{font-size:clamp(20px,2.4vw,25px)}
+header p{font-size:13px;font-weight:700;letter-spacing:.09em;color:var(--sea)}
+header p,small{display:block}
+.layout{display:grid;grid-template-columns:minmax(335px,38%) minmax(0,1fr);gap:clamp(23px,4vw,48px);align-items:start}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.32}
+th,td{text-align:right;border-bottom:1px solid var(--grid);padding:6px 5px}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--calm);font-size:12px;font-weight:600}
+td:first-child{padding:0}td:nth-child(2){font-weight:700;color:var(--sea)}
+td label{display:flex;align-items:center;gap:7px;min-height:54px;cursor:pointer}
+input{accent-color:var(--sea)}
+input[type=radio]{flex:none;width:17px;height:17px;margin:0 0 0 4px}
+tr:has(:checked){background:var(--tint)}
+small{color:var(--calm);font-size:12px}
+#graph{width:100%;height:202px;display:block;touch-action:pan-y;cursor:crosshair}
+text{font-size:12px;fill:var(--calm)}
+#headline{color:var(--calm);margin:5px 0 9px}
+#legend,#buffers{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:13px;color:var(--calm)}
+#legend{padding:0 0 4px 37px}
+#legend span:before{content:"";display:inline-block;width:10px;height:10px;background:var(--ink);margin-right:5px;border-radius:2px}
+input[type=range]{width:calc(100% - 36px);margin:0 0 0 36px;height:40px;display:block}
+#readout{padding:11px 0;border-top:1px solid var(--grid)}
+#values{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:baseline}
+b{font-size:20px;color:var(--sea)}#buffers{margin-top:3px}
+#coverage{font-size:13px;color:var(--calm);margin-top:7px}
+#parts{margin-top:7px;border-top:1px solid var(--grid)}
+#parts summary{color:var(--sea)}
+#parts p{font-size:13px;margin:0 0 8px;color:var(--calm)}
+#parts td:first-child{padding:7px 0}
+footer{margin-top:24px;padding-top:15px;border-top:2px solid var(--grid);color:var(--calm);font-size:13px}
+footer p+p{margin-top:7px}
+summary{cursor:pointer;font-weight:600;padding:12px 0}
+#provenance{overflow-wrap:anywhere}
+@media(max-width:885px){.layout{display:flex;flex-direction:column-reverse;gap:14px}.layout>*{width:100%}
+ header{margin-bottom:16px;gap:9px}td label{min-height:47px}}
+@media(max-width:440px){body,table{font-size:13px}td,th{padding:5px 2px}#values{column-gap:10px}
+ input[type=radio]{width:14px;height:14px}th{font-size:11px}header p{font-size:11px}td label{gap:5px}}
+</style>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">MISO_STAMP</svg>
+<main>
+ <header>
+  <svg aria-hidden="true" viewBox="0 0 90 90"><use href="#face"/></svg>
+  <div><p>PORTO MIAO · CLAY EDITION</p><h1>Frame rate on Auto</h1></div>
+ </header>
+ <div class="layout">
+  <table aria-label="Choose a run to inspect">
+   <thead><tr><th>Route and timing</th><th>Mean<br>fps</th><th>p95<br>ms</th><th>Longest<br>ms</th></tr></thead>
+   <tbody></tbody>
+  </table>
+  <section aria-labelledby="name">
+   <h2 id="name"></h2>
+   <p id="headline"></p>
+   <svg id="graph" role="img" aria-label="Mean frames per second and share of frames by drawing resolution each minute"></svg>
+   <div id="legend"></div>
+   <input type="range" min="1" id="minute" aria-label="Minute in selected run">
+   <div id="readout" aria-live="polite"><div id="values"></div><div id="buffers"></div></div>
+   <p id="coverage"></p>
+   <details id="parts">
+    <summary>Compare parts of this route</summary>
+    <p>Each row combines the same stretch of every lap, including the turn or change of scene at the start.</p>
+    <table aria-label="Frame times along this route">
+     <thead><tr><th>Part of route</th><th>Mean<br>fps</th><th>p95<br>ms</th><th>Longest<br>ms</th></tr></thead>
+     <tbody></tbody>
+    </table>
+   </details>
+  </section>
+ </div>
+ <footer>
+  <p id="device"></p>
+  <p>The line shows each minute’s mean frame rate. The strip below it shows the fraction of frames drawn at each resolution. Auto can lower the drawing resolution within the same window. The dashed line marks 30 fps.</p>
+  <p>The 95th percentile (p95) is the interval at or below which 95% of frames arrived. A single long pause can still be visible. These are individual runs under changing system load.</p>
+  <details><summary>How this run was measured</summary>
+   <p>Offline Chrome, 1280 × 764 viewport, sound off. The first 50 frames are excluded. Each minute repeats the route with a different time of day. Timings use the browser’s animation clock. The run includes changes of view and visits to the menu.</p>
+   <p id="provenance"></p>
+  </details>
+ </footer>
+</main>
+<script>
+const runs=RUN_DATA;
+const $=s=>document.querySelector(s),graph=$('#graph'),slider=$('#minute');
+const label=r=>r.version+' · '+r.route;
+const resolution=v=>v.replace('x',' × ');
+const colours=['var(--one)','var(--two)','var(--three)','var(--four)'];
+const sizes=[...new Set(runs.flatMap(r=>Object.keys(r.all.buffers)))].sort((a,b)=>parseInt(b)-parseInt(a));
+const scale=Math.max(60,20*Math.ceil(Math.max(...runs.flatMap(r=>r.samples.map(m=>m.fps)))/20));
+const create=(parent,name,text)=>{
+ const e=document.createElement(name);parent.appendChild(e);if(text!=null)e.textContent=text;return e
+};
+const fmt=t=>t.toFixed(1)+' ms',plural=(n,label)=>n+' '+label+(n===1?'':'s');
+const names={
+ landing:'Landing',cart:'Cart to market',market:'Return and jump',lane:'Fishing lane',net:'Climbing the net',
+ blanket:'Rooftop blanket',lamps:'Port at night',boats:'Morning boats',square:'Piazza del Sole',harbour:'Harbour',
+ terrace:'Café terrace',cafe:'Inside Caffè Sole',roof:'Rooftop home',walk:'Walk through town',rest:'Sitting',
+ park:'Windmill Park',steps:'Terrace steps',quay:'Quay',pier:'West pier',grove:'Lemon Grove',
+ shore:'Shoreline',huts:'Beach huts',shelter:'Boat shelter',pools:'Rock pools',boardwalk:'Boardwalk'
+};
+function numbers(row,s){
+ for(const n of [s.fps.toFixed(2),s.p95.toFixed(1),s.longest.toFixed(1)])create(row,'td',n)
+}
+let active;
+for(const r of runs){
+ const row=create($('.layout > table tbody'),'tr'),control=create(create(row,'td'),'label');
+ const radio=create(control,'input');
+ radio.type='radio';radio.name='run';radio.onchange=()=>choose(r);
+ const title=create(control,'span',label(r));
+ create(title,'small',r.mode+' · '+r.minutes+' min');
+ numbers(row,r.all)
+}
+function choose(r){
+ active=r;slider.max=r.minutes;
+ slider.value=r.samples.findIndex(s=>s.fps===Math.min(...r.samples.map(m=>m.fps)))+1;
+ $('#name').textContent=label(r)+' · '+r.mode;
+ $('#headline').textContent=r.all.fps.toFixed(2)+' fps across '+r.minutes+' min · '+r.all.frames.toLocaleString('en-GB')+' frames';
+ $('#coverage').textContent=plural(r.all.over100,'interval')+' over 100 ms · '+r.stalls+' over 250 ms · Soft focus available at '+r.lensChecks.full+' of '+r.lensChecks.total+' checks';
+ $('#device').textContent=[r.cpu,r.gpu,'Chrome '+r.chrome].filter(Boolean).join(' · ');
+ $('#provenance').textContent=r.started+' · SHA-256 '+r.hash;
+ const parts=$('#parts tbody');
+ parts.replaceChildren();
+ for(const [id,stats] of Object.entries(r.sections)){
+  const row=create(parts,'tr');
+  create(row,'td',names[id]||id);
+  numbers(row,stats)
+ }
+ $('#legend').replaceChildren();
+ sizes.forEach((v,i)=>{
+  if(r.all.buffers[v])create($('#legend'),'span',resolution(v)).style.setProperty('--ink',colours[i%4])
+ });
+ draw()
+}
+function draw(){
+ const index=+slider.value-1,{samples,minutes:n}=active,m=samples[index];
+ const width=graph.clientWidth,left=37,span=width-left-2,slot=span/n;
+ const x=i=>left+slot*(i+.5),y=f=>138-120*f/scale;
+ graph.replaceChildren();
+ const add=(tag,attrs,txt)=>{
+  const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);
+  if(txt!=null)e.textContent=txt;
+  graph.appendChild(e)
+ };
+ add('rect',{x:x(index)-slot/2,y:9,width:slot,height:164,fill:'var(--tint)'});
+ for(const v of scale===60?[0,15,30,45,60]:[0,30,60,scale]){
+  add('line',{x1:left,x2:width-2,y1:y(v),y2:y(v),stroke:v===30?'var(--mark)':'var(--grid)','stroke-dasharray':v===30?'4 4':'none'});
+  add('text',{x:left-8,y:y(v)+4,'text-anchor':'end'},v)
+ }
+ add('polyline',{points:samples.map((s,i)=>x(i)+','+y(s.fps)).join(' '),fill:'none',stroke:'var(--sea)','stroke-width':2.3});
+ const every=Math.max(1,Math.ceil(n*33/span));
+ for(const [i,s] of samples.entries()){
+  add('circle',{cx:x(i),cy:y(s.fps),r:i===index?5:Math.min(3,slot*.24),fill:i===index?'var(--mark)':'var(--sea)'});
+  let start=x(i)-slot/2;
+  sizes.forEach((v,j)=>{
+   const a=s.buffers[v];if(!a)return;
+   const w=(slot-.65)*a/s.frames;
+   add('rect',{x:start,y:150,width:w,height:18,fill:colours[j%4]});start+=w
+  });
+  if(!i||(i+1)%every===0&&i*slot>24)
+   add('text',{x:Math.min(width-12,x(i)),y:190,'text-anchor':'middle'},i+1)
+ }
+ add('text',{x:0,y:190},'min');
+ const values=$('#values');
+ values.replaceChildren();
+ create(values,'strong','Min '+(index+1));
+ create(values,'b',m.fps.toFixed(2)+' fps');
+ create(values,'span','95th percentile '+fmt(m.p95));
+ create(values,'span','Longest '+fmt(m.longest));
+ if(m.over100)create(values,'span',plural(m.over100,'interval')+' over 100 ms');
+ $('#buffers').textContent=Object.entries(m.buffers).map(([v,a])=>resolution(v)+' · '+a.toLocaleString('en-GB')+' frames').join('    /    ');
+ slider.setAttribute('aria-valuetext','Minute '+(index+1)+' of '+n)
+}
+slider.oninput=draw;
+graph.onclick=event=>{
+ const px=event.clientX-graph.getBoundingClientRect().left-37;
+ slider.value=1+Math.floor(px/(graph.clientWidth-39)*active.minutes);
+ draw()
+};
+$('input[name=run]').checked=true;
+choose(runs[0]);
+new ResizeObserver(draw).observe(graph)
+</script>
+</html>

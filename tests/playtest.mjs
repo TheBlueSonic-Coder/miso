@@ -22,6 +22,8 @@ run('port','views','--port --views --large');
 run('port','phone','--port --touch --stop-motion');
 run('port','rotate','--port --touch --friends --rotate --stop-motion --auto');
 run('port','landscape','--port --touch --landscape --eco');
+run('port','safe-390','--port --touch --landscape --insets --rotate --auto');
+run('port','safe-430','--port --touch --insets --rotate --auto --friends --stop-motion');
 run('port','phone-story','--port --story --touch --auto');
 run('port','interrupt','--port --interrupt --auto');
 run('port','compact','--port --interrupt --touch --rotate --auto --stop-motion');

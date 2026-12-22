@@ -6,6 +6,21 @@ import {sampleScene} from './scenery.mjs';
 // player. The shared test clock makes each crossing independent of FPS.
 export async function pescatori({p,tick,shot:snap,shots,walk,graphics,ask}){
  const args=process.argv,phone=args.includes('--touch'),stats={};
+ const device=phone?await p.context().newCDPSession(p):null;
+ // Rotate the reserved strips with the screen. The WebGL scene may fill
+ // the cutout, but a player must be able to tap every visible control.
+ let safe;
+ const setInsets=async()=>{
+  if(!args.includes('--insets'))return;
+  const {width,height}=p.viewportSize(),cut=Math.min(width,height)===430?59:47;
+  safe=width>height?{left:cut,top:0,right:cut,bottom:21}:{left:0,top:cut,right:0,bottom:34};
+  await device.send('Emulation.setSafeAreaInsetsOverride',{insets:safe})
+ };
+ if(args.includes('--insets')){
+  assert.ok(phone,'Use --touch for inset tests');
+  if(!args.includes('--landscape'))await p.setViewportSize({width:430,height:932});
+  await setInsets();await tick(150)
+ }
  const rotate=async()=>{
   if(!phone||!args.includes('--rotate'))return;
   const {width,height}=p.viewportSize();
@@ -17,6 +32,7 @@ export async function pescatori({p,tick,shot:snap,shots,walk,graphics,ask}){
   });
   await p.setViewportSize({width:height,height:width});
   await p.waitForFunction(()=>window.rotationSeen,null,{polling:20,timeout:4000});
+  await setInsets();
   await tick(211);
   const box=await p.locator('#world').boundingBox();
   assert.ok(Math.abs(box.width-height)<1&&Math.abs(box.height-width)<1,'Rotated view');
@@ -28,7 +44,7 @@ export async function pescatori({p,tick,shot:snap,shots,walk,graphics,ask}){
  };
  const shot=async name=>{
   await snap(name);
-  if(phone)await onScreen(p,name);
+  if(phone)await onScreen(p,name,safe);
   if(args.includes('--measure')&&['landing','cart','market','net','rooftop','float','nap','express'].includes(name)){
    stats[name]=await sampleScene(p);
    if(shots)writeFileSync(shots+'/port.json',JSON.stringify(stats,null,2))
@@ -46,7 +62,6 @@ export async function pescatori({p,tick,shot:snap,shots,walk,graphics,ask}){
  const use=async label=>{
   await ask(label);await key('e','#ask');await tick(181)
  };
- const device=phone?await p.context().newCDPSession(p):null;
  const touch=(type,points=[])=>device.send('Input.dispatchTouchEvent',{type,touchPoints:points});
  const go=async (key,m)=>{
   if(!phone)await walk(key,Math.round(m*1000/3.96+60));
@@ -284,20 +299,28 @@ export async function pescatori({p,tick,shot:snap,shots,walk,graphics,ask}){
  console.log('The Sardine Express, return jump, net, two naps, cork and fish basket passed.')
 }
 
-async function onScreen(p,where){
- const errors=await p.evaluate(()=>{
+async function onScreen(p,where,safe){
+ const errors=await p.evaluate(safe=>{
   if(document.querySelector('#close')?.getBoundingClientRect().width>0)return [];
-  const visible=['ask','leap','acts','pad','mew','clock','pauseBtn'].map(id=>[id,document.getElementById(id)?.getBoundingClientRect()])
-   .filter(([,r])=>r?.width&&r.height);
+  const visible=[...document.querySelectorAll('#ask,#leap,#acts,#pad,#mew,#clock,#pauseBtn,nav [data-map]')]
+   .map(el=>[el.id||'map',el.getBoundingClientRect(),el])
+   .filter(([,r])=>r.width&&r.height);
   const issues=[];
-  for(const [id,r] of visible){
-   if(r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5)issues.push(id+' outside');
-   if(id!=='ask')continue;
+  const edge=safe||{top:0,left:0,bottom:0,right:0};
+  if(safe){
+   const root=getComputedStyle(document.documentElement);
+   for(const [name,n] of Object.entries(safe)){
+    if(parseFloat(root.getPropertyValue('--safe-'+name[0]))!==n)issues.push('missing '+name+' inset')
+   }
+  }
+  for(const [id,r,el] of visible){
+   if(r.left<edge.left-.5||r.right>innerWidth-edge.right+.5||r.top<edge.top-.5||r.bottom>innerHeight-edge.bottom+.5)issues.push(id+' outside');
    const x=r.x+r.width/2,y=r.y+r.height/2;
-   if(!document.elementFromPoint(x,y)?.closest('#ask'))issues.push('covered action');
+   if((safe||id==='ask')&&!el.contains(document.elementFromPoint(x,y)))issues.push('covered '+id);
+   if(id!=='ask')continue;
    for(const [key,b] of visible)if(key!==id&&b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top)issues.push('action over '+key)
   }
   return issues
- });
+ },safe);
  assert.deepEqual(errors,[],where+' touch targets')
 }
