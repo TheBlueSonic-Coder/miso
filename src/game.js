@@ -1,6 +1,8 @@
 import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clamp,lerp,v,spots,blocks,inside,move,floorAt,spot,painted,visibility,geo,shadowResolution,autoBudget,canRestore,recoveryFrames} from './engine.js';
 import {beachGuests,visitBeach} from './beach-day.js';
 import {inPort,portName,portGate} from './quayside.js';
+import {harbourArt,hamper} from './port-props.js';
+import {breezeTick} from './breeze.js';
 import {beachPlay} from './beach-play.js';
 import {beachTracks,looseSand} from './tracks.js';
 import {rockLife,underHull,seasideClock} from './shoreline.js';
@@ -911,7 +913,7 @@ function hud(dt,t){
   high?(perches.find(p=>dist(p)<3.58)?.name||'The Rooftops'):inCove(x,z)?'Cala dei Limoni':z< -12?'Porto Miao':z>26?'Windmill Park':z>14?(x< -10?'Sunset Terrace':'Via del Vento'):x>15?'Lemon Grove':x< -14?'Market Lane':'Piazza del Sole';
  if($('#place span').textContent!==title)$('#place span').textContent=title;
  near=null;let score=1;
- for(let a of S.insideCafe?roomSpots:[...pals,...balls,...spots,...butterflies,piazzaBox,...scents]){
+ for(let a of S.insideCafe?roomSpots:[...pals,...balls,...spots,...butterflies,piazzaBox,hamper,...scents]){
   if(a===S.companion||a.departing>3||a.fly>0||a.moving||a.action==='bat'&&Math.abs(cat.y-a.y)>.45)continue;
   let d=dist(a)/(a.r||2.644);
   if(a.name)d*=.863;
@@ -940,7 +942,7 @@ function hud(dt,t){
  if(action&&(!near||high||action.score<score+.092))near=action;
  if(!near&&cat.speed<.3&&S.companion&&dist(S.companion)<2.73&&Math.abs(S.companion.y-cat.y)<1.2)near=S.companion;
  if(beach.active||cat.route||arrival||nap>0||eat>0||holding||grounded<=0||cat.trick==='scratch')near=null;
- if(cat.hiding)near=popOut;
+ if(cat.hiding)near=inPort(x,z)?{action:'pop',label:'Hop out of the basket'}:popOut;
  const label=near?(near.name?(!S.friends.has(near.id)?'Greet ':near===S.companion?'Nuzzle ':'Walk with ')+near.name:near.label):'';
  if(label!==lastLabel){
   lastLabel=label;$('#ask').innerHTML=(matchMedia('(pointer:coarse)').matches?'':'<kbd>E</kbd> ')+label
@@ -1001,6 +1003,7 @@ function animate(dt,t){
   beach.draw(dt,t);
   const sand=inCove(cat.x,cat.z);
   beachSound(sand?clamp(1.18-shoreDistance(cat.x,cat.z)*.127,.19,1):0,sand?waterReach(cat.x,cat.z,t)*.5:0);
+  harbourArt(S,t,S.port);breezeTick(S,t);
   flock.draw(S,t);lidoHour(S.hour,cat);rockLife(dt,t,cat);seasideClock(S,t);drawLights();drawMotion()
  }
  drawCats(stage,S);

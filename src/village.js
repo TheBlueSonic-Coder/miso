@@ -1,5 +1,6 @@
 import {T,town,mesh,orb,cyl,ring,group,box,plane,line,painted,PI,TAU,cos,sin,R,rng,pick,wall,shade,spot,buildings,v,geo} from './engine.js';
 import {atDistance} from './distance.js';
+import {hinge} from './breeze.js';
 import {overheadGroup,finishAs,potShade,insetShade} from './engine.js';
 import {slab,rolled,bloom,bud,leaf,flowerpot} from './mould.js';
 import {canopy,coffeeBoard,tile,plasterWall,casement} from './set-pieces.js';
@@ -123,14 +124,15 @@ function slat(parent,c,...args){
  const stripMesh=mesh(parent,geo('slat',()=>atDistance(strip(false),new T.BoxGeometry(.967,.947,.83),.025)),c,...args);
  stripMesh.castShadow=false;return stripMesh
 }
-function windowAt(p,x,y,z,color,blooms,rail){
+function windowAt(p,x,y,z,color,blooms,rail,opening=-1){
  let g=group(p,x,y,z),cream=0xfff7df;
  casement(g,cream);box(g,navy,0,0,.133,1.14,1.73,.096);
  box(g,panes[Math.abs(Math.floor(x*3+y*2))%2],0,.23,.184,1.03,1.13,.02);
  box(g,cream,0,.02,.207,.075,1.684,.071,.084).rotation.z=.013;
  box(g,cream,0,.087,.207,1.124,.073,.069,.069).rotation.z=-.024;
  slab(g,cream,0,-.987,.18,1.73,.173,.556,.083);
- for(let k of [-1,1]){
+ if(opening>=0)hinge(g,color,opening);
+ else for(let k of [-1,1]){
   const s=group(g,k*1.02,0,.182,k*-.217,'wood');s.rotation.z=.028*sin(k*5+x);
   slab(s,color,0,0,0,.594,1.789,.157,.075);
   for(let j=-3;j<=3;j++)slat(s,color,.008*cos(j*4),j*.213,.091,.511,.174,.132).rotation.set(-.235,0,.033*sin(j*6.9));
@@ -233,7 +235,9 @@ export function house(x,z,W,D,rot=0,c=pick(paint),sh=pick(shades),store='',heigh
    const yy=store?h-1.627:h-1.72;
    for(let u of (half>2.94?[-half*.472,half*.472]:[0])){
     if(!j&&flowers==='nets'&&u>0)continue;
-    windowAt(a,u,yy,front,sh,rng()<.42,rng()<.27)
+    const railChance=[rng()<.42,rng()<.27];
+    const opens=!j&&u<=0&&!store&&houseInfo.id!==0;
+    windowAt(a,u,yy,front,sh,...railChance,opens?houseInfo.id:-1)
    }
    if(h>8.3)windowAt(a,0,yy-2.78,front,sh,true,true)
   }
