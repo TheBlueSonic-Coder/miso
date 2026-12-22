@@ -1,6 +1,24 @@
-# Porto Miao · Clay Edition C9 · Paws in the Sand
+# Porto Miao · Clay Edition C10 · When the Boats Come In
 
-Open [Porto Miao.html](outputs/clay/Porto%20Miao.html) in the same browser and file location as C8.1. The whole game works offline in one file with hardware-accelerated WebGL 2. This is a local playtest on the clay branch, based on **4.4 · Life in the Piazza**.
+Open [Porto Miao.html](outputs/clay/Porto%20Miao.html) in the same browser and file location as C9 to continue your cat’s story. The whole game works offline in one file with hardware-accelerated WebGL 2. This is a local playtest on the clay branch, based on **4.4 · Life in the Piazza**.
+
+## A day at Borgo dei Pescatori
+
+**For a first ride**, tap the clock or press **T**, choose **Morning**, then open the clock again and pick **Visit port**. Walk ahead to the wicker cart by the brass bell. Tap **Ride the Sardine Express** or press **E**. Drag to look around. A friend can run alongside. Use **Hop off** or **Jump** to leave early.
+
+**For the long way round**, walk past the fountain to the waterfront. Turn left and follow the quay past the west pier until you see the fishing boats. The alley with washing overhead leads around the inlet to four cottages. Head under the stone arch marked **Mercato** to get back to Market Lane. The dotted trail on the streets map follows the cart.
+
+| When | Things to try |
+| --- | --- |
+| Morning | Catch Nico hauling in a boat. Ring the bell, watch the shoal at the end of the landing and look out for Pip. The cart leaves at **08:36** and **17:03**. Board a waiting cart between **07:45 and 19:00** to set off yourself. |
+| Market day | Stay aboard to Market Lane. Watch for the fish tray at Ines’s stall. Catch the cart back during the short stop, or linger and see what rolls out of her basket. |
+| Late morning | Look for Luna and the striped cork float. Hide in the fish basket along the lane. There’s a coil of rope for a nap beside the water. |
+| Noon | Return to the square and greet Sofia on the terrace. Look for *Sardine al limone* on the board and a dish at Bea’s table. Sofia remembers a completed delivery during that day’s lunch service. |
+| Sunset | Visit the fishing net beside the paw sign. Arrive alone to see whether Fig offers to show you the way up. Climb the net and nap on the striped blanket, alone or with a friend. The blanket leaves your chosen home unchanged. |
+
+The clock moves one game hour every 30 seconds. **Hold clock** keeps the light where you want it for a look around. You can still board a parked cart. **Resume clock** to watch the boats, cats and neighbours on their rounds. Choosing the same or an earlier hour starts that time on the next day. Delivery credit and the orange encounter last for this outing and reset with a new day, reload or change of cat.
+
+[Open the 15 harbour postcards](work/qa-clay-c10/Postcards.html) for a separate 46.5 MB offline album captured in the game. Use the arrows or swipe to turn the cards. The pictures add no weight to the playable file.
 
 ## A day at Cala dei Limoni
 
@@ -26,7 +44,7 @@ Use the [local C8 and C8.1 comparison](work/qa-clay-c81/Compare.html) to see the
 
 On a phone, tap **the clock → Sunset**, **Actions → Sit**, then **Sitting → Face camera**. Turn the phone for a wider view. To return, tap **Sitting → Follow view**. You can still swipe to look around.
 
-Start on **Auto** on the N95 and on phones. **High** is useful for stills. **Eco** keeps the pressed clay grain with lighter shading. The sunset portrait works in all three modes. The five-minute [N95 beach walks](docs/DEVELOPMENT.md#c9-performance-on-the-n95) averaged 47.07 fps in Smooth and 43.07 in Stop motion. Smooth is the safer starting point. The longer Stop motion tests in town had two brief periods of heavy stutter. The phone checks cover touch input and layout in Chrome emulation. Performance on a physical iPhone is still unmeasured.
+Start on **Auto** with **Smooth** animation on the N95 and on phones. Use **High** for stills or **Eco** for lighter shading. Stop motion changes the timing of the poses. The camera, boat travel and cart keep moving smoothly. The 30-minute port walk averaged **45.5 fps** on Auto with Smooth and **41.0 and 44.8 fps** in two Stop motion runs on this N95. The first Stop motion run had four pauses over 250 ms. Auto varied the drawing resolution in a 1280 × 764 window. [Compare the N95 runs](work/qa-clay-c10/Performance.html) or [see the measurements](docs/DEVELOPMENT.md#c10-performance-on-the-n95). The phone checks cover touch input, rotation and layout in Chrome emulation. Performance on a physical iPhone is still unmeasured.
 
 **Press N while playing or choose Pause → Stop motion.** Miso’s ears lead a head tilt and the tail follows. Watch a customer sip coffee, call to Sofia, or meow near the pigeons. The characters hold their expressions for 12 poses a second while movement, jumping and camera controls stay continuous. Press N again for the original smooth timing. Smooth is the default. Animation works on Eco, Auto and High and also applies to the creator preview.
 
@@ -49,11 +67,11 @@ Press **L** or choose **Pause → Clay Workshop**. The town keeps moving. Try **
 
 Open [the C8 comparison](work/qa-clay-c8/Compare.html) on a computer for a separate offline review. It includes 102.5 MB of images, animation frames and controls. Drag the divider between the original sunset concept and a frame from the game. Choose **Piazza** for the same camera gesture in C7.8 and C8, **Build stages** for the eight steps, or **In motion** to compare Smooth and Stop motion. The speed button and slider let you inspect the petal sequence frame by frame.
 
-The [C8.1 rollback copy](outputs/clay-c81/Porto%20Miao.html), [C8 rollback copy](outputs/clay-c8/Porto%20Miao.html), [C7.8 rollback copy](outputs/clay-c78/Porto%20Miao.html) and [C6 to C7 comparison](work/qa-clay-c7/Compare.html) are preserved locally. See [development notes](docs/DEVELOPMENT.md) for the earlier builds, performance, testing and rollback.
+The [C9 rollback copy](outputs/clay-c9/Porto%20Miao.html), [C8.1 rollback copy](outputs/clay-c81/Porto%20Miao.html), [C8 rollback copy](outputs/clay-c8/Porto%20Miao.html), [C7.8 rollback copy](outputs/clay-c78/Porto%20Miao.html) and [C6 to C7 comparison](work/qa-clay-c7/Compare.html) are preserved locally. See [development notes](docs/DEVELOPMENT.md) for the earlier builds, performance, testing and rollback.
 
 The experiment keeps separate progress. It can copy an existing edition 4 book if both games can see the same browser storage. To bring a cat over from a different file or address, choose **Your cats & saves → Save file** in the original and **Import file** in Clay Edition.
 
-Play as a cat of your own design on a Mediterranean island. The town is one outdoor area with streets, a market, a windmill, a harbour, a beach and 18 connected rooftops. Watch the sun set over the harbour, get to know the residents and find a second home at Caffè Sole. Explore at your own pace.
+Play as a cat of your own design on a Mediterranean island. The town is one outdoor area with streets, a market, a windmill, a harbour, a fishing quarter, a beach and 22 connected rooftops. Watch the sun set over the harbour, get to know the residents and find a second home at Caffè Sole. Explore at your own pace.
 
 [Play the stable version online](https://thebluesonic-coder.github.io/miso/) · [Stable offline HTML 4.3](releases/v4.3-cats-about-town/Porto%20Miao.html)
 
@@ -119,7 +137,7 @@ Select **Find people** in Town life or **People** on the map to locate each neig
 | Resident | Find them | Outside |
 | --- | --- | --- |
 | Sofia | Serving at Caffè Sole | 07:00 – 22:00 |
-| Nico | Unloading fish at the west pier | 05:00 – 19:00 |
+| Nico | Moving between the west pier and the fishing quarter | 05:00 – 19:00 |
 | Ines | Carrying fruit in Market Lane | 08:00 – 20:00 |
 | Aldo | Hanging washing on the west balcony | 08:00 – 18:00 |
 | Rosa | Tending the garden in Windmill Park | 06:00 – 21:00 |
@@ -153,6 +171,9 @@ Select **Find people** in Town life or **People** on the map to locate each neig
 | Say goodbye to a companion | X or the cross on their panel |
 | Friendships and scarf colours | J or the paw counter |
 | Clock, neighbours, shell count and café story | T or the clock |
+| Go to the new landing | Pause → Visit port or the clock → Visit port |
+| Ride the Sardine Express | E or tap Ride the Sardine Express at the cart |
+| Leave the cart early | Space, Jump, E or tap Hop off |
 | Go to the beach steps | Pause → Visit beach or the clock → Visit beach |
 | Town map | M or the folded map icon |
 | Rooftop routes | Feather counter or the rooftop layer of the map |
@@ -171,19 +192,19 @@ Each cat has a favourite activity. Invite one companion at a time. Friends follo
 
 | Cat | Favourite activity | Scarf |
 | --- | --- | --- |
-| Luna | Bat a beach ball | Lagoon |
-| Olive | Nap by a bench | Cornflower |
-| Pip | Watch fish at the end of a harbour pier | Marigold |
-| Fig | Climb a trellis | Bougainvillea |
+| Luna | Bat a beach ball or the cork float | Lagoon |
+| Olive | Nap by a bench or in the rope coil | Cornflower |
+| Pip | Watch fish on a pier or at the landing | Marigold |
+| Fig | Climb a trellis or the fishing net | Bougainvillea |
 | Sunny | Pounce on a butterfly near the windmill | Leaf |
 
-When your companion becomes a close friend, share a nap at any rooftop rug to become best friends. The last rooftop rug where your cat slept becomes home. Use **Rooftop home** in the pause menu to visit it, or **Go to square** to return to the starting point. You can collect 12 golden fish and six rooftop feathers in any order.
+When your companion becomes a close friend, share a nap at any rooftop rug to become best friends. The last feather rug where your cat slept becomes home. Naps at Pescatori, the beach and the café keep that home. Use **Rooftop home** in the pause menu to visit it, or **Go to square** to return to the starting point. You can collect 12 golden fish and six rooftop feathers in any order.
 
 ## Saved games
 
 Each of the three slots holds a separate cat and story. Open **Your cats & saves** in the pause menu. Choose an empty slot to start another cat, select a different cat to resume its story, or select your current cat to edit it. Each session starts in the square. Invite your companion again to resume a walk.
 
-Beach shells and sand toys belong to this outing. They leave your fish, feathers, friendships and home choices alone.
+Beach shells, sand toys, the dropped orange and the memory of a cart ride belong to this outing. Reloading or switching cats ends the outing. Your fish, feathers, earned friendships and home choices carry over.
 
 The browser saves the name, appearance, day, time, clock setting, neighbours, adoption progress, fish, feathers, friendships, homes, graphics and sound settings when storage is available. **Reset this cat’s progress** asks before clearing the selected story and earned colours. It keeps the cat’s name and appearance. Eco and High graphics settings are in the pause menu.
 
@@ -202,7 +223,7 @@ npm.cmd test
 npm.cmd run build
 ```
 
-On macOS or Linux use `cd src`, then `npm ci`, `npm test` and `npm run build`. Installation needs access to the npm registry. The build writes identical **outputs/clay/Porto Miao.html** and **outputs/clay/index.html** files alongside the src folder. Rebuilding replaces that generated HTML. Edit the files in src to make lasting changes.
+On macOS or Linux use `cd src`, then `npm ci`, `npm test` and `npm run build`. A first install needs access to the npm registry. With a populated npm cache, use `npm ci --offline`. The build writes identical **outputs/clay/Porto Miao.html** and **outputs/clay/index.html** files alongside the src folder. Rebuilding replaces that generated HTML. Edit the files in src to make lasting changes.
 
 For an optional local preview from src, run `npm run preview` and open http://127.0.0.1:48716/ in a browser. Stop the server with Ctrl+C. The server exposes only the built game at the root path. The preview and a directly opened file use separate browser storage.
 
@@ -210,6 +231,12 @@ For an optional local preview from src, run `npm run preview` and open http://12
 
 | File | What it controls |
 | --- | --- |
+| quayside.js and borgo.js | The fishing quarter’s outline, landing, arch, cottages and sea wall |
+| port-props.js | Fishing boats, Nico’s tools, bell, shoal, cork float, basket and beds |
+| express.js and fish-cart.js | Cart schedule, boarding, route, exit, fish stall and lunch service |
+| greengrocer.js | Ines’s orange, bounce, rolling and paw taps |
+| promenade.js | Nico’s walks and three street characters |
+| breeze.js and soundscape.js | Shutters, washing, petals, feathers and local sound cues |
 | curiosity.js | Delivery boxes, scent targets, gaze priority and the teaspoon |
 | petal.js | Drifting petal, attention, ear flick and blink in the starting square |
 | cafe.js | Door positions, indoor arrival, furniture collision and resting spots |
@@ -256,7 +283,7 @@ For an optional local preview from src, run `npm run preview` and open http://12
 | check.mjs and check-clay.mjs | Town routes, companions, saves, material alignment, shadow passes and paw contacts |
 | build.mjs | Single-file bundling and licence inclusion |
 
-The tests search a grid of walkable surfaces to approximate street access and use the movement code on stairs, beams and rugs. They check the roof network, traverse the marked climbs and leaps in both directions with a companion, and exercise all five friendship progressions and save migration. They also check 1,440 samples of the sky, the residents’ walking routes and schedules, breakfast, adoption and saving both homes. The suite also tests the creator, nine looks, thirteen animation states per cat and save file round trips. The renderer is stubbed during these checks. See [the browser tests](docs/DEVELOPMENT.md) for an offline café walkthrough. Play in a browser to review camera angles, animations and free jumps.
+The tests search a grid of walkable surfaces to approximate street access and use the movement code on stairs, beams and rugs. They check the roof network, traverse the marked climbs and leaps in both directions with a companion, and exercise all five friendship progressions and save migration. They also check 1,440 samples of the sky, the residents’ walking routes and schedules, breakfast, adoption and saving both homes. The suite also tests the creator, nine looks, thirteen animation states per cat and save file round trips. The renderer is stubbed during these checks. The port checks cover both trips, landing sites, the boat schedules, the four cat encounters and the new market walks. See [the offline browser walks](docs/DEVELOPMENT.md#repeat-the-port-checks) for touch, boarding, the lunch delivery and the upgrade checks. Play in a browser to review camera angles, animations and free jumps.
 
 ## Credits
 

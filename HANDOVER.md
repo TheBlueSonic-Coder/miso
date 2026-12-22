@@ -1,10 +1,41 @@
 # Porto Miao · Development handover
 
-**Clay Edition C9 · Paws in the Sand** · Local playtest on `experiment/clay-piazza` based on the 4.4 work at `98b6c23`. The clay branch is local. The 4.3 release and separate 4.4 playtest are unchanged.
+**Clay Edition C10 · When the Boats Come In** · Local playtest on `experiment/clay-piazza` based on the 4.4 work at `98b6c23`. The clay branch is local. The 4.3 release and separate 4.4 playtest are unchanged.
+
+## When the Boats Come In · 22 December 2026
+
+[Play C10](outputs/clay/Porto%20Miao.html) · [15 harbour postcards](work/qa-clay-c10/Postcards.html) · [Repeat the checks](docs/DEVELOPMENT.md#repeat-the-port-checks) · [N95 results](docs/DEVELOPMENT.md#c10-performance-on-the-n95)
+
+**First trip** · Tap the clock or press **T**, choose **Morning**, then **Pause → Visit port**. Walk forwards to the cart beside the bell. Tap **Ride the Sardine Express** or press **E**. Leave the camera alone to watch the bends or drag to take over. Stay in the basket all the way to Ines. Board again during the stop for a ride back. **Hop off** or **Jump** works on either journey. The other way home runs through the arch marked *Mercato*. Find the dotted cart route on the Streets map.
+
+**After the delivery** · Try **Go to square**, set **Noon** and greet Sofia on the terrace. Look for the chalkboard and Bea’s plate. A completed outward trip earns a personal greeting during the same day’s lunch. The delivery also runs without a rider. Look for Pip around the morning landing, Luna by the cork in late morning and Sunny at the café in the afternoon. At sunset approach the net by yourself and give Fig a moment to show you where he sleeps. Bring a friend another day to share the blanket.
+
+| Stage | Git commit | What changed |
+| --- | --- | --- |
+| C10.0 | `7adfa39` | Cull scenery in small groups, index collisions, share a single outdoor walking grid and record long frame intervals. |
+| C10.1 | `6dc1ef4` | Connect the western inlet, four cottages, market arch, net climb and roof paths. Update maps and both Visit port controls. |
+| C10.2 | `81bec1a` | Add the fishing fleet, landing, wicker basket, shoal and rooftop blanket. Open shutters and hang washing by time of day. |
+| C10.3 | `3281086` | Run the cart, animate the wheels and porter, find safe jumps off the cart and bring the catch to the market and café. |
+| C10.4 | `180be09` | Give the cats four visits of their own. Add the residents’ walks, shared activities and gulls. |
+| C10.5 | `a630933` | Animate Nico’s tools, roll the orange, change the lunch board, add sounds and tune the cart camera. |
+| C10.6 | `bc08ee6` | Clear the flowered bend after a phone rotation and repeat the offline walks against one identified build. |
+| C10.7 | `58358cd` | Check the original coastline and both automatic runs, then build the separate harbour album. |
+| C10.8 | `82a94ca` | Test 1,903 times to jump off the cart. Curve the leap around the porter, turn along the lane to clear Miso’s head and check compact touch controls. This is the source of the C10 HTML pair. |
+| C10.9 | `eec0685`, `3ffb088` | Check the port with simulated phone cutouts, steer around the cats on the timed walk and compare individual N95 runs offline. |
+
+**Build** · A clean archive of `82a94ca` reproduced both **1,203,967-byte** HTML files offline. SHA-256 is `1ebbe4c3c24d7266ea657ef61ec1836ef32bc5f80caa848cd9cbfbc39adec68a`. The game gained 44,219 bytes over C9. Keep the gallery, captures, reports and clean checkout under `work/` separate from the game. The public page, release files and regular 4.4 build remain unchanged.
+
+**Checks** · All 83 offline checks passed. These include eight same-file upgrades, six rollbacks and returns, two mid-ride cat switches and phone controls in both orientations with simulated cutouts. Phone testing used Chrome emulation, with physical iPhone and Safari performance unmeasured.
+
+**Reference machine** · [Compare timed routes](work/qa-clay-c10/Performance.html). The N95 completed 160 minutes of C10 trials on Auto. The port averaged 45.52 fps in Smooth, then 41.02 and 44.84 in Stop motion. The first Stop motion run had four frame intervals above 250 ms, the longest 435.8 ms. These did not repeat. Auto spent different amounts of time at each resolution. Keep Smooth and Auto as defaults and retain both sets of timings.
+
+**Saves** · Continue using the same browser profile and the same file URL. Edition 4, all three slots, the `porto-miao-clay-c5` storage key and the device settings are unchanged. Each new day, reload and switch of cat clears the temporary ride credit and orange encounter. The scheduled catch is reconstructed from the clock. The new sleeping spots leave both existing homes intact.
+
+**Rollback** · [The C9 copy](outputs/clay-c9/Porto%20Miao.html) corresponds to `35e21c3`. Close the game and copy both files from `outputs/clay-c9/` over the files in `outputs/clay/`. Open the original path again. To return to C10 run `node src/build.mjs` on this source. A new file location or another browser can have separate storage. Use **Your cats & saves → Save file** for each cat before moving to another location or device.
 
 ## Paws in the Sand · 14 December 2026
 
-[Play C9](outputs/clay/Porto%20Miao.html) · [Twelve postcards](work/qa-clay-c9/Postcards.html) · [Checks and measurements](docs/DEVELOPMENT.md#c9-performance-on-the-n95)
+[Play C9](outputs/clay-c9/Porto%20Miao.html) · [Twelve postcards](work/qa-clay-c9/Postcards.html) · [Checks and measurements](docs/DEVELOPMENT.md#c9-performance-on-the-n95)
 
 **Getting there** · From the square, head through Windmill Park. Take the steps beside the wooden sign with a starfish. For a shortcut choose **Pause → Visit beach** or **T → Visit beach**. This places Miso at the top of the steps facing the sea. Try **Test the water** at the foam, follow the huts past the sandcastle to the blue boat, dip a paw in the pools and walk north along the boardwalk. The east gate leads back into town. The entire route is outdoors and open all day. The cats stay in the shallows.
 
@@ -25,7 +56,7 @@
 
 **Performance** · At 1280 × 764 on the N95, Auto averaged 47.07 fps in Smooth and 43.07 in Stop motion over five minutes each on the beach. The 30-minute town runs averaged 43.28 fps in Smooth, then 36.56 and 38.11 in Stop motion. A severe slowdown affected the end of the first long Stop motion run and the start of its repeat. The longest gap was 1.69 seconds. The next five-minute launch averaged 33.09 fps with a 249.8 ms maximum frame time. The cause is unresolved. Keep Auto and Smooth as the defaults. See the [timing notes](docs/DEVELOPMENT.md#c9-performance-on-the-n95) for frame times, internal sizes and sampling limits. Chrome emulated the iPhone controls and layout. Safari and the physical phone remain untested.
 
-**Rollback** · The [C8.1 backup](outputs/clay-c81/Porto%20Miao.html) matches source `fdf6f24`, with the C8.1 notes at `4dafd91`. Close the game. Copy both files from `outputs/clay-c81/` over the ones in `outputs/clay/`. Keep the same file name, path and browser profile to continue a cat’s story. Use **Your cats & saves → Save file** for each cat before switching locations, profiles or devices. The Workshop, focus and animation settings are local to the device. To return to C9, rebuild from this branch.
+**Rollback** · The [C8.1 backup](outputs/clay-c81/Porto%20Miao.html) matches source `fdf6f24`, with the C8.1 notes at `4dafd91`. Close the game. Copy both files from `outputs/clay-c81/` over the ones in `outputs/clay/`. Keep the same file name, path and browser profile to continue a cat’s story. Use **Your cats & saves → Save file** for each cat before switching locations, profiles or devices. The Workshop, focus and animation settings are local to the device. To return to C9, copy the pair in `outputs/clay-c9/` to the original location.
 
 ## Earlier experiment · C8.1 · The Lemon Grove · 14 December 2026
 
@@ -182,6 +213,7 @@ The lockfile pins Three.js 0.180.0, esbuild 0.25.11 and Fredoka and Nunito 5.3.1
 | 4.3 · Cats About Town | Five daily routines, shared meeting places, greetings, a journal timetable and friends who return to their own plans |
 | 4.4 · Life in the Piazza | Changing resident duties, café customers, pigeons and evening fireflies |
 | Clay C9 · Paws in the Sand | Cala dei Limoni, two entrances, sand and surf, wildlife, beach activities, shared naps and eight scheduled visitors |
+| Clay C10 · When the Boats Come In | A working fishing quarter, four more roofs, the Sardine Express, shared naps, market and café deliveries, and four new encounters with familiar cats |
 
 Caffè Sole opens from the blue paw door. The other buildings remain closed. The shallow surf marks the limit of the new beach.
 
@@ -197,6 +229,8 @@ Caffè Sole opens from the blue paw door. The other buildings remain closed. The
 | Beach activities | `beach-play.js` handles context prompts, water reactions, poses, camera framing and cancellation. `sand-toys.js` keeps outing state. `tracks.js` handles prints, puffs and splashes. |
 | Beach life | `beach-day.js` schedules visitors using the shared people in `residents.js`. `routines.js` handles cat plans and Sunny’s invitation. `shore-wildlife.js` handles gulls and crabs. |
 | Set details | `sculpt.js` makes pressed blocks, rolled shapes and turned profiles. `lettering.js` makes the raised letters. `set-pieces.js` supplies the canopy, café sign, roof tiles and yarn. `harbour.js` builds boats, cloud banks and gull wings. |
+| Fishing quarter | `quayside.js` defines the outline, `borgo.js` models the streets, `port-props.js` builds the fleet and play spots, and `roofs.js` connects the net, beams and rooftop paths. |
+| Catch and town life | `express.js` and `fish-cart.js` handle delivery and lunch. `promenade.js` walks the residents, `greengrocer.js` rolls the orange, `breeze.js` moves shutters and laundry, and `soundscape.js` times nearby sounds. |
 | Landscape and harbour | `orchard.js` makes the trees and gardens. `sculpt.js` and `mould.js` make the reusable rounded sections. `world.js` places stairs and crates, `coast.js` builds the piers and `village.js` makes the seats and parasols. See `check-scenery.mjs` for geometry checks. |
 | Focus and portrait | `focus.js` frames seated cats, calculates the clear range and saves the switch. `finish.js` uses the colour and depth buffers from the current frame. `ui.js` adds the Pause controls. |
 | Stop motion | `animation.js` handles the preference and calculates pose times. `game.js`, `cats.js`, `residents.js`, `wildlife.js` and `studio.js` keep the world moving between poses. |
