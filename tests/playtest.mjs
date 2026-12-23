@@ -18,6 +18,7 @@ function run(group,name,args='',file='cafe.mjs',capture=group==='port'){
 // normal save picker and a fresh offline browser profile for each walk.
 run('court','courtyard','','courtyard.mjs',true);
 run('court','courtyard-touch','--touch --stop-motion','courtyard.mjs',true);
+run('court','courtyard-rotate','--touch --story --rotate','courtyard.mjs',false);
 for(const [name,args] of [
  ['high','--measure --views --high'],['eco','--measure --views --eco'],
  ['summer','--journey'],['reunion','--rescue --sniff --grove --large --high'],

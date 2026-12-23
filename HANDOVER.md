@@ -1,12 +1,43 @@
 # Porto Miao · Development handover
 
-**Clay Edition C11 · A Light Across the Bay** · Development continues on `experiment/clay-piazza` from the 4.4 work at `98b6c23`. The [public repository](https://github.com/TheBlueSonic-Coder/miso/branches) includes the development branches and release tags. `main` holds the 4.3 source. The [play link](https://thebluesonic-coder.github.io/miso/) uses the root of `gh-pages`.
+**Clay Edition C12 · The Secret Courtyard** · Development continues on `experiment/clay-piazza` from the 4.4 work at `98b6c23`. The [public repository](https://github.com/TheBlueSonic-Coder/miso/branches) includes the development branches and release tags. `main` holds the 4.3 source. The [play link](https://thebluesonic-coder.github.io/miso/) uses the root of `gh-pages`.
 
 **23 December 2026 · GitHub recovery.** The clay branch tracks all 39 files under `outputs/` at `9960b27`. The `work/` directory stays local. The separate checkout at `work/pages-publish` follows `origin/gh-pages`. The earlier site history through `b3eea5b` continues on that branch, with matching C11.9 game and download at `960a27f`. See [publishing instructions](docs/DEVELOPMENT.md#publishing-to-github-pages).
 
+## The Secret Courtyard · 23 December 2026
+
+[Play C12](outputs/clay/Porto%20Miao.html) · [Postcards](work/qa-clay-c12/Postcards.html) · [First visit](README.md#a-first-visit-to-the-courtyard) · [Checks](docs/DEVELOPMENT.md#repeat-the-courtyard-checks) · [N95 results](docs/DEVELOPMENT.md#c12-performance-on-the-n95) · [Play C11.9](outputs/clay-c119/Porto%20Miao.html)
+
+**Start with Pause → Courtyard.** Follow the flour to the basket under the laundry. Sit, blink slowly and play bow. If you lose the kitten, use **J → Little footprints** or tap the paw counter. After the introduction her page is called **Farina**. She waits for you by the striped awning. The teal step leads to the open shutter. The stairs inside Il Forno also reach the quilt.
+
+**Three more doors.** Visit the bakery in the morning and knead the towel. Look for a paw roll on Sofia’s tray. Aldo’s shop is in the original piazza, under the west balcony. Choose a fabric and rattle the button tin to earn two scarves. Choose a decoration from the old trunk in the attic. After the first visit you can return with **Pause → La Soffitta**. Your rooftop perch and Caffè Sole adoption are unchanged.
+
+**Bring a friend.** Try **Actions → Hide & seek** at the shop. Follow a meow or scent, find your friend and take a turn hiding. The game is also available in the other rooms, the piazza, Pescatori, the courtyard and the fig garden. After Farina’s story you can invite her when she is nearby. She can walk with you for a little while even if you already have a companion.
+
+| Stage | Local commit | Contents |
+| --- | --- | --- |
+| C11.9 rollback | `ecabd73` | Exact previous game pair in `outputs/clay-c119` with both digests in the release manifest. |
+| C12.1 | `43e21b6` | Shared indoor stages, navigation, lights and door handoff. |
+| C12.2 | `5235682` | Four houses, new western shore, roof links, garden and laundry. |
+| C12.3 | `1a080c5` | Il Forno, Pia, warm bread, paw rolls and flour. |
+| C12.4 | `6d6c6f2` | Aldo’s workshop, fabrics, toys and scarves. |
+| C12.5 | `568bdeb` | La Soffitta, quilt, decorations, treasure display and window. |
+| C12.6 | `398ad39` | Farina, a slow greeting, the awning route and daily schedule. |
+| C12.7 | `5ec3d3d` | Two-way hide-and-seek with all seven playmates. |
+| C12.8 | `867dde1` | The new journal, local sounds, town routines and map. |
+| C12.9 | `8af3994` | Companion landings, camera, extra garden hiding place, verification and offline pair. |
+
+**Local playtest.** Source and build checkpoint `8af3994` on `experiment/clay-piazza` contains the identical game and index at **1,394,198 bytes** each. SHA-256 `86f33c7935e2054a2f6f96b405704d67103e4223b1fb359cf790a4858e94ed69`. This adds 85,807 bytes (6.56%) to C11.9. Installing both lockfiles offline in a clean archive reproduced that digest. All 17 protected files passed their checksums. The game needs just one HTML file. No C12 files have been pushed or published. `main` and `gh-pages` remain unchanged.
+
+**Saves.** The clay book continues with three edition 4 slots. C12 adds an optional `court` record and two scarf choices. A reload starts in the piazza with discoveries intact. The visitor and a hide-and-seek round can be found again through normal play. Export each cat to JSON before trying an older game. C11.9 can discard C12 progress when it saves.
+
+**Verification.** The full simulation covered 26 connected roofs, all four rooms, ten paired arrivals, 658 rounds of hide-and-seek, the kitten at three simulation rates and all seven story states. All eight [focused browser checks](work/qa-clay-c12/86f33c7935/checks.json) exercised C11.9 upgrades, local backup and restore, keyboard, touch, Stop motion, rotation with phone safe areas, a mid-story reload, importing a completed C12 cat, island saves and journal, and a café visit with a companion. The [11 postcards](work/qa-clay-c12/Postcards.html) switch between paired landscape and portrait captures. The album and test outputs stay under the ignored `work/` folder.
+
+**N95.** In six-second Auto samples at 1280 × 764, the piazza averaged 30.17 fps against 28.91 fps on C11.9. The new courtyard averaged 35.93 fps, the bakery 46.67, the sewing room 43.00 and the attic 46.30. These are short samples on the development PC. Phone tests used Chrome emulation. Safari on a physical iPhone and longer thermal behaviour remain unverified.
+
 ## A Light Across the Bay · 23 December 2026
 
-[Play C11](outputs/clay/Porto%20Miao.html) · [Island postcards](work/qa-clay-c11/Postcards.html) · [Player guide](README.md#a-first-trip-to-isola-del-faro) · [Repeat the checks](docs/DEVELOPMENT.md#repeat-the-island-checks) · [N95 results](docs/DEVELOPMENT.md#c11-performance-on-the-n95)
+[Play C11.9](outputs/clay-c119/Porto%20Miao.html) · [Island postcards](work/qa-clay-c11/Postcards.html) · [Player guide](README.md#a-first-trip-to-isola-del-faro) · [Repeat the checks](docs/DEVELOPMENT.md#repeat-the-island-checks) · [N95 results](docs/DEVELOPMENT.md#c11-performance-on-the-n95)
 
 **Start here.** From the square choose **Pause → East pier**. The bell calls La Lucciola. Press **E** or tap the prompt again to board. Invite a companion first if you like. Turn the camera on the crossing. The first complete voyage unlocks skipping on later trips. Call the launch at the island jetty to return. The boat is a passenger launch with a fixed route. You can also use a pause-menu destination. The lighthouse keeper’s cottage has a playable garden, washing line, trellis and roof. The building itself is closed.
 
@@ -27,7 +58,7 @@
 | C11.8 | `de2a6d8` | Separate landings for Fig, live crossing position on the island chart and a full summer with one cat. |
 | Transfer check | `acb94db` | Download the completed desktop story and import it into a fresh touch profile using the other HTML filename. |
 
-**Current build · C11.9** (`03a88e4`). The three island gulls open their eyes on takeoff and close them on landing without stretching past their faces. The two copies in `outputs/clay/` are 1,308,391 bytes each, SHA-256 `97c48638b5d9f9b0a11e785d1939c1d2005f41176c57dfbe02e5285a1408163f`. The island checks passed in both animation modes and the sunset view was checked in Chrome. [Before](work/qa-clay-c11/eyes-before/gull-62.png) · [After](work/qa-clay-c11/eyes-after/gull-62.png). Save data is unchanged.
+**Archived build · C11.9** (`03a88e4`). The three island gulls open their eyes on takeoff and close them on landing without stretching past their faces. The two copies in `outputs/clay-c119/` are 1,308,391 bytes each, SHA-256 `97c48638b5d9f9b0a11e785d1939c1d2005f41176c57dfbe02e5285a1408163f`. The island checks passed in both animation modes and the sunset view was checked in Chrome. [Before](work/qa-clay-c11/eyes-before/gull-62.png) · [After](work/qa-clay-c11/eyes-after/gull-62.png). Save data is unchanged.
 
 **Earlier C11 build.** Source `de2a6d8` produced the identical **1,308,369-byte** pair now preserved in [outputs/clay-c11/](outputs/clay-c11/) with SHA-256 `e5b7b16332614c80ab8c245431e460a9c18a0da32996a32bba74a483592669d9`. A clean Git archive with both lockfiles installed from the offline npm cache passed the simulation and the release checksum test, and reproduced the same digest. This adds 104,264 bytes to C10 (8.66%). Only copy the single game HTML to play elsewhere. The separate album, timings, checks and clean build live in `work/qa-clay-c11/`. The GitHub Pages version, release folders and regular 4.4 playtest were left alone.
 

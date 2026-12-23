@@ -8,20 +8,21 @@ import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 
 const [dir,dest]=process.argv.slice(2);
-assert.ok(dir&&dest,'Pass the capture directory and a destination HTML file. Add --port for Pescatori or --island for Isola del Faro.');
+assert.ok(dir&&dest,'Pass the capture directory and a destination HTML file. Choose --port for Pescatori, --island for Isola del Faro or --court for Cortile dei Gatti.');
 const port=process.argv.includes('--port'),island=process.argv.includes('--island');
-assert.ok(!port||!island,'Choose one destination');
+const court=process.argv.includes('--court');
+assert.ok([port,island,court].filter(Boolean).length<=1,'Choose one destination');
 const file=resolve(dest);
 const shots=dirname(file);
 const read=f=>readFileSync(new URL(f,import.meta.url));
 const font='../src/node_modules/@fontsource/fredoka/';
 const stamp=read('../src/index.html').toString().match(/<symbol id="face"[\s\S]*?<\/symbol>/)[0];
 const template=read('beach-album.html').toString();
-const frame=template.replaceAll('Cala dei Limoni',island?'Isola del Faro':port?'Borgo dei Pescatori':'Cala dei Limoni');
+const frame=template.replaceAll('Cala dei Limoni',court?'Cortile dei Gatti':island?'Isola del Faro':port?'Borgo dei Pescatori':'Cala dei Limoni');
 const hash=data=>createHash('sha256').update(data).digest('hex');
-const confirmed=island?JSON.parse(readFileSync(join(dir,'checks.json'),'utf8')):null;
-if(island)assert.equal(confirmed.game,hash(read('../outputs/clay/Porto Miao.html')),'Gallery captures do not belong to this game');
-const list=island?(await import('./island-postcards.mjs')).postcards:port?[
+const confirmed=island||court?JSON.parse(readFileSync(join(dir,'checks.json'),'utf8')):null;
+if(confirmed)assert.equal(confirmed.game,hash(read('../outputs/clay/Porto Miao.html')),'Gallery captures do not belong to this game');
+const list=court?(await import('./court-postcards.mjs')).postcards:island?(await import('./island-postcards.mjs')).postcards:port?[
  ["views/sails","20:00","When the boats come in","I got a job on the waterfront. They pay me in sardines. I think.","Miso sits between the fish cart and a bench as a gull flies over the sunset."],
  ["day/welcome","08:00","My first morning","I followed a very interesting smell all the way past the old pier.","Miso approaches Nico, the porter and their cart under a string of lights on the quay."],
  ["views/warehouse","08:00","All paws on deck","Nico pulls the rope. I get to ring the bell.","Nico hauls on the mooring line beside Miso, the brass bell and a wicker cart."],
@@ -52,7 +53,7 @@ const list=island?(await import('./island-postcards.mjs')).postcards:port?[
  ["night/huts","22:15","Five more minutes","They left the lights on for me. I might stay a little longer.","Miso walks by the glowing portholes of the three striped beach huts at night."]
 ];
 const photos=list.map(([name,hour,title,note,scene,tip])=>{
- if(island){
+ if(confirmed){
   assert.ok(confirmed.checks[name.split('/')[0]]?.passed,'Missing successful walk for '+name);
   assert.ok(tip&&tip.length<126,'Check hint on '+name)
  }
@@ -60,7 +61,16 @@ const photos=list.map(([name,hour,title,note,scene,tip])=>{
  assert.equal(data.readUInt32BE(0),0x89504e47);
  const w=data.readUInt32BE(16),h=data.readUInt32BE(20);
  assert.ok(w>h&&w>=1280);
- return {title,hour,note,scene,tip,w,h,url:'data:image/png;base64,'+data.toString('base64')}
+ let phone;
+ if(court){
+  assert.ok(confirmed.checks['courtyard-touch']?.passed);
+  const data=readFileSync(join(dir,name.replace('courtyard/','courtyard-touch/')+'.png'));
+  assert.equal(data.readUInt32BE(0),0x89504e47);
+  const w=data.readUInt32BE(16),h=data.readUInt32BE(20);
+  assert.ok(h>w&&w>=390);
+  phone={w,h,url:'data:image/png;base64,'+data.toString('base64')}
+ }
+ return {title,hour,note,scene,tip,w,h,phone,url:'data:image/png;base64,'+data.toString('base64')}
 });
 assert.equal(new Set(photos.map(p=>hash(p.url))).size,photos.length);
 const page=frame.replace('FONT_DATA',()=>read(font+'files/fredoka-latin-600-normal.woff2').toString('base64'))
@@ -85,10 +95,12 @@ try{
   const dims=await p.locator('#photo').evaluate(async i=>{
    await i.decode();return [i.naturalWidth,i.naturalHeight]
   });
-  assert.deepEqual(dims,[pic.w,pic.h]);
+  const v=p.viewportSize();
+  const frame=court&&v.height>v.width?pic.phone:pic;
+  assert.deepEqual(dims,[frame.w,frame.h]);
   const over=await p.evaluate(()=>{
-   const rects=['prev','next','photo'].map(id=>document.getElementById(id).getBoundingClientRect());
-   return rects.some(b=>b.left<-.5||b.top<-.5||b.right>innerWidth+.5||b.bottom>innerHeight+.5)||document.documentElement.scrollWidth>innerWidth
+   const rects=['prev','next','photo','hint','save'].map(id=>document.getElementById(id).getBoundingClientRect());
+   return rects.some(b=>b.width&&b.height&&(b.left<-.5||b.top<-.5||b.right>innerWidth+.5||b.bottom>innerHeight+.5))||document.documentElement.scrollWidth>innerWidth
   });
   assert.ok(!over,'Check framing on '+pic.title+' at '+JSON.stringify(p.viewportSize()))
  };
@@ -103,9 +115,9 @@ try{
  await p.locator('#save').click();
  const download=await downloaded;
  assert.equal(hash(readFileSync(await download.path())),hash(readFileSync(join(dir,list[0][0]+'.png'))));
- for(const [width,height] of [[320,565],[375,667],[430,745],[745,430],[1280,720]]){
+ for(const [width,height] of [[320,565],[375,667],[430,745],...(court?[[768,1024]]:[]),[745,430],[1280,720]]){
   await p.setViewportSize({width,height});
-  if(island){
+  if(confirmed){
    const hint=p.locator('#hint');
    const flip=async(show,index)=>{
     await hint.tap();
@@ -131,5 +143,5 @@ try{
  await drag('touchStart',650);await drag('touchMove',501);await drag('touchEnd');
  await check(1);
  assert.deepEqual(errors,[]);
- console.log(photos.length,'original PNGs, keyboard, tap, swipe, sizing and offline download passed in',statSync(file).size,'bytes.')
+ console.log(photos.length*(court?2:1),'original PNGs, keyboard, tap, swipe, sizing and offline download passed in',statSync(file).size,'bytes.')
 }finally{await browser.close()}

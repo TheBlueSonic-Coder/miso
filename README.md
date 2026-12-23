@@ -1,8 +1,29 @@
-# Porto Miao · Clay Edition C11 · A Light Across the Bay
+# Porto Miao · Clay Edition C12 · The Secret Courtyard
 
-[Play C11.9 online](https://thebluesonic-coder.github.io/miso/) · [Download the offline game](https://github.com/TheBlueSonic-Coder/miso/raw/refs/heads/gh-pages/Porto%20Miao.html)
+[Play C12 locally](outputs/clay/Porto%20Miao.html) · [Play C11.9 online](https://thebluesonic-coder.github.io/miso/) · [Download C11.9](https://github.com/TheBlueSonic-Coder/miso/raw/refs/heads/gh-pages/Porto%20Miao.html)
 
-Open [Porto Miao.html](outputs/clay/Porto%20Miao.html) in the same browser and file location as C10 to continue your cat’s story. The whole game works offline in one file with hardware-accelerated WebGL 2. This branch develops the clay edition from **4.4 · Life in the Piazza**. The [publishing branch](https://github.com/TheBlueSonic-Coder/miso/tree/gh-pages) holds the online game and download. Links into `work/` refer to local test captures and reports.
+Open [Porto Miao.html](outputs/clay/Porto%20Miao.html) in the same browser and file location as C11.9 to continue your cat’s story. The whole game works offline in one file with hardware-accelerated WebGL 2. This branch develops the clay edition from **4.4 · Life in the Piazza**. The [publishing branch](https://github.com/TheBlueSonic-Coder/miso/tree/gh-pages) holds the online game and download. Links into `work/` refer to local test captures and reports.
+
+## A first visit to the courtyard
+
+[Browse 11 courtyard postcards](work/qa-clay-c12/Postcards.html) · [N95 measurements](docs/DEVELOPMENT.md#c12-performance-on-the-n95) · [C11.9 rollback](outputs/clay-c119/Porto%20Miao.html)
+
+The companion album uses the original game view for each orientation. Turn your phone to switch between pictures. Swipe through them, tap the compass for play tips or save a favourite photo. The album is optional and separate from the game.
+
+Choose **Pause → Courtyard**, or walk west from Sunset Terrace through the arch marked *Il Forno*. You can also take the laundry lane south from Pescatori. The little garden beyond the pier is **Giardino dei Fichi**.
+
+**Start with the flour.** The white pawprints at the bakery lead to a visitor in the washing. Use **E** or tap the prompt. Sit down for a moment before trying a slow blink. Follow the kitten at your own pace. She waits for you and knows a way up to the striped awning. Press **J** or tap the paw counter and open **Little footprints** to find your next clue. The journal remembers each of the six discoveries, even if you stop halfway through.
+
+| Where to go | What Miso can try |
+| --- | --- |
+| Il Forno | Meet Pia, make biscuits on the folded towel, listen at the sacks and nap in the bread basket. Flour leaves a short trail. Wash to clean up. Look for paw rolls on Sofia’s morning tray. |
+| Aldo’s workshop | Look beneath the west balcony in Piazza del Sole. Slip behind the red curtain, peek out, paw the tape, bat the bobbin or rattle the tin. Choose one of five fabrics at the sewing machine. Find both patterned scarves in the journal. |
+| La Soffitta | Try the bakery stairs, the little shutter or the rooftop skylight. Watch the bay, choose decorations from the old trunk or display treasures on the shelf. The quilt is large enough for company. |
+| Fig garden | Follow the lane past the old pier. Look for a little afternoon visitor in the shade. |
+
+**Take turns at hide-and-seek.** Invite a walking friend, then open **Actions → Hide & seek**. You can play inside any of the four rooms or outside in the piazza, Pescatori, the courtyard or the fig garden. Meow for an answer or tap the scent hint. Find your friend, take your turn hiding, then try **Peek out**. Walk away or choose **End game** to finish early. After her story, Farina can play too. She has her own routine and will tag along for a short walk after a play bow.
+
+**Coming home.** Your first visit unlocks **La Soffitta** in the pause menu. Changing the quilt or taking a nap leaves your rooftop home and Sofia’s adoption story intact. The attic and your usual treasure basket share the same three display places.
 
 ## A first trip to Isola del Faro
 
@@ -75,7 +96,7 @@ Use the [local C8 and C8.1 comparison](work/qa-clay-c81/Compare.html) to see the
 
 On a phone, tap **the clock → Sunset**, **Actions → Sit**, then **Sitting → Face camera**. Turn the phone for a wider view. To return, tap **Sitting → Follow view**. You can still swipe to look around.
 
-Start on **Auto** with **Smooth** animation on the N95 and on phones. Pick **High** for stills or **Eco** for lighter shading. On the fanless N95, the 30-minute island walk averaged **47.64 fps** on Auto with Smooth animation. The slowest minute averaged 41.15 fps. Auto drew most frames at 1157 × 691 in a 1280 × 764 window. [View the N95 results](work/qa-clay-c11/Performance.html) or [read the test notes](docs/DEVELOPMENT.md#c11-performance-on-the-n95). Chrome emulation covered touch, rotation and the space around the iPhone camera cutout and home bar. Physical iPhone performance remains unmeasured.
+Start on **Auto** with **Smooth** animation on the N95 and on phones. Pick **High** for stills or **Eco** for lighter shading. In the short C12 check on the fanless N95 at 1280 × 764, the courtyard averaged 35.9 fps, the three new rooms 43.0 to 46.7 fps and the piazza 30.2 fps. See the [timing notes](docs/DEVELOPMENT.md#c12-performance-on-the-n95). In C11.8 the 30-minute island walk averaged **47.64 fps** on Auto with Smooth animation. The slowest minute averaged 41.15 fps. Auto drew most frames at 1157 × 691 in a 1280 × 764 window. [View the N95 results](work/qa-clay-c11/Performance.html) or [read the test notes](docs/DEVELOPMENT.md#c11-performance-on-the-n95). Chrome emulation covered touch, rotation and the space around the iPhone camera cutout and home bar. Physical iPhone performance remains unmeasured.
 
 **Press N while playing or choose Pause → Stop motion.** Miso’s ears lead a head tilt and the tail follows. Watch a customer sip coffee, call to Sofia, or meow near the pigeons. The characters hold their expressions for 12 poses a second while movement, jumping and camera controls stay continuous. Press N again for the original smooth timing. Smooth is the default. Animation works on Eco, Auto and High and also applies to the creator preview.
 
@@ -102,7 +123,7 @@ The [C10 rollback copy](outputs/clay-c10/Porto%20Miao.html), [C9 rollback copy](
 
 The experiment keeps separate progress. It can copy an existing edition 4 book if both games can see the same browser storage. To bring a cat over from a different file or address, choose **Your cats & saves → Save file** in the original and **Import file** in Clay Edition.
 
-Play as a cat of your own design in a Mediterranean harbour town. The town is one outdoor area with streets, a market, a windmill, a harbour, a fishing quarter, a beach and 22 connected rooftops. Across the bay is a second shore, Isola del Faro. Watch the sun set over the harbour, get to know the residents and find a second home at Caffè Sole. Explore at your own pace.
+Play as a cat of your own design in a Mediterranean harbour town. The town is one outdoor area with streets, a market, a windmill, a harbour, a fishing quarter, a beach, a courtyard, a fig garden and 26 connected rooftops. Across the bay is a second shore, Isola del Faro. Watch the sun set over the harbour, get to know the residents and find a second home at Caffè Sole. Explore at your own pace.
 
 [Play Clay Edition online](https://thebluesonic-coder.github.io/miso/) · [Stable offline HTML 4.3](releases/v4.3-cats-about-town/Porto%20Miao.html)
 
@@ -229,7 +250,7 @@ Each cat has a favourite activity. Invite one companion at a time. Friends follo
 
 | Cat | Favourite activity | Scarf |
 | --- | --- | --- |
-| Luna | Pass a ball of wool or bat the beach ball or cork float | Lagoon |
+| Luna | Pass a ball of wool, bat the beach ball or cork float, or finish hide-and-seek | Lagoon |
 | Olive | Nap by a bench or in the rope coil | Cornflower |
 | Pip | Watch fish on a pier, at the landing or aboard La Lucciola | Marigold |
 | Fig | Climb a trellis or the fishing net, or follow the island leap marks | Bougainvillea |
@@ -245,6 +266,8 @@ Each of the three slots holds a separate cat and story. Open **Your cats & saves
 Beach shells, sand toys, the dropped orange and the memory of a cart ride belong to this outing. Reloading or switching cats ends the outing. Your fish, feathers, earned friendships and home choices carry over.
 
 C11 also remembers completed crossings, discoveries, the item in your mouth, your basket, your shell choice and Faro’s trust. A reload brings you safely back to the piazza. Loose toys return to their usual places. Back up each cat before playing a different version. Opening a C11 backup in an older build and saving there can discard the new progress.
+
+C12 keeps Farina’s story, access to La Soffitta, the quilt, decorations, bread and button discoveries, scarf unlocks and completed rounds for each cat. The current round, flour, loose thread and Farina’s short visits end with the outing. **Export a save file for each cat before going back to C11.9.** An older build can discard the new details when it saves. Import your C12 backup when you return to this version.
 
 The browser saves the name, appearance, day, time, clock setting, neighbours, adoption progress, fish, feathers, friendships, homes, graphics and sound settings when storage is available. **Reset this cat’s progress** asks before clearing the selected story and earned colours. It keeps the cat’s name and appearance. Eco and High graphics settings are in the pause menu.
 
@@ -271,6 +294,11 @@ For an optional local preview from src, run `npm run preview` and open http://12
 
 | File | What it controls |
 | --- | --- |
+| addresses.js, courtyard.js and rooms.js | New streets, rooftop entrances, doors and indoor scenes |
+| furnish.js, dollhouse.js, bakehouse.js, atelier.js and soffitta.js | Windows, furniture, lighting and indoor animation |
+| district.js, flour.js and haberdashery.js | Indoor prompts, flour prints and bobbin physics |
+| farina.js, hide.js and court-book.js | Kitten encounters, hide-and-seek and per-cat progress |
+| cortile-ui.js and home-ui.js | Story page, quilt preview and attic decorations |
 | faro.js, isola.js and garden.js | Island coast, paths, olive trees, garden, jetty, distant town and cave |
 | passage.js and lucciola.js | Boat travel, passengers, skiffs, fish, dolphins and distant scenery |
 | keeper.js and lanterna.js | Ada, working gears, bell, balcony and beacon |
@@ -279,6 +307,7 @@ For an optional local preview from src, run `npm run preview` and open http://12
 | outings.js and faro-friend.js | Companion walks, home visits and Faro’s trust |
 | island-breeze.js and island-wildlife.js | Island plants, laundry, chimes, birds, insects and shoreline creatures |
 | memories.js, diary.js and chart.js | Stored discoveries, adventure clues, postmarks and island map |
+| check-court.mjs | Outdoor boundary, paired doorways, kitten story and all hide-and-seek partners |
 | check-faro.mjs and check-adventures.mjs | Sea crossings, island walks, finds, friendships, bell and balcony checks |
 | quayside.js and borgo.js | The fishing quarter’s outline, landing, arch, cottages and sea wall |
 | port-props.js | Fishing boats, Nico’s tools, bell, shoal, cork float, basket and beds |
@@ -332,7 +361,7 @@ For an optional local preview from src, run `npm run preview` and open http://12
 | check.mjs and check-clay.mjs | Town routes, companions, saves, material alignment, shadow passes and paw contacts |
 | build.mjs | Single-file bundling and licence inclusion |
 
-The tests search a grid of walkable surfaces to approximate street access and use the movement code on stairs, beams and rugs. They check the roof network, traverse the marked climbs and leaps in both directions with a companion, and exercise the friendship progressions and save migration. They also check 1,440 samples of the sky, the residents’ walking routes and schedules, breakfast, adoption and saving both homes. The suite also tests the creator, nine looks, thirteen animation states per cat and save file round trips. The renderer is stubbed during these checks. The island checks cover six friends, animated bell contact, toy physics, both crossings and the two routes up the hill. The port checks cover both trips, landing sites, the boat schedules, the four cat encounters and the new market walks. See [the offline browser walks](docs/DEVELOPMENT.md#repeat-the-island-checks) for touch, boarding, the lunch delivery and the upgrade checks. Play in a browser to review camera angles, animations and free jumps.
+The tests search a grid of walkable surfaces to approximate street access and use the movement code on stairs, beams and rugs. They check the roof network, traverse the marked climbs and leaps in both directions with a companion, and exercise the friendship progressions and save migration. They also check 1,440 samples of the sky, the residents’ walking routes and schedules, breakfast, adoption and saving both homes. The suite also tests the creator, nine looks, thirteen animation states per cat and save file round trips. The renderer is stubbed during these checks. The island checks cover six friends, animated bell contact, toy physics, both crossings and the two routes up the hill. The port checks cover both trips, landing sites, the boat schedules, the four cat encounters and the new market walks. For the three new interiors and the kitten’s story, see [courtyard checks](docs/DEVELOPMENT.md#repeat-the-courtyard-checks). See [the offline browser walks](docs/DEVELOPMENT.md#repeat-the-island-checks) for touch, boarding, the lunch delivery and the upgrade checks. Play in a browser to review camera angles, animations and free jumps.
 
 ## Credits
 

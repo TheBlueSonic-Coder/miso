@@ -3,6 +3,7 @@
 import {chromium} from 'playwright-core';
 import {mkdirSync,readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {onScreen} from './port.mjs';
 
 const has=arg=>process.argv.includes('--'+arg);
 const touch=has('touch'),small={width:430,height:745},wide={width:1280,height:764};
@@ -54,6 +55,13 @@ try{
   assert.equal(await p.evaluate(()=>document.querySelector('#world').getContext('webgl2').getError()),0)
  };
  const control=touch?await p.context().newCDPSession(p):null;
+ const rotate=async(landscape,location)=>{
+  if(!has('rotate'))return;
+  const safe=landscape?{left:47,right:47,top:0,bottom:21}:{left:0,right:0,top:47,bottom:34};
+  await p.setViewportSize(landscape?{width:844,height:390}:{width:390,height:844});
+  await control.send('Emulation.setSafeAreaInsetsOverride',{insets:safe});
+  await step(154,4);await onScreen(p,location,safe)
+ };
  const walk=async(k,ms)=>{
   if(touch&&k.length===1){
    // A three-quarter deflection on the real touch stick, below run speed.
@@ -143,8 +151,10 @@ try{
   await step()
  };
  await visit();await north();await walk('d',677);await walk('w',690);await shot('basket');
+ await rotate(true,'Laundry basket');
  await act('Sniff');await act('Look in',1362);await step(142,4);await shot('kitten');
  await act('Sit with');await step(135,4);await shot('sit');
+ await rotate(false,'Sitting by Farina');
  await act('slow blink');await shot('blink');await step(317,9);
  await act('Play bow');await shot('bow');await step(324,11);
  assert.equal((await read()).court.story,4);
@@ -156,8 +166,10 @@ try{
  await trigger('j','#friendsBtn');await tap('#story');await shot('next-clue');await tap('#goCourt');await step(206,3);
  await north();await walk('w',573);await walk('a',389);await walk('w',1387);await step(253,5);
  await shot('step');await act('Leap to the awning',1423);await shot('shutter');
+ await rotate(true,'Shutter');
  await act('Squeeze',1041);assert.equal(await place(),'La Soffitta');
- await walk('d',446);await walk('w',919);await shot('home');await act('Curl up');await step(217,14);await shot('room-for-two');
+ await walk('d',446);await walk('w',919);await shot('home');
+ await rotate(false,'Quilt');await act('Curl up');await step(217,14);await shot('room-for-two');
  const done=(await read()).court;
  assert.equal(done.story,6);
  if(!has('story'))assert.ok(done.rounds===1&&done.buttons&&done.sewn&&done.cloth===4&&done.loaf&&done.bunting&&done.stars&&done.plant);
@@ -167,7 +179,7 @@ try{
  await tap('#loftReturn');await step(174,4);assert.equal(await place(),'La Soffitta');await shot('remembered');
  await walk('s',614);await act('Back to the bakery');assert.equal(await place(),'Il Forno');
  await visit('attic');await walk('d',1033);await walk('w',1440);await shot('ladder');await act('Climb to the roof');
- await shot('roof');await act('Slip through the skylight');assert.equal(await place(),'La Soffitta');
+ await shot('roof');await rotate(true,'Skylight');await act('Slip through the skylight');assert.equal(await place(),'La Soffitta');
  await trigger('Escape','#pauseBtn');await tap('#reset');
  const [download]=await Promise.all([p.waitForEvent('download'),tap('#backup')]);
  const file=await download.path(),copy=JSON.parse(readFileSync(file));

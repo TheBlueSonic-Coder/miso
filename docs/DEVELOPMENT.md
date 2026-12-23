@@ -1,8 +1,58 @@
 # Developing Porto Miao
 
+## Clay Edition C12 · The Secret Courtyard · 23 December 2026
+
+[Play C12](../outputs/clay/Porto%20Miao.html) · [Courtyard postcards](../work/qa-clay-c12/Postcards.html) · [Player guide](../README.md#a-first-visit-to-the-courtyard) · [C11.9 rollback](../outputs/clay-c119/Porto%20Miao.html)
+
+The local clay branch builds both identical standalone files under `outputs/clay/`. The [public site](https://thebluesonic-coder.github.io/miso/) stays on its separate publishing branch. The earlier C11 commands and measurements below are historical.
+
+### How the courtyard works
+
+- **Map and doors.** `addresses.js` holds the coast outline, playable boundary, the awning and skylight, door prompts and paired arrivals. `courtyard.js` connects Pescatori and Sunset Terrace to the washbasin, striped awning and fig garden. `engine.js` checks the new coastline alongside the earlier shore. On a 0.25-unit grid with a player radius of 0.324, outdoor land increases from 5,398.0625 to 5,844.75 square units, a gain of **446.6875 (8.27%)**. That count includes the whole eastern cliff of Faro and building footprints. Furniture, indoor floors, roofs and wall clearance have separate checks.
+- **Interior scenes.** `rooms.js` opens Caffè Sole, Il Forno, Aldo’s workshop or La Soffitta on demand. Their centres are 24 units apart. Each room has its own scene, walk grid and outdoor map anchor. Only the active scene draws. Geometry, materials and the renderer are shared. An opened room stays cached so returning does not rebuild its walls. The roster, carried objects, loose items, shadow updates, camera and sound follow the current room.
+- **Miniatures.** `furnish.js` and `dollhouse.js` provide the common shell and fittings. `bakehouse.js`, `atelier.js` and `soffitta.js` add the local details and animate them only while visiting. The bay is a layered miniature with moving boats and birds. `flour.js` reuses print meshes. `haberdashery.js` caps the wound thread path at 46 points. The flour, spool and furniture poses reset with the outing.
+- **Encounters.** `district.js` handles the same prompts for keyboard and touch. `farina.js` advances the kitten through six saved encounters. She waits on the way to the shutter. Her later schedule is the attic before 05:30, bakery until 10:00, laundry until 16:00, figs until 19:00, then the attic again. A play bow invites a short walk. During the greeting a walking friend moves off the camera line. On the awning they have a separate landing beyond the kitten.
+- **Hide-and-seek.** `hide.js` has 19 hiding places across all four rooms and four outdoor areas. Each has a walkable approach and a separate landing. The player and partner swap roles. A reply, scent and the interaction prompt all point to the same destination. The garden bench leaves two choices free while Farina sleeps under the tree. Leaving a room, stopping a game or changing the hour releases the partner.
+- **Per-cat saves.** The current edition 4 envelope, three slots and `porto-miao-clay-c5` key continue to work. `court-book.js` normalises an optional `court` object. Old slots acquire defaults on load and omit the object on save until something changes. Story stamps, quilt fabric, decorations, room access, bread, buttons, completed rounds and scarf rewards survive a reload. Sun Stitch and Fig Stitch use trims 11 and 12. Farina is a visitor outside the six adult friendship slots. The attic shares the three existing display slots. Active games, routes and poses are temporary. **Export each cat before rollback.** C11.9 can discard new fields if it writes over a C12 slot.
+
+### Repeat the courtyard checks
+
+Use local Chrome and the locked dependencies under `src` and `tests`. The two offline install commands under [Repeat the island checks](#repeat-the-island-checks) work with a populated npm cache. From the repository root run the checks below. The last command is a short sample and should run alone.
+
+```powershell
+node src/build.mjs
+node tests/verify.mjs
+node src/check.mjs --court
+node src/check.mjs
+node tests/playtest.mjs court
+node tests/playtest.mjs upgrade offline door-touch isle-backups isle-journal
+$build = (Get-FileHash -LiteralPath 'outputs/clay/Porto Miao.html').Hash.Substring(0,10).ToLowerInvariant()
+node tests/beach-album.mjs "work/qa-clay-c12/$build" work/qa-clay-c12/Postcards.html --court
+node tests/court-speed.mjs
+```
+
+Use just `--court` on the simulation for a focused rerun. The full simulation includes those cases. `node tests/courtyard.mjs --native --story` takes the short route through Farina’s story without capturing pictures. The two full `court` browser walks use the actual offline HTML in disposable profiles and a stepped clock. They exercise the touch stick or keyboard, cloth and decorations, hiding and finding, both new scarf choices, the spool, flour, stairs, shutter and skylight, a mid-story reload and a completed cat’s JSON export and reimport. A third case, `courtyard-rotate`, checks the basket, greeting, shutter, quilt and skylight while rotating a 390 × 844 touch viewport with safe area insets. The album pairs desktop and portrait frames, with controls hidden for the photograph. Files in `work/qa-clay-c12` stay local. The `upgrade` case starts at C11.9 and `from-c10` covers the former default. All eight selected checks passed for `86f33c7935`. The historical full C11 suite is separate.
+
+### C12 performance on the N95
+
+[Local timing data](../work/qa-clay-c12/86f33c7935/performance.json) · [Browser results](../work/qa-clay-c12/86f33c7935/checks.json)
+
+Chrome used the **Intel N95 with Intel UHD Graphics and Direct3D 11**. Each scene ran for six measured seconds after a 1.7-second settling period, with Auto graphics, Smooth poses, sound off, clock held at 08:00 and no screenshot capture. The viewport and render buffer were both 1280 × 764 throughout this sample.
+
+| Version and view | Mean fps | 95th percentile frame interval | Longest interval |
+| --- | ---: | ---: | ---: |
+| C11.9 · Piazza del Sole | 28.91 | 50.1 ms | 83.6 ms |
+| C12 · Piazza del Sole | 30.17 | 34.7 ms | 67.0 ms |
+| C12 · Aldo’s workshop | 43.00 | 33.8 ms | 34.3 ms |
+| C12 · Cortile dei Gatti | 35.93 | 34.1 ms | 50.7 ms |
+| C12 · Il Forno | 46.67 | 33.9 ms | 34.3 ms |
+| C12 · La Soffitta | 46.30 | 33.8 ms | 34.7 ms |
+
+These are brief stationary browser frame samples. Auto can lower the resolution during play. An earlier development build ran the new areas at 1003 × 598, which gave higher frame rates. The piazza results are similar within ordinary run-to-run variation. Longer play and heat on a fanless machine can change the result. The full phone walk used Chrome touch emulation at 430 × 745 CSS pixels with a device scale factor of two and Stop motion. Actual iPhone Safari frame rate and memory use remain unmeasured.
+
 ## Clay Edition C11 · A Light Across the Bay · 23 December 2026
 
-[Play C11](../outputs/clay/Porto%20Miao.html) · [Island postcards](../work/qa-clay-c11/Postcards.html) · [N95 runs](../work/qa-clay-c11/Performance.html) · [C10 rollback](../outputs/clay-c10/Porto%20Miao.html)
+[Play C11.9](../outputs/clay-c119/Porto%20Miao.html) · [Island postcards](../work/qa-clay-c11/Postcards.html) · [N95 runs](../work/qa-clay-c11/Performance.html) · [C10 rollback](../outputs/clay-c10/Porto%20Miao.html)
 
 Open **Pause → East pier**, call La Lucciola and board. The Island map works from either shore. Open it during the crossing to see the boat’s current position, passenger and remaining time. **H** cycles nearby scents, **G** picks up, drops, gives or stores a discovery and **Y** bats it. Touch players can use the prompt or **Actions**. Check **J → Memories** for four adventures and ten postmarks. The [player guide](../README.md#a-first-trip-to-isola-del-faro) has the longer walk.
 
@@ -22,7 +72,7 @@ The original flight animation overwrote each eye’s vertical radius with a mult
 
 ### Repeat the island checks
 
-Use the repository root, Node 22 or 24 and local Chrome. Install the lockfiles in a fresh copy. For an empty npm cache, omit `--offline` during dependency installation. The built game needs neither Node nor network access. The `upgrade` case also needs the C10 HTML in `outputs/clay-c10/`. In a fresh checkout copy it from the preserved local rollback, or build the `2e393a7` sources in a separate folder first. Earlier copies for `archive` are optional.
+Use the repository root, Node 22 or 24 and local Chrome. Install the lockfiles in a fresh copy. For an empty npm cache, omit `--offline` during dependency installation. The built game needs neither Node nor network access. These instructions refer to the C11 checkout. On C12 use the `from-c10` case to repeat the C10 migration and change the island gallery input directory to `work/qa-clay-c12/$build`. Earlier copies for `archive` are optional.
 
 ~~~powershell
 npm.cmd ci --offline --prefix src --no-audit --no-fund
@@ -35,7 +85,7 @@ $build = (Get-FileHash -LiteralPath 'outputs/clay/Porto Miao.html').Hash.Substri
 node tests/beach-album.mjs "work/qa-clay-c11/$build" work/qa-clay-c11/Postcards.html --island
 ~~~
 
-For a focused simulation use `node src/check.mjs --island`. For the C11 browser cases alone run `node tests/playtest.mjs island`. Pass individual names such as `isle-mouse isle-give isle-olive isle-lamp-touch` to repeat a subset. Without arguments the runner selects `island port core`. It launches cases one at a time, checks the game digest and stores logs and `checks.json` by hash. Repeating a case replaces its record. Keep a record of changes to the test itself. The runner stops if a rebuild changes the game digest.
+For a focused simulation use `node src/check.mjs --island`. For the C11 browser cases alone run `node tests/playtest.mjs island`. Pass individual names such as `isle-mouse isle-give isle-olive isle-lamp-touch` to repeat a subset. Without arguments the C11 runner selects `island port core`. C12 adds the `court` group. It launches cases one at a time, checks the game digest and stores logs and `checks.json` by hash. Repeating a case replaces its record. Keep a record of changes to the test itself. The runner stops if a rebuild changes the game digest.
 
 The `isle-summer` walk in `tests/journey.mjs` starts with an empty profile and uses the ordinary cat creator. It runs a complete Memories page without loading a fixture. It checks the three displayed items, the gift to Pip, the Sailor scarf and every entry after reloading. Other checks examine interrupted crossings, pauses, passenger changes, individual landings, aborted pulls, the clock and both paths up the hill.
 
