@@ -2,7 +2,7 @@
 // reads the saved story for assertions and only drives normal game controls.
 import assert from 'node:assert/strict';
 
-export async function journey({p,save,marks,mouth,hit,press,walk,tick,shot,click,clickOn,use,square,wait}){
+export async function journey({p,shots,save,marks,mouth,hit,press,walk,tick,shot,click,clickOn,use,square,wait}){
  const assertMark=async id=>assert.ok((await marks()).includes(id),'Missing postmark '+id);
  const go=async(...steps)=>{for(const [k,t] of steps)await walk(k,t);await tick(423)};
  const visit=async id=>{await hit('Escape');await click(id);await tick(710)};
@@ -111,9 +111,63 @@ export async function journey({p,save,marks,mouth,hit,press,walk,tick,shot,click
   const book=await p.locator('.album').innerText();
   assert.match(book,/4 \/ 4/);assert.match(book,/10 \/ 10/);
   await click('treasures');await shot('eleven');assert.match(await p.locator('.album').innerText(),/11 \/ 11/);
+  await click('resume');await hit('Escape');await click('reset');
+  await relocate(p,cat,shots);
   console.log('Complete summer · six friends, Sailor, all four adventures, ten postmarks and eleven finds on one fresh story.')
  }catch(e){
   await summary();await shot('missed');
   console.log('Prompt',await p.locator('#ask').innerText(),'at',await p.locator('#place').innerText());throw e
  }
+}
+
+// Move the completed story through the player-facing file picker. The other
+// URL and the new offline profile have no access to this desktop cat's slots.
+async function relocate(p,cat,shots){
+ const other=p.context().browser();
+ const ready=p.waitForEvent('download',{timeout:12000});
+ await p.locator('#backup').dispatchEvent('click');
+ const download=await ready,parts=[];
+ for await(const data of await download.createReadStream())parts.push(data);
+ const buffer=Buffer.concat(parts),file=JSON.parse(buffer);
+ assert.equal(file.game,'Porto Miao');assert.equal(file.edition,4);
+ assert.ok(buffer.length<48000);
+ for(const k of ['friends','bonds','look','memories','crossings'])assert.deepEqual(file.cat[k],cat[k]);
+ const phone=await other.newPage({offline:true,hasTouch:true,isMobile:true,deviceScaleFactor:3,
+  viewport:{width:375,height:667}});
+ const errors=[];
+ phone.on('pageerror',e=>errors.push(e.message));
+ phone.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,360))});
+ phone.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
+ const shelf=()=>phone.evaluate(()=>JSON.parse(localStorage.getItem('porto-miao-clay-c5')));
+ const tap=selector=>phone.locator(selector).tap({timeout:10000});
+ try{
+  await phone.goto(new URL('index.html',p.url()).href);
+  // Saving on import also flushes any elapsed time in the live slot.
+  // Use Hold clock to compare every field of both cats without ignoring time.
+  await tap('#beginLabel');await tap('#clock');await tap('#hold');await tap('#resume');
+  await tap('#pauseBtn');await tap('#reset');
+  const original=await shelf();assert.equal(original.slots[0].still,true);
+  assert.deepEqual(original.slots.slice(1),[null,null]);
+  const opened=phone.waitForEvent('filechooser',{timeout:10000});
+  await tap('#loadFile');
+  await (await opened).setFiles({name:download.suggestedFilename(),mimeType:'application/json',buffer});
+  await phone.getByText('Imported Miso into save 2.').waitFor();
+  const imported=await shelf();
+  assert.equal(imported.active,0);assert.deepEqual(imported.slots[0],original.slots[0]);
+  assert.equal(imported.slots[2],null);assert.deepEqual(imported.slots[1],file.cat);
+  await tap('#slots .slot:nth-child(2)');await phone.locator('#pauseBtn').waitFor();
+  await phone.reload();await tap('#friendsBtn');await tap('#memories');
+  const active=await shelf();
+  assert.equal(active.active,1);assert.deepEqual(active.slots[0],original.slots[0]);
+  assert.deepEqual(active.slots[1],file.cat);
+  for(const mark of [/4 \/ 4/,/10 \/ 10/])assert.match(await phone.locator('.album').innerText(),mark);
+  if(shots)await phone.screenshot({path:shots+'/imported.png'});
+  await tap('#treasures');assert.match(await phone.locator('.album').innerText(),/11 \/ 11/);
+  await tap('#resume');assert.equal(await phone.locator('#place').innerText(),'Piazza del Sole');
+  assert.deepEqual(errors,[]);
+  console.log('Complete desktop story restored in a fresh touch profile through index.html and reload.',buffer.length,'bytes.')
+ }catch(error){
+  if(shots)await phone.screenshot({path:shots+'/import-failed.png'});
+  console.log('New profile errors',errors);throw error
+ }finally{await phone.close()}
 }

@@ -77,7 +77,7 @@ export async function visit({p,tick,shot:snap,shots,walk:keys,graphics,ask}){
  const loc=async()=>p.locator('#place span').innerText();
  if(is('journey')){
   const {journey}=await import('./journey.mjs');
-  return journey({p,save,marks,mouth,hit,press,walk,tick,shot,click,clickOn,use,square,wait})
+  return journey({p,shots,save,marks,mouth,hit,press,walk,tick,shot,click,clickOn,use,square,wait})
  }
  if(is('high'))await graphics('Auto');
  if(is('eco')){await graphics('Auto');await graphics('High')}
