@@ -16,6 +16,7 @@ import {dyes,canWear} from './looks.js';
 import {fileShelf} from './saves.js';
 import {album,shellChoice} from './diary.js';
 import {chart} from './chart.js';
+import {sailTime} from './faro.js';
 import {workshopLabel} from './workshop.js';
 import {saveFocus} from './focus.js';
 const $=q=>document.querySelector(q);
@@ -198,7 +199,7 @@ export function bindControls(S,menu,interact,meow,jump,release,cancel){
  document.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>menu(mapFor(S)));
  $('#layer').onclick=e=>{if(e.target===$('#layer'))menu('')}
 }
-const mapFor=S=>S.cat.z< -54?'island':S.cat.y>5?'roofs':'map';
+const mapFor=S=>S.sailing||S.cat.z< -54?'island':S.cat.y>5?'roofs':'map';
 function drawMap(S,high,local=false){
  const c=$('#mapview'),g=c.getContext('2d');g.scale(2,2);
  const sx=5.87,sz=5.35,u=x=>315+x*sx,k=z=>163+z*sz;
@@ -275,8 +276,9 @@ function drawMap(S,high,local=false){
   dot(cx,cy-.65,2.07,'#ffd64d');
   fishData.forEach(([x,z],i)=>{if(!S.fish.has(i))reserve(u(x),k(z),9,7)});
   const marks=S.pals.map(a=>S.insideCafe&&(a===S.companion||a.leavingCafe)?entrance:a);
-  for(const a of marks)reserve(u(a.x),k(a.z),10,10);
+  for(const a of marks)if(!a.sailing&&a.z> -54)reserve(u(a.x),k(a.z),10,10);
   marks.forEach(({x,z},i)=>{
+   if(S.pals[i].sailing||z< -54)return;
    const a=S.pals[i];label(a.name,u(x),k(z),'#81413c',true,a.id===1||a.id===3)
   })
  }else for(const a of S.people)reserve(u(a.x),k(a.z)-6,22,18);
@@ -313,6 +315,7 @@ function drawMap(S,high,local=false){
   g.beginPath();g.moveTo(5,0);g.quadraticCurveTo(-1,-11,-9,0);g.quadraticCurveTo(-1,11,5,0);g.lineTo(10,5);g.lineTo(10,-5);g.closePath();g.fill();g.stroke();dot(-4,-.5,1.28,'#8e572b');g.restore()
  });
  for(let a of S.pals){
+  if(a.sailing||a.z< -54)continue;
   const mark=S.insideCafe&&(a===S.companion||a.leavingCafe)?entrance:a;
   const x=u(mark.x),y=k(mark.z),met=S.friends.has(a.id);
   dot(x,y,10,'#fff9e7');dot(x,y,8,met?'#2c9a7c':'#ef7060');
@@ -339,6 +342,7 @@ function drawMap(S,high,local=false){
   }
   g.font='600 15px Fredoka, sans-serif';g.fillStyle='#225065';g.fillText('Porto Miao',308,81);g.fillText('Net loft',u(-41),k(-19))
  }
+ if(S.sailing||here.z< -54)return;
  g.save();g.translate(u(here.x),k(here.z));g.rotate(-S.yaw-(S.insideCafe?PI/2:0));g.beginPath();g.moveTo(0,-13);g.lineTo(-8,8);g.lineTo(0,5);g.lineTo(8,8);g.closePath();g.strokeStyle='#ffffff';g.lineWidth=4;g.stroke();g.fillStyle='#1c4677';g.fill();g.restore()
 }
 const hex=n=>'#'+n.toString(16).padStart(6,'0');
@@ -495,8 +499,11 @@ export function showMenu(S,menu,save,home,reset){
  else if(['island','map','roofs','locals'].includes(mode)){
   const high=mode==='roofs',local=mode==='locals',isle=mode==='island';p.className='map';
   const legend=isle?'<span class="coral">↑ Climb</span><span class="blue">● Friends</span><span>● Ada</span>':local?'<span class="blue">● Outside</span><span>z Indoors</span>':high?'<span class="coral">↑ Climb</span><span class="blue">★ Feather</span><span class="blue">··· Leap</span><span style="color:#89523a">━ Beam</span>':'<span class="coral">● New cats</span><span class="blue">✓ Friends</span><span><svg><use href="#fish"/></svg>Hidden fish</span><span class="blue">··· Fish cart</span>';
-  const status=isle?(S.cat.z< -54?'Catch La Lucciola home at Faro Jetty.':'Call La Lucciola at East Pier in Lemon Grove.'):local?S.met.filter(Boolean).length+' of 5 neighbours met · '+timeText(S.hour):high?S.feathers.size+' of 6 feathers · Climb and leap at the marked spots.':S.friends.size+' of 6 friends &nbsp; · &nbsp; '+S.fish.size+' of 12 golden fish';
-  p.innerHTML+='<h1>'+(isle?'Isola del Faro':'Porto Miao')+'</h1><div class="tabs"><button id="town">Streets</button><button id="routes">Rooftops</button><button id="localMap">People</button><button id="island">Island</button></div><div class="legend"><span style="color:#1c4677">▲ Miso</span>'+legend+'</div><canvas id="mapview" width="1200" height="928"></canvas><div class="legend">'+status+'</div><div class="row"><button class="action" id="pauseMenu">Menu</button><button class="action" id="book">Journal</button><button class="action main" id="resume">Resume</button></div>';
+  const aboard=S.sailing;
+  const marker=aboard?(isle?'La Lucciola':'At sea'):(isle===(S.cat.z< -54)?'▲ Miso':isle?'Miso in town':'Miso on Isola del Faro');
+  const status=aboard?'La Lucciola'+(S.companion?' · With '+S.companion.name:'')+' → '+(aboard.back?'East Pier':'Faro Jetty')+' · '+Math.ceil(sailTime-aboard.time)+' s':
+   isle?(S.cat.z< -54?'Catch La Lucciola home at Faro Jetty.':'Call La Lucciola at East Pier in Lemon Grove.'):local?S.met.filter(Boolean).length+' of 5 neighbours met · '+timeText(S.hour):high?S.feathers.size+' of 6 feathers · Climb and leap at the marked spots.':S.friends.size+' of 6 friends &nbsp; · &nbsp; '+S.fish.size+' of 12 golden fish';
+  p.innerHTML+='<h1>'+(isle?'Isola del Faro':'Porto Miao')+'</h1><div class="tabs"><button id="town">Streets</button><button id="routes">Rooftops</button><button id="localMap">People</button><button id="island">Island</button></div><div class="legend"><span style="color:#1c4677">'+marker+'</span>'+legend+'</div><canvas id="mapview" width="1200" height="928"></canvas><div class="legend">'+status+'</div><div class="row"><button class="action" id="pauseMenu">Menu</button><button class="action" id="book">Journal</button><button class="action main" id="resume">Resume</button></div>';
   $('#island').onclick=()=>menu('island');
   $(isle?'#island':local?'#localMap':high?'#routes':'#town').className='on';$('#localMap').onclick=()=>menu('locals');$('#town').onclick=()=>menu('map');$('#routes').onclick=()=>menu('roofs');$('#book').onclick=()=>menu('journal');
   if(local){$('#book').textContent='Town life';$('#book').onclick=()=>menu('life')}

@@ -51,6 +51,9 @@ export function checkFaro(G){
   for(const to of [G.finds.wine,G.woolReturn,G.finds.mint,G.days[4][2],G.days[4][4],G.days[5][3]]){
    console.log('Walk to',to,JSON.stringify(G.outdoorPaths().path(from,to)))
   }
+  for(const [id,home] of [['peg',from],['fish',G.portGate],['boat',eastPier],['shell',G.coveStart]]){
+   console.log('Find '+id+' from',home,JSON.stringify(G.outdoorPaths().path(home,G.finds[id])))
+  }
   for(const p of [G.mouseHole,G.shellPool,G.chimes,{x:27.73,z:-82.52},{x:25.61,z:-64.87}]){
    console.log('Walk to',p,JSON.stringify(G.islandPaths().path(faroPier,p)))
   }

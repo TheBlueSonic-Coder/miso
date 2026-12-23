@@ -1,4 +1,4 @@
-import {shoreX,faroPier,bridgeX,origin} from './faro.js';
+import {shoreX,faroPier,bridgeX,origin,sailTime} from './faro.js';
 
 // Draw directly from the walkable shoreline, using the same north-up
 // coordinates as the mainland map. No map texture in the render loop.
@@ -59,17 +59,29 @@ export function chart(c,S){
  dot(166,278,30,'#ac8268');dot(166,285,23,'#6d5957');rect(128,293,77,12,6,'#76cfc4');
  text('Il Faro',326,48);text('Cliff Walk',489,91);text('Lavender Steps',156,130);
  text('Echo Cave',148,324);text('Keeper’s Cottage',426,303);text('Faro Jetty',322,417);
- text('↓  Porto Miao',103,418,'#145b6d',18);
+ if(S.sailing){
+  // The channel is wider than the map. Chart the passage in the margin
+  // so the launch remains visible all the way between the two piers.
+  const t=S.sailing.time/sailTime,f=S.sailing.back?1-t:t;
+  g.save();g.strokeStyle='#126277';g.lineWidth=3;g.setLineDash([2,8]);
+  g.beginPath();g.moveTo(34,422);g.quadraticCurveTo(113,463,jet-19,427);g.stroke();g.restore();
+  dot(34,422,7,'#fff8d9');dot(34,422,4,'#155869');
+  text('East Pier',72,399,'#15586a',18);
+  g.save();g.translate(34+(jet-53)*f,422+f*5+78*f*(1-f));g.scale(S.sailing.back?-1:1,1);
+  g.strokeStyle='#fff4d3';g.lineWidth=4;g.beginPath();g.moveTo(-20,-4);g.lineTo(20,-4);
+  g.lineTo(10,7);g.lineTo(-14,7);g.closePath();g.stroke();g.fillStyle='#15626c';g.fill();
+  rect(-12,-15,19,12,4,'#fff5d9');rect(-15,-18,24,5,2,'#d45036');rect(-7,-12,10,6,2,'#26677b');g.restore()
+ }else text('↓  Porto Miao',103,418,'#145b6d',18);
  for(const [x,y] of [[u(35),k(-77.76)],[u(44.75),k(-71.96)]]){
   dot(x,y,12,'#fff4d3');dot(x,y,10,'#cc4b37');text('↑',x,y,'#75442f',15)
  }
- const markers=[S.keeper,...S.pals].filter(a=>a.z< -54&&(!a.keeper||a.active));
+ const markers=[S.keeper,...S.pals].filter(a=>!a.sailing&&a.z< -54&&(!a.keeper||a.active));
  markers.forEach((a,i)=>{
   const x=u(a.x),y=k(a.z);
   dot(x,y,11,'#fff9e0');dot(x,y,8,a.keeper?'#b04821':S.friends.has(a.id)?'#157878':'#e55e48');
   text(a.name,x,y+(i%2?21:-21),'#164e52',17)
  });
- if(S.cat.z< -54){
+ if(!S.sailing&&S.cat.z< -54){
   g.translate(u(S.cat.x),k(S.cat.z));g.rotate(-S.yaw);
   g.beginPath();g.moveTo(0,-16);g.lineTo(10,10);g.lineTo(0,6);g.lineTo(-10,10);g.closePath();
   g.strokeStyle='white';g.lineWidth=4;g.stroke();g.fillStyle='#1c4677';g.fill()

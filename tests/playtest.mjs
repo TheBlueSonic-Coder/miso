@@ -18,6 +18,7 @@ function run(group,name,args='',file='cafe.mjs',capture=group==='port'){
 // normal save picker and a fresh offline browser profile for each walk.
 for(const [name,args] of [
  ['high','--measure --views --high'],['eco','--measure --views --eco'],
+ ['summer','--journey'],['reunion','--rescue --sniff --grove --large --high'],
  ['toys','--bat --touch --insets'],['pier','--fishing --high --large'],['ferry','--touch --insets --rotate --stop-motion'],
  ['compact','--touch --landscape --insets --rotate --eco'],['interrupted','--interrupt --touch --insets --rotate'],
  ['backups','--switch'],['keepsake','--shell --touch --insets'],['give','--gift-shell --large'],

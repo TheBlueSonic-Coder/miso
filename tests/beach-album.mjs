@@ -8,17 +8,20 @@ import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 
 const [dir,dest]=process.argv.slice(2);
-assert.ok(dir&&dest,'Pass the capture directory and a destination HTML file. Add --port for Pescatori.');
-const port=process.argv.includes('--port');
+assert.ok(dir&&dest,'Pass the capture directory and a destination HTML file. Add --port for Pescatori or --island for Isola del Faro.');
+const port=process.argv.includes('--port'),island=process.argv.includes('--island');
+assert.ok(!port||!island,'Choose one destination');
 const file=resolve(dest);
 const shots=dirname(file);
 const read=f=>readFileSync(new URL(f,import.meta.url));
 const font='../src/node_modules/@fontsource/fredoka/';
 const stamp=read('../src/index.html').toString().match(/<symbol id="face"[\s\S]*?<\/symbol>/)[0];
 const template=read('beach-album.html').toString();
-const frame=port?template.replaceAll('Cala dei Limoni','Borgo dei Pescatori'):template;
+const frame=template.replaceAll('Cala dei Limoni',island?'Isola del Faro':port?'Borgo dei Pescatori':'Cala dei Limoni');
 const hash=data=>createHash('sha256').update(data).digest('hex');
-const list=port?[
+const confirmed=island?JSON.parse(readFileSync(join(dir,'checks.json'),'utf8')):null;
+if(island)assert.equal(confirmed.game,hash(read('../outputs/clay/Porto Miao.html')),'Gallery captures do not belong to this game');
+const list=island?(await import('./island-postcards.mjs')).postcards:port?[
  ["views/sails","20:00","When the boats come in","I got a job on the waterfront. They pay me in sardines. I think.","Miso sits between the fish cart and a bench as a gull flies over the sunset."],
  ["day/welcome","08:00","My first morning","I followed a very interesting smell all the way past the old pier.","Miso approaches Nico, the porter and their cart under a string of lights on the quay."],
  ["views/warehouse","08:00","All paws on deck","Nico pulls the rope. I get to ring the bell.","Nico hauls on the mooring line beside Miso, the brass bell and a wicker cart."],
@@ -48,12 +51,16 @@ const list=port?[
  ["evening/longshore","20:00","The last wave","The sea took every single footprint on the way home.","Miso pads past the line of lit bathing huts beside the curving shore at sunset."],
  ["night/huts","22:15","Five more minutes","They left the lights on for me. I might stay a little longer.","Miso walks by the glowing portholes of the three striped beach huts at night."]
 ];
-const photos=list.map(([name,hour,title,note,scene])=>{
+const photos=list.map(([name,hour,title,note,scene,tip])=>{
+ if(island){
+  assert.ok(confirmed.checks[name.split('/')[0]]?.passed,'Missing successful walk for '+name);
+  assert.ok(tip&&tip.length<126,'Check hint on '+name)
+ }
  const data=readFileSync(join(dir,name+'.png'));
  assert.equal(data.readUInt32BE(0),0x89504e47);
  const w=data.readUInt32BE(16),h=data.readUInt32BE(20);
  assert.ok(w>h&&w>=1280);
- return {title,hour,note,scene,w,h,url:'data:image/png;base64,'+data.toString('base64')}
+ return {title,hour,note,scene,tip,w,h,url:'data:image/png;base64,'+data.toString('base64')}
 });
 assert.equal(new Set(photos.map(p=>hash(p.url))).size,photos.length);
 const page=frame.replace('FONT_DATA',()=>read(font+'files/fredoka-latin-600-normal.woff2').toString('base64'))
@@ -98,6 +105,19 @@ try{
  assert.equal(hash(readFileSync(await download.path())),hash(readFileSync(join(dir,list[0][0]+'.png'))));
  for(const [width,height] of [[320,565],[375,667],[430,745],[745,430],[1280,720]]){
   await p.setViewportSize({width,height});
+  if(island){
+   const hint=p.locator('#hint');
+   const flip=async(show,index)=>{
+    await hint.tap();
+    assert.equal(await hint.getAttribute('aria-pressed'),String(show));
+    const where=height<570&&width>height&&show?'#landscape-hint':'#caption';
+    assert.equal(await p.locator(where).textContent(),show?photos[index].tip:photos[index].note);
+    await check(index)
+   };
+   await flip(true,0);await p.locator('#next').tap();await check(1);
+   assert.equal(await p.locator('#caption').textContent(),photos[1].tip);
+   await flip(false,1);await p.locator('#prev').tap();await check(0)
+  }
   await p.locator('#next').tap();await check(1);
   if(width===430)await p.screenshot({path:join(shots,'album-phone.png')});
   await p.locator('#prev').tap();await check(0);

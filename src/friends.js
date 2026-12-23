@@ -98,7 +98,17 @@ export function walkTrail(c,cat,dt,rest,restPoint=null){
 function trace(c,cat,dt,rest,restPoint){
  // Sample by distance so that a slow stroll and a sprint trace the same path.
  const list=c.trail,latest=list.at(-1);
- if(dist(latest,cat)>.064||latest.air!==!!cat.route||Math.abs(latest.vy)>.2&&cat.vy===0)list.push(record(cat));
+ if(dist(latest,cat)>.064||latest.air!==!!cat.route||Math.abs(latest.vy)>.2&&cat.vy===0){
+  const step=record(cat);
+  // The final arc opens onto a broad terrace. Aim for a second landing
+  // from takeoff so the follower never has to pass through a waiting cat.
+  if(step.ridge===5||latest.ridge===5){
+   const start=rockRun[4],end=rockRun[5];
+   const t=clamp((start.z-step.z)/(start.z-end.z),0,1);
+   step.x+=standingGap*t
+  }
+  list.push(step)
+ }
  const gap=dist(c,cat);
  const resting=!cat.route&&Math.abs(cat.vy)<.04&&cat.speed<.25;
  if(!resting||c.wasResting!==rest)c.beside=null;

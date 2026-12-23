@@ -75,6 +75,10 @@ export async function visit({p,tick,shot:snap,shots,walk:keys,graphics,ask}){
  const fixture=async options=>(await import('./homecoming.mjs')).sunsetStory(p,tick,{bond:0,friends:[],quality:'Auto',...options});
  const square=async()=>{await hit('Escape');await click('home');await wait(420)};
  const loc=async()=>p.locator('#place span').innerText();
+ if(is('journey')){
+  const {journey}=await import('./journey.mjs');
+  return journey({p,save,marks,mouth,hit,press,walk,tick,shot,click,clickOn,use,square,wait})
+ }
  if(is('high'))await graphics('Auto');
  if(is('eco')){await graphics('Auto');await graphics('High')}
  if(is('visitor')){
@@ -255,7 +259,10 @@ export async function visit({p,tick,shot:snap,shots,walk:keys,graphics,ask}){
   assert.ok(await p.locator('#buddy').isVisible());
   await hit('Escape');await click('eastPier');await wait(702);await use('Call La Lucciola',1307);
   await use('Sail to Isola',1460);await wait(1582);
-  assert.ok(!await p.locator('#ask').isVisible());await hit('m');await shot('aboard-map');await click('resume');
+  assert.ok(!await p.locator('#ask').isVisible());await hit('m');await shot('aboard-map');
+  assert.match(await p.locator('.map').innerText(),/With Luna → Faro Jetty/);
+  assert.equal(await p.locator('#island').getAttribute('class'),'on');
+  await click('town');await shot('town-from-sea');await click('resume');
   await hit('t');await clickOn(p.locator('[data-hour="8"]'));await wait(460);await shot('new-day');
   assert.match(await loc(),/Faro/);assert.equal(await mouth(),'daisy');assert.ok((await marks()).includes('sail'));
   assert.equal((await save()).crossings,1);
@@ -313,6 +320,7 @@ export async function visit({p,tick,shot:snap,shots,walk:keys,graphics,ask}){
    for(const name of ['stones','next-1','next-2','overlook','meadow']){
     await use('Leap',1067);await wait(489);await shot(name)
    }
+   await wait(1567);await shot('landings');
    assert.equal(await loc(),phone?'Lavanda':'Lavender Steps');
    assert.equal((await save()).bonds[4],2)
   }
@@ -333,7 +341,8 @@ export async function visit({p,tick,shot:snap,shots,walk:keys,graphics,ask}){
   await use('Sit quietly with Faro',1200);await wait(3600);await shot('trust');await use('Greet Faro',770);
   assert.match(await p.locator('#buddyTitle').innerText(),/Faro/);
   await walk('s',1390);await wait(740);await use('Call La Lucciola',1300);await use('Sail to Porto',2130);await wait(820);await shot('two-cats');
-  await use('Skip crossing',1100);await shot('together');assert.match(await loc(),/East Pier/);
+  await hit('m');await shot('map-home');assert.match(await p.locator('.map').innerText(),/With Faro → East Pier/);
+  await click('resume');await use('Skip crossing',1100);await shot('together');assert.match(await loc(),/East Pier/);
   assert.match(await p.locator('#buddyTitle').innerText(),/Faro/);return
  }
  if(is('keeper')||is('gift-shell')){
@@ -418,10 +427,24 @@ export async function visit({p,tick,shot:snap,shots,walk:keys,graphics,ask}){
   await wait(580);await shot('return-pier');
   await use('Call La Lucciola');await use('Sail to Porto',2200);await shot('mouse-boat');
   await use('Skip crossing');await wait(670);await shot('homeward');
-  await walk('w',684);await wait(450);await shot('olive');
+  if(is('grove')){
+   // Keep playing after Olive's morning stop on the pier. At noon she
+   // is beside the bench in the lemon grove, east along the quay.
+   await hit('t');await clickOn(p.locator('[data-hour="12"]'));await wait(420);
+   await walk('w',2615);await wait(366);await shot('quay');await press('h');await wait(514);await shot('scent-of-olive');
+   await walk('a',3080);await wait(379);await walk('w',920);await wait(509);
+   await walk('ArrowRight',742);await wait(483)
+  }else{await walk('w',684);await wait(450)}
+  await shot('olive');
   await use('Give blue mouse to Olive',680);await wait(511);await shot('present');
   assert.equal(await mouth(),'');assert.ok((await marks()).includes('mouse'));
   await wait(2570);await shot('cuddle');
+  if(is('grove')){
+   await walk('ArrowRight',351);await wait(410);await shot('friends');await wait(4324);await shot('at-home');
+   await p.reload();await tick(457);assert.ok((await marks()).includes('mouse'));
+   await hit('j');await click('memories');await click('treasures');await shot('saved');
+   assert.match(await p.locator('.album').innerText(),/With Olive/);return
+  }
   await hit('j');await click('memories');await shot('souvenirs');assert.match(await p.locator('.album').innerText(),/together again/);return
  }
  await walk('w',1560);await wait(420);await shot('olive-path');
