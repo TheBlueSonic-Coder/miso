@@ -1,4 +1,4 @@
-import {hints} from './addresses.js';
+import {hints,cortile,canvasEdge,ovenDoor,stitchDoor} from './addresses.js';
 import {buildings,clamp,cos,sin,TAU,PI,zones} from './engine.js';
 import {shoreDistance,inCove} from './shore.js';
 import {quay,inPort,landing} from './quayside.js';
@@ -213,6 +213,8 @@ function drawMap(S,high,local=false){
  for(const [x,z] of quay)g.lineTo(u(x),k(z));
  g.closePath();g.lineJoin='round';g.lineWidth=8;g.strokeStyle='#a5ede1';g.stroke();
  g.fillStyle='#ffce93';g.fill();
+ g.beginPath();for(const [x,z] of cortile)g.lineTo(u(x),k(z));
+ g.closePath();g.stroke();g.fillStyle='#f4c598';g.fill();
  // Follow the physical coastline, including the two outcrops and inlet.
  for(let i=0;i<238;i++){
   const x=7+i/6.4;
@@ -230,7 +232,7 @@ function drawMap(S,high,local=false){
   }
  }
  zones.forEach(([x,x2,z,z2],i)=>rect(u(x),k(z),sx*(x2-x),sz*(z2-z),i?'#bd8963':'#f6e5b9',i?2:14));
- for(let [x,z,w,h] of [[-9,27,8,12],[12,27,20,11],[16,-11,16,12]])rect(u(x),k(z),w*sx,h*sz,'#b3cd71',10);
+ for(let [x,z,w,h] of [[-48.1,33.72,12.72,4.97],[-9,27,8,12],[12,27,20,11],[16,-11,16,12]])rect(u(x),k(z),w*sx,h*sz,'#b3cd71',10);
  for(let {x,z,w,d} of buildings){
   rect(u(x-w/2),k(z-d/2)+3,w*sx,d*sz,'#d1905c',5);rect(u(x-w/2),k(z-d/2),w*sx,d*sz,'#efad79',5);rect(u(x-w/2)+2,k(z),w*sx-4,1,'#fbd5ad')
  }
@@ -241,6 +243,9 @@ function drawMap(S,high,local=false){
  }
  for(const [x,z] of [[12.4,40],[34,26.4]]){
   dot(u(x),k(z),6,'#d49758');dot(u(x),k(z),4,'#fff2cb')
+ }
+ for(const entry of [high?canvasEdge:ovenDoor,stitchDoor]){
+  dot(u(entry.x),k(entry.z),5.37,'#fff7db');dot(u(entry.x),k(entry.z),3.7,'#ad3d36')
  }
  const here=S.room?.anchor||S.cat;
  if(!high){
@@ -286,6 +291,9 @@ function drawMap(S,high,local=false){
  reserve(u(21.34),k(41.52),22,5);
  dot(u(12),k(-23.37),8,'#fff6d7');dot(u(12),k(-23.37),5,'#0d7882');
  label('East Pier · Isola ↑',u(12),k(-23.37)-17,'#216779');
+ label('Cortile',u(-42.5),k(13.68),'#944023');
+ label('Fig garden',u(-42.57),k(37.1),'#346235');
+ if(!local)label('Aldo’s',u(-9.5),k(3.6),'#6b446d');
  label('Pescatori',u(-42.7),k(-19.1),'#72413a');
  if(!local){
   g.save();g.translate(u(landing.x-4.7),k(landing.z));
@@ -341,7 +349,7 @@ function drawMap(S,high,local=false){
    dot(x,y,10,'#fff9e9');dot(x,y,8,S.feathers.has(p.id)?'#619367':'#127e94');g.font='bold 13px Nunito';g.fillStyle='white';g.textAlign='center';
    g.fillText(S.home===p.id?'♥':S.feathers.has(p.id)?'✓':'★',x,y+4)
   }
-  g.font='600 15px Fredoka, sans-serif';g.fillStyle='#225065';g.fillText('Porto Miao',308,81);g.fillText('Net loft',u(-41),k(-19))
+  g.font='600 15px Fredoka, sans-serif';g.fillStyle='#225065';g.fillText('Porto Miao',308,81);g.fillText('Net loft',u(-41),k(-19));g.textAlign='center';g.fillText('La Soffitta',u(-43.2),k(18.46))
  }
  if(S.sailing||here.z< -54)return;
  g.save();g.translate(u(here.x),k(here.z));g.rotate(-S.yaw-(S.indoors?PI/2:0));g.beginPath();g.moveTo(0,-13);g.lineTo(-8,8);g.lineTo(0,5);g.lineTo(8,8);g.closePath();g.strokeStyle='#ffffff';g.lineWidth=4;g.stroke();g.fillStyle='#1c4677';g.fill();g.restore()

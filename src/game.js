@@ -37,7 +37,8 @@ import {boxExit,piazzaBox,scents,interest} from './curiosity.js';
 import {Cat,prepareCats,drawCats,setCatStage} from './cats.js';
 import {arrive,arrivals,basket,besideBasket,besideSeat,entrance,ceiling} from './cafe.js';
 import {openRoom,goodbyeAt,locationFor} from './rooms.js';
-import {courtyard,inCourt,doorways} from './addresses.js';
+import {foot,courtAnimation} from './courtyard.js';
+import {courtyard,inCourt,doorways,canvasEdge} from './addresses.js';
 import {showMenu,bindControls,playSound,beachSound} from './ui.js';
 import {support,heightAt,ring,viewDistance} from './engine.js';
 import {perches,roofChoices,startRoute,updateRoute,tickRoofs} from './roofs.js';
@@ -440,6 +441,10 @@ function throughDoor(destination){
 function interact(){
  if(!near||S.paused||actionDelay>0||cat.route||cat.pull||nap>0)return;
  const a=near;actionDelay=.47;cat.trick='';S.dash=0;S.prowl=false;S.portrait=false;
+ if(a.action==='canopy'){
+  stopCharge();startRoute(cat,{kind:'leap',point:foot,target:canvasEdge});cat.route.duration=.856;cat.route.arc=1.21;
+  grounded=airSpeed=0;playSound('jump');return
+ }
  if(a.action==='door'){throughDoor(a.target);return}
  if(a.action==='sail'){stopCharge();airSpeed=0;cat.petted=null;near=null;launch.board();return}
  if(a.action==='pocket'){pocket.take(a);near=null;return}
@@ -1213,6 +1218,7 @@ function hud(dt,t){
   const fishing=near?.action==='fish'&&x>11.83&&z< -23.52&&pier?.label.startsWith('Call');
   if(pier&&!fishing&&(!near?.name||dist(near)>1.483||!pier.label.startsWith('Call')))near=pier
  }
+ if(!S.indoors&&cat.y<.54&&dist(foot)<1.66)near={action:'canopy',label:'Leap to the awning'};
  if(!S.indoors)for(const a of doorways.outside){
   const d=dist(a)/a.r;
   if(d<1&&Math.abs(cat.y-a.y)<.73&&(d<score||a.target==='tailor'||a.target==='skylight'))near=a
@@ -1293,7 +1299,7 @@ function animate(dt,t){
   if(a===cat)view(dt)
  }
  if(!S.indoors){updateSky(S.hour,t,launch.sync());launch.draw(t);visibility(cat,graphics()==='Eco')}
- if(!S.indoors){cartArt(S,t);trade(S)}
+ if(!S.indoors){cartArt(S,t);trade(S);courtAnimation(S,t)}
  townSound(S,dt,playSound);
  animateResidents(S,t,stage);
  if(S.room)S.room.update(S.hour,camera,cat,t,S,dt);

@@ -73,7 +73,7 @@ const {perches,trellises,jumps,beams,buildings,roofChoices,routes,startRoute,upd
   assert.equal(street.clear({x:x+.01,z},{x,z}),free,'Street grid at '+x+', '+z)
  }
 }
-assert.equal(buildings.length,22);assert.equal(perches.length,6);assert.equal(trellises.length,9);
+assert.equal(buildings.length,26);assert.equal(perches.length,6);assert.equal(trellises.length,10);
 let linked=new Set([0]);
 for(let i=0;i<buildings.length;i++)for(let [a,b] of routes)if(linked.has(a)||linked.has(b)){linked.add(a);linked.add(b)}
 assert.equal(linked.size,buildings.length);

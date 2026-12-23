@@ -1,6 +1,7 @@
 import {T,scene,soft,sun,v,PI,clamp} from './engine.js';
 import {terrain,inCove,shoreDistance} from './shore.js';
 import {faroLand} from './faro.js';
+import {courtLand} from './addresses.js';
 import {look} from './clay-settings.js';
 
 // The sun map is cached between changes of light. Project a few soft shapes
@@ -16,7 +17,7 @@ function shadow(node,radius,localZ=0,localY=0){
  const r=radius*(1+spread*(point.y-height)),d=r*elongation;
  // End the projection before the sea wall. The piers have higher decks.
  const isle=z< -54;
- const onSand=isle||inCove(x,z),edge=isle?(faroLand(x,z,.14)?1.94:0):onSand?shoreDistance(x,z):Math.min(34-Math.abs(x),16+z,40-z);
+ const onSand=isle||inCove(x,z),edge=isle?(faroLand(x,z,.14)?1.94:0):onSand?shoreDistance(x,z):x< -33&&courtLand(x,z,.414)?1.29:Math.min(34-Math.abs(x),16+z,40-z);
  if(edge<.05)return;
  const k=Math.min(1,edge/d);
  pose.position.set(x,height+(isle?.076:.017),z);

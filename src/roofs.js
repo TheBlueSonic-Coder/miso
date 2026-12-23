@@ -10,7 +10,9 @@ export const routes=[
  [0,11,'z',-7.5],[0,3,'x',11.4,true],[3,4,'z',9.45],[4,5,'z',10.9],
  [3,12,'z',8.55],[4,9,'x',5.7],[9,10,'x',6.65],[10,17,'z',29,true],
  [17,16,'x',19.55,true],[16,12,'x',20.85],
- [7,18,'x',-5.46,true],[18,19,'x',-6.21],[19,20,'z',-47.5,true],[18,21,'z',-37.55]
+ [7,18,'x',-5.46,true],[18,19,'x',-6.21],[19,20,'z',-47.5,true],[18,21,'z',-37.55],
+ [20,22,'z',-46.68,true],[21,23,'z',-36.3],[23,22,'x',11.18],[23,8,'x',9.34],
+ [14,24,'x',32.61],[24,25,'x',29.77,true]
 ];
 export const perches=[],trellises=[],jumps=[],beams=[];
 const rope=0xf0c283,teal=0x158f95,cream=0xfff5d6,oak=0xa8572a,light=0xe19347;
@@ -141,7 +143,7 @@ export function roofDetails(){
  trellis(0,'e',8.67);trellis(3,'w',10.14);trellis(6,'n',-21.7);
  trellis(9,'n',18.4);trellis(13,'e',20.21);trellis(12,'s',9.21);
  trellis(8,'e',10.62);trellis(17,'w',22.1);
- trellis(18,'w',netZ,true);
+ trellis(18,'w',netZ,true);trellis(25,'e',31.73);
  routes.forEach(connect);
  hideaway(2,'Harbour Hideaway');hideaway(4,'Café Canopy');hideaway(7,'Market Loft');
  hideaway(15,'Sunset Corner');hideaway(12,'Windmill Watch');hideaway(10,'Lemon Lookout')

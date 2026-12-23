@@ -1,4 +1,5 @@
 import {buildBeach} from './beach.js';
+import {buildCourtyard} from './courtyard.js';
 import {buildBorgo} from './borgo.js';
 import {buildPortProps} from './port-props.js';
 import {clotheslines} from './breeze.js';
@@ -212,9 +213,9 @@ export function buildTown(people=createPeople(),customers=[],visitors=[],walkers
   const x=(j%2?1:-1)*(2.502+2.168*(.5+.5*cos(2.278*j))),z=4.35+3.47*(1+sin(j*7.3));
   orb(town,j%3?0xd8275d:0xff6c91,x,.035,z,.096,.023,.068,8).rotation.y=j*2.31
  }
- lamp(archLamp.x,archLamp.z,archLamp.height);pot(town,-4.36,5.06,1.064);pot(town,-4.828,6.927,1.6,false);
+ lamp(archLamp.x,archLamp.z,archLamp.height);pot(town,-4.36,-.65,1.064);pot(town,-4.828,6.927,1.6,false);
  pot(town,4.743,8.364,1.323);pot(town,4.02,8.028,.714,false);pot(town,4.85,6.584,1.115);
- bench(-4.54,2.23,PI/2);lemon(-5.489,-7.7,1.01);
+ bench(-4.54,4.112,PI/2);lemon(-5.489,-7.7,1.01);
  cypress(-6.2,-10.877,1.337);lemon(6.41,-8.264,1.055);cypress(7.06,-10.617,1.36);
  lamp(5.53,6.642);
  // Western produce market.
@@ -261,7 +262,7 @@ export function buildTown(people=createPeople(),customers=[],visitors=[],walkers
  }
  scratchPost(-3.76,11.39,sea);scratchPost(-23.74,8.67,red);
  scratchPost(24.62,.08,blue);scratchPost(3.29,28.15,red);
- buildBorgo(pavingMap);buildPortProps(buildings[18]);clotheslines();
+ buildBorgo(pavingMap);buildPortProps(buildings[18]);clotheslines();buildCourtyard(pavingMap);
  roofDetails();evening();buildResidents(people,customers,[...visitors,...walkers]);buildBeach();buildCart();batch(town,scene,regions?mainland:null);batch(horizon)
 }
 export function worldTick(t){

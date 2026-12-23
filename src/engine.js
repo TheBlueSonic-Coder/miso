@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {terrain,beachLand} from './shore.js';
 import {faroLand} from './faro.js';
+import {courtLand} from './addresses.js';
 import {onQuay} from './quayside.js';
 import {clayTouch} from './imprint.js';
 import {atDistance,streetScreens,screened,distantShape,softSphere,instancePool,startPool,submitInstance,endPool} from './distance.js';
@@ -319,7 +320,7 @@ export const inside=(b,x,z,r=0)=>x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+
 export const zones=[[-34,34,-16,40],[-24,-20,-27,-15],[10,14,-25,-15],[33,40,10,14],[-40,-33,21,25]];
 export function onLand(x,z,pad=.28){
  if(z< -54)return faroLand(x,z,pad);
- if(x< -33&&onQuay(x,z,pad)||beachLand(x,z,pad))return true;
+ if(x< -33&&(onQuay(x,z,pad)||courtLand(x,z,pad))||beachLand(x,z,pad))return true;
  for(const b of zones)if(x>=b[0]+pad&&x<=b[1]-pad&&z>=b[2]+pad&&z<=b[3]-pad)return true;
  return false
 }

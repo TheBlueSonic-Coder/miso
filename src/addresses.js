@@ -5,7 +5,11 @@ export const courtyard={x:-40.85,y:0,z:19.13};
 export const ovenDoor={x:-43.04,y:0,z:16.54};
 export const stitchDoor={x:-3.98,y:0,z:1.95};
 export const basketLane={x:-36.44,z:16.14,y:0};
-export const canvasEdge={x:-43.1,z:12.52,y:3.22};
+export function canopyHeight(x){
+ const t=Math.min(1,Math.max(0,(x+44.205)/1.708));
+ return 3.64-.641*t-.109*Math.sin(Math.PI*t)
+}
+export const canvasEdge={x:-43.1,z:12.52,y:canopyHeight(-43.1)};
 export const ovenRoof={x:-46.47,z:14.33,y:7.15+.35+6.15*.139-.281*.81};
 export const names={cafe:'Caffè Sole',bakery:'Il Forno',tailor:'Aldo’s Workshop',attic:'La Soffitta'};
 export const anchors={bakery:ovenDoor,tailor:stitchDoor,attic:canvasEdge};
@@ -14,7 +18,7 @@ export const roomsNear=(x,u)=>x<63?u<63:u>=63&&Math.abs(u-x)<15;
 // on its landward side join the court to the fig garden.
 export const cortile=[
  [-34,6.72],[-47.16,6.72],[-50.95,10.51],[-50.95,18.35],[-49.32,20.1],
- [-40,20.1],[-40,21],[-34,21],[-34,25],[-40,25],[-40,26.12],
+ [-40,20.1],[-40,26.12],
  [-48.89,26.12],[-50.95,28.26],[-50.95,35.9],[-47.8,39.35],[-34,39.35]
 ];
 export const inCourt=(x,z)=>x< -33.97&&z>6.72&&z<39.36&&(z<21||z>25);
@@ -23,7 +27,7 @@ export function courtLand(x,z,r){
  const a=x-r;
  if(z<=20.1-r)return a>=Math.max(-47.16-Math.max(0,z-6.72-r),-50.95+Math.max(0,z-18.35+r)*.932);
  if(z>=26.12+r)return a>=Math.max(-48.89-(z-26.12-r)*.96,-50.95+Math.max(0,z-35.9+r)*.914);
- return a>=-40&&(z<=21+r||z>=25-r)
+ return a>=-40
 }
 export const local=(id,x,z,y=0)=>({x:centres[id]+x,z,y});
 const arch=(label,target,p,r=1.68)=>({action:'door',label,target,r,...p});

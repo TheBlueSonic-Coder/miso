@@ -29,7 +29,7 @@ export function hinge(window,c,id){
  }
  shutters.push({g,sides,id})
 }
-function washing(x,z,x2,z2,y,id){
+export function washing(x,z,x2,z2,y,id){
  const delta=x2-x,len=Math.hypot(delta,z2-z),angle=-Math.atan2(z2-z,delta);
  const strand=overheadGroup(town,1.12);
  const string=group(strand,x,y,z,angle),rack=group(moving,x,y,z,angle,'fabric');

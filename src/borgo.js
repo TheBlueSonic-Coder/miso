@@ -5,18 +5,18 @@ import {slab,rolled} from './mould.js';
 import {stringLights} from './summer.js';
 
 const salt=0xfff0c8,coral=0xea5142,deep=0x125464,aqua=0x129a9b,oak=0x894228,gold=0xffb137;
-function embankment(map){
+export function embankment(map,outlinePoints=quay,tint=0xffe4ca){
  const g=group(town,0,0,0,0,'paving');
- const outline=new T.Shape(quay.map(([x,z])=>new T.Vector2(x,-z)));
+ const outline=new T.Shape(outlinePoints.map(([x,z])=>new T.Vector2(x,-z)));
  const top=new T.ShapeGeometry(outline),p=top.attributes.position;
  for(let i=0;i<p.count;i++)top.attributes.uv.setXY(i,(p.getX(i)+34)/68,(p.getY(i)+40)/56);
- const walk=mesh(g,top,new T.MeshLambertMaterial({map,color:0xffe4ca}),0,-.034,0);
+ const walk=mesh(g,top,new T.MeshLambertMaterial({map,color:tint}),0,-.034,0);
  walk.rotation.x=-PI/2;walk.renderOrder=800;walk.castShadow=false;walk.userData.finish='paving';
  const shell=new T.ExtrudeGeometry(outline,{depth:1.37,bevelEnabled:false});
  const plinth=mesh(g,shell,0xb56c53,0,-1.444,0);
  plinth.rotation.x=-PI/2;plinth.renderOrder=810;
- for(let i=1;i<quay.length;i++){
-  const [x,z]=quay[i-1],[u,v]=quay[i],a=u-x,b=v-z,span=Math.hypot(a,b);
+ for(let i=1;i<outlinePoints.length;i++){
+  const [x,z]=outlinePoints[i-1],[u,v]=outlinePoints[i],a=u-x,b=v-z,span=Math.hypot(a,b);
   const n=Math.max(2,Math.round(span/1.14));
   const edge=group(g,(x+u)*.5+b*.15/span,0,(z+v)*.5-a*.15/span,-Math.atan2(b,a));
   for(let j=0;j<n;j++){
