@@ -30,7 +30,7 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
  const laid=group(layer,woolReturn.x,.398,woolReturn.z);
  for(let j=0;j<3;j++)orb(laid,[0x217e8c,0xffb321,0xdd5178][j],.329*(j-1),.074,.137*sin(j),.181,.21,.174);
  const mouth=v(),up=new T.Vector3(0,1,0);
- let firstLook=false,grip=null,pass=null,basketIsHere=false,olivePlay=0,dropDay=-1,offerTime=0;
+ let firstLook=false,grip=null,pass=null,basketIsHere=false,olivePlay=0,proposal=null;
  const home=()=>S.bond===4?windowDisplay:piazzaDisplay;
  const storage=()=>S.insideCafe===(S.bond===4)&&close(cat,home(),2.179,1.51);
  const available=a=>a.room===S.insideCafe&&!a.away&&!belongs(S.memories,a.id)&&a.id!==S.memories.mouth&&!S.memories.shelf.includes(a.id);
@@ -45,7 +45,7 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
  };
  function reset(){
   for(const a of list)Object.assign(a,findState(a.id));
-  grip=pass=null;dropDay=-1;olivePlay=offerTime=0;firstLook=false;cat.gripping=0;
+  grip=pass=proposal=null;olivePlay=0;firstLook=false;cat.gripping=0;
   cat.carrying=!!S.memories.mouth;
   if(S.memories.marks.includes('wool'))Object.assign(byId.wine,{x:-20.343,z:5.413,y:.514})
  }
@@ -115,23 +115,33 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
   const m=S.memories,id=m.mouth;
   const offer=(label,choice,target)=>({label,choice,target,action:'pocket'});
   if(id==='wine'&&close(cat,woolReturn,2.149)&&m.wool&&!m.marks.includes('wool'))return offer('Return the runaway wool','return');
+  const loose=id?null:nearest();
+  if(loose&&(strict||!storage()||dist(cat,loose)<dist(cat,home())))return offer('Pick up '+souvenirs[loose.id].toLowerCase(),'take',loose);
   if(storage()){
    if(id==='pearl')return offer('Keep the dawn shell','home');
    if(id)return offer('Put '+souvenirs[id].toLowerCase()+' in basket','store');
-   return offer('My treasure basket','basket')
+   return offer('My treasure basket','basket',home())
   }
   if(id){
    const to=recipient();
    if(to)return offer('Give '+souvenirs[id].toLowerCase()+' to '+to.name,'give',to);
    return strict?offer('Drop '+souvenirs[id].toLowerCase(),'drop'):null
   }
-  const a=nearest();
-  if(a)return offer('Pick up '+souvenirs[a.id].toLowerCase(),'take',a);
   return null
  }
- function take(action){
+ function shelve(id){
+  const old=S.memories.shelf;
+  const previous=old.includes(id)?id:old.length===3?old[0]:null;
+  if(!arrange(S.memories,id))return;
+  if(previous)Object.assign(byId[previous],findState(previous));
+  cat.carrying=!!S.memories.mouth;sound('tink');save()
+ }
+ function take(action,confirmed=false){
   if(!action||action.action!=='pocket'||grip)return false;
   const m=S.memories,id=m.mouth;
+  if(id==='pearl'&&!confirmed&&['give','home'].includes(action.choice)){
+   proposal=action;menu('giveShell');return true
+  }
   if(action.choice==='basket')menu('treasures');
   else if(action.choice==='give')gift(action.target);
   else if(action.choice==='take')discover(action.target);
@@ -139,7 +149,7 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
    release(id);m.shell='Home';stamp(S,'pearl');sound('chime');
    toast(S.bond===4?'The dawn shell is on your window seat.':'The dawn shell sits by your basket.','heart')
   }else if(action.choice==='store'){
-   arrange(m,id);cat.carrying=false;sound('tink');toast('Tucked away · '+souvenirs[id],'heart');save()
+   shelve(id);toast('Tucked away · '+souvenirs[id],'heart')
   }else if(action.choice==='return'){
    const a=release(id);
    Object.assign(a,{x:woolReturn.x,z:woolReturn.z,y:.646,play:0,vx:0,vy:0,vz:0});
@@ -263,8 +273,12 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
  return {reset,draw,prompt,take,handle,nearest,storage,available,list,byId,recipient,
   step(dt){tick(dt);passing(dt)},get busy(){return !!grip},
   display(id){
-   if(!storage()||!arrange(S.memories,id))return;
-   cat.carrying=!!S.memories.mouth;save();sound('tink')
+   if(storage())shelve(id)
+  },
+  offer:()=>proposal?.target?.name||'Home',
+  accept(name){
+   if(S.memories.mouth!=='pearl'||!proposal||(proposal.target?.name||'Home')!==name)return;
+   take(proposal,true);proposal=null
   },
   fetch(id){
    if(!storage()||S.memories.mouth||!S.memories.found.includes(id)||belongs(S.memories,id))return;

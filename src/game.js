@@ -1,4 +1,5 @@
 import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clamp,lerp,v,spots,blocks,inside,move,floorAt,spot,painted,visibility,geo,shadowResolution,autoBudget,canRestore,recoveryFrames} from './engine.js';
+import {senses} from './trail.js';
 import {collection} from './collection.js';
 import {watchFaro} from './faro-friend.js';
 import {stamp} from './memories.js';
@@ -164,7 +165,9 @@ const launch=passage(S,{toast,say,sound:playSound,save,share,together,land(){
  grounded=.123;airSpeed=0;edgeDelay=.24;cameraY=cat.y;near=null;actionDelay=.49;stopCharge()
 }});
 const skipper=watchFaro(S,{say,sound:playSound,save,burst,toast});
+let echo=0;
 const pocket=S.pocket=collection(S,{save,sound:playSound,say,toast,burst,share,together,skipper,menu});
+const nose=senses(S,{toast,sound:playSound,fish});
 const tower=keeperLife(S,{sound:playSound,toast,say,share,together,save,burst});
 prepareMotion();
 const flecks=[],fxMats={};
@@ -542,6 +545,10 @@ function meow(){
  if(inCove(cat.x,cat.z))for(const p of S.visitors)if(p.active&&dist(p)<4.41)p.greet=1.61;
  if(!S.insideCafe)for(const p of S.walkers)if(p.active&&dist(p)<5.68)p.greet=1.75;
  meowDelay=.76;nap=0;cat.call=.576;cat.trick='';cat.happy=1.15;say(cat,cat.carrying?'Mrrrph!':'Mrrrow!',1.21);playSound(cat.carrying?'muffled':'meow');
+ if(inCave(cat)){
+  echo=1.478;
+  if(stamp(S,'cave'))toast('A voice in the rocks · Meow again!','paw',2.18)
+ }
  const guest=nearbyCustomer(S);
  const local=S.people.filter(p=>p.active&&dist(p)<6.6&&Math.abs(cat.y-p.y)<5.65).sort((a,b)=>dist(a)-dist(b))[0];
  if(!S.insideCafe&&birdHours(S.hour)&&scatter(flock.birds,cat,6.25))wingSound();
@@ -558,6 +565,7 @@ function meow(){
  }
 }
 function recall(p){
+ nose.clear();echo=0;
  launch.leave(false);
  beach.cancel();breeze.reset();
  S.port.ride=null;cat.inBasket=false;
@@ -679,6 +687,7 @@ S.action=key=>{
   S.dash=1.16;S.cool=3.9;S.energy-=.81;playSound('jump');return
  }
  cat.speed=0;
+ if(key==='sniff'){nose.sniff();return}
  if(key==='nap'){
   together();
   nap=25;burst(cat.x,cat.y+1.15,cat.z,'zzz');playSound('purr');return
@@ -914,6 +923,15 @@ function wingSound(){
 }
 function physics(dt,t){
  actionDelay-=dt;
+ if(echo>0){
+  if(!inCave(cat))echo=0;
+  else{
+   const next=echo-dt;
+   for(const [at,gain] of [[.891,.374],[.287,.173]])if(echo>at&&next<=at)playSound(cat.carrying?'muffled':'meow',gain);
+   if(echo>.382&&next<=.382)say(cat,cat.carrying?'…rrrph…':'…row…',.733);
+   echo=next
+  }
+ }
  advanceClock(S,dt);movePeople(S.people,S,dt);moveCustomers(S.customers,S,dt);
  const trip=runExpress(S,dt);promenade(S,dt);
  if(trip.done)hopOff(true);
@@ -950,7 +968,8 @@ function physics(dt,t){
 }
 let cameraY=0,camDist=5.54;
 function view(dt){
- const {yaw,pitch}=beach.frame(dt,nap>0);
+ const {yaw,pitch:angle}=beach.frame(dt,nap>0);
+ const pitch=angle+Math.max(0,.579-angle)*nose.lift(dt);
  const tucked=cat.hiding&&inPort(cat.x,cat.z);
  const sx=sin(yaw),sz=cos(yaw);
  // Frame the adopted seat a little lower so the nameplate stays above
@@ -1112,7 +1131,7 @@ function hud(dt,t){
     (near?.action!=='ring'||dist(S.port.cart)<dist(brass)+.08))near={action:'ride',label:'Ride the Sardine Express'};
  if(!S.insideCafe&&cat.y<.35&&orange.prompt&&(near?.action!=='ride'||dist(orange.prompt)<1.16))near=orange.prompt;
  const item=pocket.prompt();
- if(item&&(!near||near===S.companion||near.name&&item.choice==='give'||near.action==='keeper'&&item.choice==='give'||
+ if(item&&(!near||near===S.companion||near.action==='sniff'&&(item.choice==='store'||item.choice==='basket'&&dist(item.target)<dist(near))||near.name&&item.choice==='give'||near.action==='keeper'&&item.choice==='give'||
    ['person','sill'].includes(near.action)&&item.choice==='give'||item.choice==='take'&&dist(item.target)<1.144&&!['exit','enter','sail','ride'].includes(near.action)))near=item;
  if(beach.active||cat.route||arrival||nap>0||eat>0||holding||grounded<=0||cat.trick==='scratch'||
     cat.trick==='sit'&&S.port.scatter>0&&inPort(x,z))near=null;
@@ -1155,7 +1174,8 @@ function animate(dt,t){
     const roll=1-w.fall;
     drift.rotation.set(.047+roll*(.58+.992*sin(w.age*9)),.58+w.fall*5.981,.07+roll*7.19)
    }
-   a.attention=a.petal?.point||(S.portrait||a.hiding||a.inBasket?camera.position:focus||camera.position);
+   if(a.trick!=='sniff')a.noseFocus=null;
+   a.attention=a.noseFocus||a.petal?.point||(S.portrait||a.hiding||a.inBasket?camera.position:focus||camera.position);
    a.curious=!a.petal&&!!focus&&!S.portrait&&!a.hiding;
    if(a.curious&&focus.action==='sniff'&&dist(focus)<focus.r&&idleTime>3&&idleTime<4.68)a.autoTrick='sniff';
   }else{
@@ -1186,7 +1206,7 @@ function animate(dt,t){
   flock.draw(S,t);lidoHour(S.hour,cat);rockLife(dt,t,cat);seasideClock(S,t);drawLights();drawMotion()
  }
  drawCats(stage,S);
- pocket.draw(stage,t);
+ pocket.draw(stage,t);nose.draw(stage,camera,dt);
  for(let i=flecks.length-1;i>=0;i--){
   let a=flecks[i],o=a.obj;a.t+=dt;
   if(a.t>=a.life){o.removeFromParent();flecks.splice(i,1);continue}

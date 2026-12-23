@@ -14,6 +14,8 @@ import {service} from './piazza.js';
 import {birdHours} from './wildlife.js';
 import {dyes,canWear} from './looks.js';
 import {fileShelf} from './saves.js';
+import {album,shellChoice} from './diary.js';
+import {chart} from './chart.js';
 import {workshopLabel} from './workshop.js';
 import {saveFocus} from './focus.js';
 const $=q=>document.querySelector(q);
@@ -75,7 +77,8 @@ export function playSound(type,level=1){
     bell(493,489,2.63,k,.088);bell(739,735,1.93,k,.047);bell(1273,1272,1.68,k,.019)
    }
    break;
-  case 'muffled':bell(288,236,.439,0,.061,'triangle');bell(319,404,.23,.147,.048);bell(422,213,.17,.344,.044);break;
+  case 'sniff':hiss(1553,.048,.124,615);bell(202,357,.19,.241,.014);break;
+  case 'muffled':bell(288,236,.439,0,.061*level,'triangle');bell(319,404,.23,.147,.048*level);bell(422,213,.17,.344,.044*level);break;
   case 'horn':bell(141,138,1.5,0,.039,'triangle');bell(212,207,1.21,.043,.018);break;
   case 'church':
    for(const delay of [0,.883]){
@@ -106,7 +109,7 @@ export function playSound(type,level=1){
    for(let j=1;j<5;j++){
     let o=ctx.createOscillator(),b=ctx.createGain();o.connect(b);b.connect(ctx.destination);
     const n=f*j;o.frequency.setValueAtTime(n*.812,time);o.frequency.exponentialRampToValueAtTime(n*1.251,time+.142);o.frequency.exponentialRampToValueAtTime(n*1.192,time+.24);o.frequency.exponentialRampToValueAtTime(n*.743,time+.51);
-    b.gain.setValueAtTime(.0001,time);b.gain.linearRampToValueAtTime(.067/j,time+.094);b.gain.linearRampToValueAtTime(.042/j,time+.254);b.gain.exponentialRampToValueAtTime(.0001,time+.547);o.start();o.stop(time+.56)
+    b.gain.setValueAtTime(.0001,time);b.gain.linearRampToValueAtTime(.067*level/j,time+.094);b.gain.linearRampToValueAtTime(.042*level/j,time+.254);b.gain.exponentialRampToValueAtTime(.0001,time+.547);o.start();o.stop(time+.56)
    }
    break
   }
@@ -129,12 +132,12 @@ export function bindControls(S,menu,interact,meow,jump,release,cancel){
   if(['ArrowUp','ArrowLeft','ArrowDown','ArrowRight','Space'].includes(e.code)&&!S.paused)e.preventDefault();
   if(e.repeat)return;
   if(e.code==='Escape'||e.code==='KeyP'){menu(S.paused?'':'pause');return}
-  if(e.code==='KeyM'){menu(S.paused==='map'||S.paused==='roofs'||S.paused==='locals'?'':S.cat.y>5?'roofs':'map');return}
+  if(e.code==='KeyM'){menu(['island','map','roofs','locals'].includes(S.paused)?'':mapFor(S));return}
   if(e.code==='KeyT'){menu(S.paused==='life'?'':'life');return}
-  if(e.code==='KeyJ'){menu(['journal','plans'].includes(S.paused)?'':'journal');return}
+  if(e.code==='KeyJ'){menu(['journal','plans','memories','treasures'].includes(S.paused)?'':'journal');return}
   if(e.code==='KeyB'){menu(S.paused==='actions'?'':'actions');return}
   if(S.paused)return;
-  const action={KeyG:'carry',KeyY:'batToy',KeyV:'face',KeyC:'prowl',KeyF:'dash',KeyR:'rear'}[e.code];
+  const action={KeyH:'sniff',KeyG:'carry',KeyY:'batToy',KeyV:'face',KeyC:'prowl',KeyF:'dash',KeyR:'rear'}[e.code];
   if(action){S.action(action);return}
   if(e.code==='KeyN'){S.motion();return}
   if(e.code==='KeyX'&&S.companion){S.farewell();return}
@@ -181,9 +184,10 @@ export function bindControls(S,menu,interact,meow,jump,release,cancel){
   if(x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom)btn.click()
  },{passive:false});
  $('#pauseBtn').onclick=()=>menu('pause');
- document.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>menu(b.closest('nav')&&S.cat.y>5?'roofs':'map'));
+ document.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>menu(mapFor(S)));
  $('#layer').onclick=e=>{if(e.target===$('#layer'))menu('')}
 }
+const mapFor=S=>S.cat.z< -54?'island':S.cat.y>5?'roofs':'map';
 function drawMap(S,high,local=false){
  const c=$('#mapview'),g=c.getContext('2d');g.scale(2,2);
  const sx=5.87,sz=5.35,u=x=>315+x*sx,k=z=>163+z*sz;
@@ -266,6 +270,8 @@ function drawMap(S,high,local=false){
   })
  }else for(const a of S.people)reserve(u(a.x),k(a.z)-6,22,18);
  reserve(u(21.34),k(41.52),22,5);
+ dot(u(12),k(-23.37),8,'#fff6d7');dot(u(12),k(-23.37),5,'#0d7882');
+ label('East Pier · Isola ↑',u(12),k(-23.37)-17,'#216779');
  label('Pescatori',u(-42.7),k(-19.1),'#72413a');
  if(!local){
   g.save();g.translate(u(landing.x-4.7),k(landing.z));
@@ -329,7 +335,7 @@ function journal(S,p,menu){
  let faces=document.querySelector('#face').innerHTML;
  const plans=S.paused==='plans';
  p.className='journal';
- p.innerHTML+='<h1>Cat friends</h1><div class="tabs"><button id="bonds">Friendships</button><button id="plans">Around town</button></div>'+
+ p.innerHTML+='<h1>Cat friends</h1><div class="tabs"><button id="bonds">Friendships</button><button id="plans">Around town</button><button id="memories">Memories</button></div>'+
   (plans?'<div class="timetable"><div class="hint">Day '+S.day+' &nbsp; · &nbsp; '+timeText(S.hour)+' &nbsp; · &nbsp; '+period(S.hour)+'</div></div>':
    '<p>Greet a cat, try their favourite activity together, then share a nap on a rooftop rug.</p>');
  for(let a of S.pals){
@@ -349,6 +355,7 @@ function journal(S,p,menu){
   p.innerHTML+='<div class="entry"><svg viewBox="0 0 90 90">'+portrait+'</svg><div class="bio"><div class="bar"><div><strong>'+a.name+'</strong><span class="badge">'+profiles[a.id].trait+' · '+stages[rank]+'</span></div><div class="link">'+hearts+'</div></div><div class="request">'+goal(S,a.id)+'</div></div></div>'
  }
  p.innerHTML+='<div class="outfit">Accessories</div><div class="row"><button class="action" id="town">Town map</button><button class="action" id="routes">Rooftops</button><button class="action main" id="resume">Resume</button></div>';
+ $('#memories').onclick=()=>menu('memories');
  $('#bonds').onclick=()=>menu('journal');$('#plans').onclick=()=>menu('plans');
  $(plans?'#plans':'#bonds').className='on';
  if(plans){
@@ -415,6 +422,7 @@ function adoption(S,p,menu){
 function actions(S,p){
  const pocket=S.pocket.prompt(true);
  const poses=[
+  ['sniff','Sniff','M9 8q3-2 6 0l-3 4zM5 13q3 5 7 0 4 5 7 0M2 6l4 2m12 0 4-2M5 19q8 4 12 0','H'],
   ['carry',pocket?.label||'Pick up','M3 9Q12-3 21 9M5 7l-1 3h16l-1-3M4 11l2 9h12l2-9M9 13v4m6-4v4','G'],
   ['batToy','Bat a toy','M3 15a5 5 0 1 1 10 0 5 5 0 0 1-10 0M7 10l4 9m2-11 4-2m-1 6 5-1m-5 5 4 2','Y'],
   ['sit','Sit','M4 19v-9l-1-6 6 3q3-1 6 0l6-3-1 6v9M8 12v1m8-1v1m-5 2 1 1 1-1M2 20h20'],
@@ -430,7 +438,7 @@ function actions(S,p){
   ['dash','Zoomies','M14 2 5 14h6l-1 8 9-12h-6z','F'],
   ['face',S.portrait?'Follow view':'Face camera','M3 7h5l2-3h4l2 3h5v13H3zM16 13a4 4 0 1 0-8 0 4 4 0 0 0 8 0','V']
  ];
- if(S.memories.mouth&&pocket?.choice!=='drop')poses.splice(1,0,['drop','Drop here','M12 3v14l-5-5m5 5 5-5M4 21h16']);
+ if(S.memories.mouth&&pocket?.choice!=='drop')poses.splice(2,0,['drop','Drop here','M12 3v14l-5-5m5 5 5-5M4 21h16']);
  p.innerHTML+='<h1>Cat actions</h1><p>Move to finish a pose. Try a slow blink near a friend.</p><div class="moves"></div>';
  for(const [id,title,d,k] of poses){
   const b=document.createElement('button');b.className='pose';
@@ -445,27 +453,32 @@ export function showMenu(S,menu,save,home,reset){
  p.className=mode;p.innerHTML='<button id="close" aria-label="Close" class="close">×</button>';p.scrollTop=0;
  const sound=()=>S.sound?'Sound on':'Sound off';
  if(mode==='actions')actions(S,p);
+ else if(mode==='giveShell')shellChoice(S,p,menu);
+ else if(mode==='memories'||mode==='treasures')album(S,p,menu);
  else if(mode==='shelf')fileShelf(S,p,menu);
  else if(mode==='life')townLife(S,p,menu,save);
  else if(mode==='adoption')adoption(S,p,menu);
  else if(mode==='journal'||mode==='plans')journal(S,p,menu);
- else if(mode==='map'||mode==='roofs'||mode==='locals'){
-  const high=mode==='roofs',local=mode==='locals';p.className='map';
-  const legend=local?'<span class="blue">● Outside</span><span>z Indoors</span>':high?'<span class="coral">↑ Climb</span><span class="blue">★ Feather</span><span class="blue">··· Leap</span><span style="color:#89523a">━ Beam</span>':'<span class="coral">● New cats</span><span class="blue">✓ Friends</span><span><svg><use href="#fish"/></svg>Hidden fish</span><span class="blue">··· Fish cart</span>';
-  const status=local?S.met.filter(Boolean).length+' of 5 neighbours met · '+timeText(S.hour):high?S.feathers.size+' of 6 feathers · Climb and leap at the marked spots.':S.friends.size+' of 6 friends &nbsp; · &nbsp; '+S.fish.size+' of 12 golden fish';
-  p.innerHTML+='<h1>Porto Miao</h1><div class="tabs"><button id="town">Streets</button><button id="routes">Rooftops</button><button id="localMap">People</button></div><div class="legend"><span style="color:#1c4677">▲ Miso</span>'+legend+'</div><canvas id="mapview" width="1200" height="928"></canvas><div class="legend">'+status+'</div><div class="row"><button class="action" id="pauseMenu">Menu</button><button class="action" id="book">Journal</button><button class="action main" id="resume">Resume</button></div>';
-  $(local?'#localMap':high?'#routes':'#town').className='on';$('#localMap').onclick=()=>menu('locals');$('#town').onclick=()=>menu('map');$('#routes').onclick=()=>menu('roofs');$('#book').onclick=()=>menu('journal');
+ else if(['island','map','roofs','locals'].includes(mode)){
+  const high=mode==='roofs',local=mode==='locals',isle=mode==='island';p.className='map';
+  const legend=isle?'<span class="coral">↑ Climb</span><span class="blue">● Friends</span><span>● Ada</span>':local?'<span class="blue">● Outside</span><span>z Indoors</span>':high?'<span class="coral">↑ Climb</span><span class="blue">★ Feather</span><span class="blue">··· Leap</span><span style="color:#89523a">━ Beam</span>':'<span class="coral">● New cats</span><span class="blue">✓ Friends</span><span><svg><use href="#fish"/></svg>Hidden fish</span><span class="blue">··· Fish cart</span>';
+  const status=isle?(S.cat.z< -54?'Catch La Lucciola home at Faro Jetty.':'Call La Lucciola at East Pier in Lemon Grove.'):local?S.met.filter(Boolean).length+' of 5 neighbours met · '+timeText(S.hour):high?S.feathers.size+' of 6 feathers · Climb and leap at the marked spots.':S.friends.size+' of 6 friends &nbsp; · &nbsp; '+S.fish.size+' of 12 golden fish';
+  p.innerHTML+='<h1>'+(isle?'Isola del Faro':'Porto Miao')+'</h1><div class="tabs"><button id="town">Streets</button><button id="routes">Rooftops</button><button id="localMap">People</button><button id="island">Island</button></div><div class="legend"><span style="color:#1c4677">▲ Miso</span>'+legend+'</div><canvas id="mapview" width="1200" height="928"></canvas><div class="legend">'+status+'</div><div class="row"><button class="action" id="pauseMenu">Menu</button><button class="action" id="book">Journal</button><button class="action main" id="resume">Resume</button></div>';
+  $('#island').onclick=()=>menu('island');
+  $(isle?'#island':local?'#localMap':high?'#routes':'#town').className='on';$('#localMap').onclick=()=>menu('locals');$('#town').onclick=()=>menu('map');$('#routes').onclick=()=>menu('roofs');$('#book').onclick=()=>menu('journal');
   if(local){$('#book').textContent='Town life';$('#book').onclick=()=>menu('life')}
-  drawMap(S,high,local);$('#pauseMenu').onclick=()=>menu('pause')
+  if(isle)chart($('#mapview'),S);else drawMap(S,high,local);
+  $('#pauseMenu').onclick=()=>menu('pause')
  }else if(mode==='reset'){
   p.innerHTML+='<h2>Start a new summer for Miso?</h2><p>Only the current cat’s progress and earned colours will reset. Its name and coat will stay. The other saves are safe.</p><div class="row"><button class="action" id="cancel">Cancel</button><button class="action main" id="restart">Start again</button></div>';
   $('#cancel').onclick=()=>menu('shelf');$('#restart').onclick=reset
  }else{
   const touch=matchMedia('(pointer:coarse)').matches;
-  const guide=touch?['Move & run','Drag the stick','Look around','Swipe the view','Greet or play','Tap the prompt','Jump or meow','Tap the buttons']:['Walk & run','W A S D  ·  Hold Shift','Look around','Drag or arrow keys','Zoom','Mouse wheel','Camera front · back','V  ·  R','Actions · Edit cat','B  ·  K','Prowl · Zoomies','C  ·  F','Jump','Space','Greet or play','E','Meow','Q','Map  ·  Pause','M  ·  Esc'];
+  const guide=touch?['Move & run','Drag the stick','Look around','Swipe the view','Greet or play','Tap the prompt','Jump or meow','Tap the buttons']:['Walk & run','W A S D  ·  Hold Shift','Look around','Drag or arrow keys','Zoom','Mouse wheel','Camera front · back','V  ·  R','Actions · Edit cat','B  ·  K','Prowl · Zoomies','C  ·  F','Sniff · Carry · Bat','H  ·  G  ·  Y','Jump','Space','Greet or play','E','Meow','Q','Map  ·  Pause','M  ·  Esc'];
   p.innerHTML+='<h1>Porto Miao</h1><p>Meet six cats and collect twelve golden fish. Walk with a friend or stop for a nap. Hearts refill when Miso slows down.</p><div class="guide">'+guide.map((a,i)=>i%2?'<b>'+a+'</b>':'<span>'+a+'</span>').join('')+'</div><div class="row"><button class="action" id="showMap">Town map</button><button class="action" id="sound">'+sound()+'</button></div><div class="row"><button class="action" id="home">Go to square</button><button class="action main" id="resume">Resume</button></div><div class="row"><button class="action" id="editKitty">Edit your cat</button><button class="action" id="reset">Your cats &amp; saves</button></div><div style="font-size:12px;color:#647466;margin-top:10px">'+(S.save?'Friends and fish save in this browser.':'Progress lasts until this tab closes.')+'</div>';
   p.querySelector('p').textContent=touch?'Tap Jump for a hop or hold and release for a long pounce. Tap the prompt to climb trellises and leap from teal arrows.':'Tap Space for a hop or hold and release to pounce. Press E at a trellis or teal arrows. Press X to say goodbye.';
   if(S.insideCafe)p.querySelector('p').textContent='Find the spoon on the checked table, sniff the pastries or hide in the lemon box. The blue Piazza door leads outside.';
+  else if(S.cat.z< -54)p.querySelector('p').textContent='Try Sniff under Actions. Follow the scent to a treasure or the striped cushion above the bay.';
   else if(inPort(S.cat.x,S.cat.z))p.querySelector('p').textContent='Follow the boats to the landing, climb the net or walk under the Pescatori arch to Market Lane.';
   else if(inCove(S.cat.x,S.cat.z))p.querySelector('p').textContent=S.shellCount()===5?
    'You found all five shells! Curl up under the blue boat to see your garland.':
@@ -517,7 +530,7 @@ export function showMenu(S,menu,save,home,reset){
    save();S.resize();labelOptics()
   };
   $('#editKitty').onclick=()=>S.creator();
-  $('#showMap').onclick=()=>menu('map');$('#home').onclick=home;$('#reset').onclick=()=>menu('shelf');
+  $('#showMap').onclick=()=>menu(mapFor(S));$('#home').onclick=home;$('#reset').onclick=()=>menu('shelf');
   $('#sound').onclick=()=>{S.sound=!S.sound;save();$('#sound').textContent=sound();if(S.sound){startAudio();playSound('boop')}else beachSound()}
  }
  const nodes=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);

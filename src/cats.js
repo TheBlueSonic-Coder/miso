@@ -310,7 +310,7 @@ export class Cat{
    for(let i=0;i<p.count;i++)p.setX(i,p.getX(i)*(.95+.36*p.getY(i)));
    g.computeVertexNormals();return g
   });
-  mesh(h,nose,clayMat({color:0xe74c5f},'glaze'),0,-.133,-.559,.073,.051,.044);
+  this.nose=mesh(h,nose,clayMat({color:0xe74c5f},'glaze'),0,-.133,-.559,.073,.051,.044);
   orb(h,0xffaa92,.011,-.115,-.596,.018,.009,.006);
   const neck=group(p,0,.209,-.338);this.neck=neck;
   this.collar=ring(neck,c.trim,0,0,0,.423,.078,38);
@@ -412,6 +412,8 @@ export class Cat{
   const sniff=this.sniff,peek=this.peek;
   const scentPhase=(this.trick?phase:t)*14.7;
   const breathe=sin(scentPhase)*sniff,curious=this.curious&&still&&!active&&!this.hiding;
+  this.nose.position.z=-.559-.014*breathe;
+  this.nose.scale.x=.073+.006*breathe;
   const tilt=curious?Math.pow(Math.max(0,sin(t*1.8)),3):0;
   this.tilt=lerp(this.tilt||0,tilt,blend);
   // Start each wash at the lift, including idle grooming and the creator.
@@ -623,7 +625,7 @@ export class Cat{
     pupil.position.y+=this.lookPitch*.031
    }
    ear.rotation.x=(this.sailing?.175+.143*sin(8.92*t+i):0)+.382*shock+.28*shake-.17*sniff-.116*this.tilt+fast*.45+nap*.22-.17*creep;
-   ear.rotation.y=this.lookYaw*.49+(i?-1:1)*.197*sin(t*2.62+i)+(i?.28:.097)*lead
+   ear.rotation.y=this.lookYaw*.49+.172*breathe*(i?-1:1)+(i?-1:1)*.197*sin(t*2.62+i)+(i?.28:.097)*lead
   }
   this.knot.rotation.x=this.sailing?-.373-.192*sin(t*7.8)-.077*sin(t*13.1):0;
   this.knot.rotation.z=this.sailing?.206*sin(t*5.1):0;

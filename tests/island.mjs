@@ -5,6 +5,17 @@ export async function visit({p,tick,shot,walk,graphics,ask}){
  const use=async(name,dt=660)=>{await ask(name);await press('e',dt)};
  const wait=async(ms)=>{for(let j=0;j<ms;j+=200)await tick(Math.min(200,ms-j))};
  const loc=async()=>p.locator('#place span').innerText();
+ if(process.argv.includes('--album')){
+  await p.keyboard.press('j');await shot('journal');await click('memories');await shot('adventures');
+  await click('treasures');await shot('treasures');await click('chart');await shot('chart');
+  await click('town');await shot('town');await click('resume');await wait(380);
+  await walk('d',690);await wait(390);await shot('blossom');
+  await press('g',870);await wait(620);await press('v');await wait(430);await shot('carried');
+  await press('g',770);await wait(380);await shot('put-away');
+  await p.keyboard.press('j');await click('memories');await click('treasures');await shot('shelf');
+  await click('take-daisy');await wait(810);await shot('fetch');
+  return
+ }
  if(process.argv.includes('--dusk')){
   await p.keyboard.press('t');await p.locator('[data-hour="20"]').dispatchEvent('click');await tick()
  }
@@ -16,6 +27,11 @@ export async function visit({p,tick,shot,walk,graphics,ask}){
  await tick(2910);await shot('shoal');await tick(4560);await shot('porpoise');
  await tick(4090);await wait(810);await shot('nap');await tick(2940);await wait(810);await shot('arrival');
  assert.match(await loc(),/Faro/);
+ if(process.argv.includes('--sniff')){
+  await p.keyboard.press('m');await shot('island-map');await click('resume');
+  await press('h',1170);await wait(495);await shot('trail');
+  assert.match(await p.locator('#toast').textContent(),/Blue thread/);
+ }
  if(process.argv.includes('--friend')){
   await walk('w',1670);await wait(500);await shot('faro');
   await use('Sit quietly with Faro',1200);await wait(3600);await shot('trust');await use('Greet Faro',770);
@@ -36,8 +52,12 @@ export async function visit({p,tick,shot,walk,graphics,ask}){
   return
  }
  if(process.argv.includes('--cave')){
-  await walk('w',1890);await walk('a',1530);await wait(500);await shot('arch');
+  await walk('w',1890);if(process.argv.includes('--sniff')){await wait(320);await shot('prints')}
+  await walk('a',1530);await wait(500);await shot('arch');
   await walk('w',1340);await wait(550);await shot('pools');assert.equal(await loc(),'Echo Cave');
+  if(process.argv.includes('--sniff')){
+   await press('q',680);await wait(554);await shot('echo');await wait(430)
+  }
   await use('Pick up blue mouse',840);await press('v',580);await wait(740);await shot('mouse');
   await press('q',480);await shot('mrrph');
   await press('r');await press('g',860);await wait(660);await shot('dropped');

@@ -331,6 +331,9 @@ function sign(p,point,dir){
  cyl(g,0xaa6032,0,1.039,0,.109,.162,2.084);
  slab(g,blue,0,1.983,.123,1.48,.597,.164,.082,2);
  lettering(g,dir?'Miao':'Faro',cream,0,1.973,.236,1.069,.392);
+ const back=group(g,0,1.983,-.114,PI);
+ slab(back,blue,0,0,0,1.48,.597,.164,.082,2);
+ lettering(back,dir?'Faro':'Miao',cream,0,-.01,.115,1.069,.392);
  orb(g,0xffaf2d,0,2.318,0,.134);
  wall(point.x,point.z,.236,.246,2.21);
  return brassBell(g,0,1.567,.29,.86)

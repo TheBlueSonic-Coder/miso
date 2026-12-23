@@ -205,3 +205,34 @@ button:focus-visible{outline:3px solid #143a52;outline-offset:2px}
  #workshop .mixButtons{margin:4px 0 0}
  #workshop #mixNote{display:none}
 }
+#panel:is(.journal,.map) .tabs{max-width:390px}
+#panel:is(.journal,.map) .tabs button{min-height:38px;white-space:nowrap;color:#493732;padding:6px}
+#panel:is(.journal,.map) .tabs .on{color:#fff7d7}
+.album .stripe{display:flex;justify-content:space-between;align-items:center;font:600 18px Fredoka;background:#fff4c87d;border-radius:14px 12px 16px 11px;padding:8px 13px;margin:11px 0 4px;color:#843b1d}
+.album .stripe b{color:#126467;font:600 17px Fredoka}
+.seal{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:47% 52% 49% 50%;transform:rotate(-7deg);background-color:#eecba2;background-image:var(--grain);background-size:210px;color:#935934;box-shadow:inset 0 2px 3px #95472861}
+.seal svg{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+.seal.earned{color:#ffefc4;background-color:var(--dye);box-shadow:0 3px 2px #81361d6b,inset 0 -3px #79241640,inset 0 3px 3px #ffecc15c}
+.album .entry:nth-child(even) .seal{transform:rotate(8deg)}
+.album .clue{line-height:1.32;font-size:14px;font-weight:700;margin-top:3px;color:#385051}
+#panel.album .entry{border:0;padding:7px 2px;gap:10px}
+#panel.album .entry strong{font:600 18px Fredoka}
+#panel.album .action{flex:none;font-size:15px;min-height:40px;padding:6px 12px}
+#panel.album .row .action{flex:1}
+.shelfstrip,.marks{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.shelfstrip{background:#b75c32cf;border-radius:15px;box-shadow:inset 0 3px 4px #7339188c;padding:11px 6px;color:#fff4d3;margin-bottom:16px}
+.shelfstrip>span,.marks>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font:600 14px/1.14 Fredoka}
+.marks{grid-template-columns:repeat(2,1fr);margin:9px 0}
+.marks>div{flex-direction:row;justify-content:start;text-align:left;gap:8px;padding:4px;font-size:15px}
+.marks .seal{width:36px;height:36px}
+.giveShell .seal{margin:12px auto}
+@media(max-width:480px){
+ #panel:is(.map,.album,.journal,.actions) h1{font-size:26px}
+ #panel:is(.journal,.map) .tabs button{font-size:13px;padding:4px}
+ #panel.map{padding:19px 11px}
+ #panel.album .entry{gap:7px}
+ #panel.album .entry strong{font-size:16px}
+ #panel.album .action{padding:6px 9px;font-size:14px}
+ .album .entry .seal{width:34px;height:34px}
+ .marks>div{font-size:13px}
+}
