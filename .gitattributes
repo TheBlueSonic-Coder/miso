@@ -1,3 +1,4 @@
 * text=auto eol=lf
 *.zip binary
+/outputs/**/*.html binary
 /releases/**/*.html binary

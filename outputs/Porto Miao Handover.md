@@ -1,0 +1,95 @@
+# Porto Miao · Development handover
+
+**Current release** · Nine Lives 4.0 · 12 December 2026
+
+Porto Miao is a playable, single-player, third-person 3D cat simulator. The player creates a cat and explores a sunny Mediterranean island town. Keep the colourful cartoon style, the low camera, expressive cat movement and the freedom to wander without a timer or penalties. The player should be able to open one HTML file and play offline.
+
+## Pick up the project
+
+1. Extract **Porto Miao 4.0 Project.zip** into its own folder. Open the folder containing `HANDOVER.md`, `README.md`, `src/` and `outputs/` as the project root. If development has already started elsewhere, compare the two copies before merging.
+2. Open `outputs/Porto Miao.html` in a WebGL 2 browser to play. `outputs/index.html` is an identical copy for previews. The included game needs no installation.
+3. Edit **`src/`**. The build replaces both HTML files in `outputs/`. The source template `src/index.html` contains placeholders that the build fills in.
+4. Read `README.md` for controls, walkthroughs, resident schedules, friendship rewards, file descriptions and credits.
+
+### First message for a new development session
+
+> Continue Porto Miao from Nine Lives v4.0. Read HANDOVER.md and README.md, inspect the project for any newer work, and use the existing modular source in src/. Keep the playable release as a single offline HTML file. Preserve the Mediterranean cartoon style, third-person controls and existing save compatibility. Run the baseline tests and build, then check the game in a browser. Report any differences from this handover and recommend the next small playable improvement. Treat the next milestone in this guide as a suggestion.
+
+## Move player progress separately
+
+The ZIP contains the game and source. **Player saves stay in the browser.** A different file path, browser profile or preview address can show an empty game.
+
+1. Open the original v4.0 game where your progress is visible. Press **Esc → Your cats & saves**. Select a cat, then choose **Save file**. Repeat for every occupied slot. Each JSON file holds one cat and its story.
+2. Open the new copy. If the creator appears, enter town first. Open **Esc → Your cats & saves → Import file**. The game fills an empty slot. When all three are occupied it offers to replace the active cat. Keep the original backups.
+3. Switch to the imported cat, reload and check its name, day, friends, fish, feathers and homes. Returning to the square without a companion is expected.
+
+## Build and run
+
+From the extracted project root on Windows PowerShell, use Node.js and npm. The handover was checked with Node.js 24.21.0 and npm 11.19.0.
+
+```powershell
+Set-Location src
+npm.cmd ci
+npm.cmd test
+npm.cmd run build
+npm.cmd run preview
+```
+
+On macOS or Linux, use `cd src` and `npm` in place of `npm.cmd`. The first installation requires access to the npm registry. The archive excludes `node_modules`. The optional preview serves the built game at [127.0.0.1:48716](http://127.0.0.1:48716/). Rebuild and refresh after edits. Stop the preview with **Ctrl+C**.
+
+The lockfile pins Three.js 0.180.0, esbuild 0.25.11 and Fredoka and Nunito 5.3.1. `build.mjs` bundles JavaScript, fonts and licence notices into the HTML. Scenery and characters are generated in code. Sound uses Web Audio. No backend or external asset host is needed during play.
+
+## What is already playable
+
+| Release | Features carried forward |
+| --- | --- |
+| 1 · Classic | Town square, market, harbour, lemon grove, windmill, five cats, objects and 12 golden fish |
+| 2 · Rooftop Friends | 18 connected roofs, eight trellises, 12 marked leaps, six beams, six feather rugs, companions, friendship activities and a rooftop home |
+| 3 · Summer Days | Day and night, five residents with schedules, café meals, Sofia’s adoption story and a second home |
+| 4 · Nine Lives | Live 3D creator with nine presets, independent eye colours, custom names, articulated movement, actions, prowl, zoomies, four scratching posts, three save slots and JSON backups |
+
+The island is one outdoor area. The café seat is outside. Buildings have closed interiors and the shoreline keeps cats on land.
+
+## Where to change things
+
+| Work | Start in `src/` |
+| --- | --- |
+| Movement, interaction, camera | `game.js` owns state `S`. Follow `frame()` → `advance()` → `physics()` → `player()`. See `interact()`, `S.action`, `view()` and `hud()`. |
+| Menus, input, sound | `ui.js` and `index.html`. Most menus pause world simulation. The creator renders its own scene. |
+| Cat art and animation | `cats.js` supplies the shared model. `looks.js` validates appearances and draws portraits. `maker.js` and `studio.js` run the editor and 3D preview. |
+| Town and collisions | `engine.js` handles rendering, batching, visibility, floors and collision. `world.js` places objects. `village.js`, `coast.js` and `roofs.js` build the surroundings and routes. Add both collision and interaction data where needed. |
+| Town life | `summer.js` handles the clock and lighting. `neighbours.js` manages resident schedules and adoption. `residents.js` animates people. `friends.js` manages cat relationships and following. |
+| Persistence | `saves.js` handles slots and backups. `friends.js` owns `restore()` and `serialize()`. `neighbours.js` owns `loadTown()` and `saveTown()`. Check `restoreCat()` in `game.js` when switching profiles. |
+
+### Save compatibility
+
+- Browser storage key `porto-miao-nine-lives-4` holds an edition, active slot index and three slots. The importer accepts single-cat JSON backups marked `game: "Porto Miao"` and `edition: 4`.
+- If no usable v4 book exists, the game checks `porto-miao-neighbours-3`, `porto-miao-rooftops-2` and `porto-miao-summer-1` in that order. It preserves the old keys.
+- Existing saves use numeric IDs. Fish are 0–11, feathers and rooftop homes 0–5, and cat friends 1–5. Preserve their order or migrate IDs explicitly. `bond` tracks Sofia. `bonds` tracks cat friendships.
+- Add new persistent fields to both loading and saving, supply defaults for older saves, and test switching slots, older data and JSON round trips. Changing the edition also needs a plan for importing earlier backups.
+
+## Verification and remaining checks
+
+The handover source matched all 22 files in the v4.0 source archive. In a separate working copy, the automated suite passed and a rebuild using the existing installed dependencies reproduced both HTML files byte for byte. Each is 961,048 bytes. A fresh install from the registry was not part of this check.
+
+**SHA-256 for the original v4.0 HTML**
+
+```text
+7125CE101A9F3BF63E3670E86D62B42D27931383B4AA70CFBC285058B7B282AA
+```
+
+`check.mjs` covers approximate street reachability, roof traversal, friendships, 1,440 sky samples, resident schedules, adoption, both homes, nine starting looks, 13 animation states per cat and save round trips. It stubs the renderer. The v4.0 Chrome preview was also checked for character creation, slot switching, reload, actions, camera, scratching, companion interaction and narrow layouts.
+
+**Still worth testing** · Direct offline launch, actual touchscreen input, and the browser download and file-picker flow from export through import. Screen-size emulation and JSON round trips cover only parts of those workflows.
+
+### Five-minute play check after changes
+
+1. Create a cat with different eye colours. Use **K** to edit it. Check the portrait and a resident’s greeting.
+2. Use **WASD**, **Space**, **C**, **F**, **B**, **V** and **R**. Check movement, a charged pounce, a pose and camera recovery near a wall.
+3. Greet Luna with **E**, bat a ball, climb a trellis and nap on a rooftop rug. Check **J** for friendship progress.
+4. Meet Sofia, eat, nap on the striped cushion, then skip to the next morning with **T**. Check that adoption keeps the rooftop home.
+5. Switch cats, reload and verify that progress stays separate. Use a disposable test slot for backup and reset checks.
+
+## Suggested next milestone
+
+First establish the unchanged v4.0 baseline in the new project. If the next priority is world expansion, a small playable **Caffè Sole interior** would build on Sofia’s story. Try one doorway, one room, one nap spot and a reliable return to the square. Check camera clearance, companion following, daylight, both homes and old saves before extending the idea to other buildings. No next-version feature has been committed.
