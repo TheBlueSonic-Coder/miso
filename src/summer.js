@@ -251,7 +251,7 @@ export function keyDirection(h){
  return key.lerp(v(moon.x*2,.714+Math.max(0,moon.y),-.79),dusk).normalize()
 }
 let lastSun=-1;
-export function updateSky(h,t){
+export function updateSky(h,t,away=false){
  const {day,warm,night,sun:dir,moon,moonlight}=daylight(h);
  uni.time.value=t;uni.uSun.value.copy(dir);uni.uMoon.value.copy(moon);
  uni.uDay.value=day;uni.uGold.value=warm;uni.uNight.value=night;uni.uMoonlight.value=moonlight;
@@ -270,10 +270,14 @@ export function updateSky(h,t){
  sun.intensity=(lerp(.973,2.494,day)+warm*1.074)*brightness;
  sun.shadow.intensity=1.-look.shadow*.00155;
  // Refresh the complete town shadow map only on appreciable changes of light.
- const step=Math.floor(h*2);
+ const step=Math.floor(h*2)+(away?48:0);
  if(step!==lastSun){
   lastSun=step;
-  sun.position.copy(sun.target.position).addScaledVector(keyDirection((step+.5)/2),63);
+  sun.target.position.set(away?33:0,away?4:0,away?-75:10);
+  const extent=away?29:56;
+  Object.assign(sun.shadow.camera,{top:extent,bottom:-extent,left:-extent,right:extent});
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.position.copy(sun.target.position).addScaledVector(keyDirection((step%48+.5)/2),63);
   renderer.shadowMap.needsUpdate=true
  }
  panes[0].emissive.setHex(0xffa53d).multiplyScalar(night*.99);

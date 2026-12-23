@@ -87,6 +87,8 @@ export function walkingMap(left=-52,back=-27,width=98,depth=82){
 // The street grid and search scratchpad are static and shared by all outdoor
 // walkers. Searches are synchronous. Each caller receives its own waypoint list.
 let outdoor;
+let faroGrid;
+export function islandPaths(){return faroGrid??=walkingMap(11,-92,44,38)}
 export function outdoorPaths(){return outdoor??=walkingMap()}
 
 export function walkPath(c,dt,speed){
@@ -99,6 +101,6 @@ export function walkPath(c,dt,speed){
  const stride=Math.min(d,speed*dt);
  c.speed=stride/dt;
  move(c,dx*stride/d,dz*stride/d,.32,1.21);
- if(c.y<=0)c.y=terrain(c.x,c.z);
+ if(c.y<=0||c.z< -54)c.y=terrain(c.x,c.z);
  if(Math.hypot(c.x-p.x,c.z-p.z)<.035)c.path.shift()
 }

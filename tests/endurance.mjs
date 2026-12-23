@@ -11,12 +11,12 @@ const file=args.find(f=>!f.startsWith('--'))||fileURLToPath(new URL('../outputs/
 const minutes=Number(args.find(s=>s.startsWith('--minutes='))?.split('=')[1]||30);
 assert.ok(Number.isInteger(minutes)&&minutes>=1&&minutes<=120);
 const output=process.env.PORTO_SHOTS,scenery=args.includes('--scenery'),beach=args.includes('--beach');
-const port=args.includes('--port');
-assert.ok([scenery,beach,port].filter(Boolean).length<=1,'Choose one timed route');
+const port=args.includes('--port'),island=args.includes('--island');
+assert.ok([scenery,beach,port,island].filter(Boolean).length<=1,'Choose one timed route');
 if(output)mkdirSync(output,{recursive:true});
 const viewport={width:1280,height:764};
 const report={hash:createHash('sha256').update(readFileSync(file)).digest('hex'),viewport,minutes,
- scenery,beach,port,stopMotion:args.includes('--stop-motion'),started:new Date().toISOString(),samples:[],stalls:[]};
+ scenery,beach,port,island,stopMotion:args.includes('--stop-motion'),started:new Date().toISOString(),samples:[],stalls:[]};
 const browser=await chromium.launch({channel:'chrome',args:['--mute-audio']});
 const errors=[];
 // Optional, coarse whole-machine utilisation for a long run. This cannot
@@ -70,8 +70,8 @@ try{
  await p.getByText('Imported Miso into save 2.').waitFor();
  await p.locator('#slots .slot:nth-child(2)').click();
  if(diagnose)observeCPU();
- const required=port?['Borgo dei Pescatori','Pescatori Rooftops','Market Lane']:beach?['Windmill Park','Cala dei Limoni']:scenery?['Windmill Park','Sunset Terrace','Porto Miao','Lemon Grove']:['Caffè Sole','Piazza del Sole'];
- await p.evaluate(({minutes,scenery,beach,port,diagnose,required})=>{
+ const required=island?['East Pier','La Lucciola','Faro Jetty','Isola del Faro']:port?['Borgo dei Pescatori','Pescatori Rooftops','Market Lane']:beach?['Windmill Park','Cala dei Limoni']:scenery?['Windmill Park','Sunset Terrace','Porto Miao','Lemon Grove']:['Caffè Sole','Piazza del Sole'];
+ await p.evaluate(({minutes,scenery,beach,port,island,diagnose,required})=>{
   let tasks=[];
   if(diagnose)new PerformanceObserver(records=>{
    for(const entry of records.getEntries())tasks.push([Math.round(performance.timeOrigin+entry.startTime),Math.round(entry.duration)])
@@ -102,9 +102,23 @@ try{
   let index=0,lap=0,start=0,last=0,warm=50,rows=[],places=new Set(),segment='';
   function visit(name){segment=name}
   at(0,()=>{
-   recall(port?'#port':beach?'#beach':'#home');press('KeyT');click('[data-hour="'+hours[lap%5]+'"]');visit(port?'landing':beach?'shore':scenery?'park':'square')
+   recall(island?'#eastPier':port?'#port':beach?'#beach':'#home');press('KeyT');click('[data-hour="'+hours[lap%5]+'"]');visit(island?'east-pier':port?'landing':beach?'shore':scenery?'park':'square')
   });
-  if(port){
+  if(island){
+   const act=()=>{
+    const q=document.querySelector('#ask');
+    tried.push(q.hidden?'—':q.innerText.replace(/^E\s*/,''));press('KeyE')
+   };
+   at(570,act);at(1850,()=>{act();visit('lucciola')});
+   at(19000,()=>visit('jetty'));hold(19700,'KeyW',2250);
+   hold(22400,'KeyD',1620);at(24500,()=>visit('terraces'));
+   hold(24800,'KeyW',2850);at(28100,act);at(30700,()=>visit('gallery'));
+   hold(31100,'ArrowLeft',3010);
+   at(33550,()=>press('KeyQ'));hold(35900,'KeyD',950);
+   at(36250,()=>{recall('#eastPier');visit('return')});
+   at(36950,act);at(38050,act);at(39350,act);at(40450,act);
+   at(41750,()=>{act();visit('homeward')});
+  }else if(port){
    const act=()=>{
     const prompt=document.querySelector('#ask');
     tried.push(prompt.hidden?'—':prompt.innerText.replace(/^E\s*/,''));
@@ -221,7 +235,7 @@ try{
    requestAnimationFrame(frame)
   };
   requestAnimationFrame(frame)
- },{minutes,scenery,beach,port,diagnose,required});
+ },{minutes,scenery,beach,port,island,diagnose,required});
  const all=[];
  for(let i=0;i<minutes;i++){
   await p.waitForFunction(n=>window.completeLaps.length>n,i,{timeout:120000,polling:500});
@@ -235,7 +249,8 @@ try{
   try{
    assert.deepEqual(errors,[]);
    for(const place of required)assert.ok(places.includes(place),'Missed '+place+' on lap '+(i+1)+'. Saw '+places.join(', '));
-   assert.equal(focusChecks.length,scenery||beach||port?4:6);
+   if(island)assert.deepEqual(tried.filter(s=>s.startsWith('Sail')),['Sail to Isola del Faro','Sail to Isola del Faro','Sail to Porto Miao']);
+   assert.equal(focusChecks.length,island?2:scenery||beach||port?4:6);
    if(port)assert.ok(tried[0]==='Ride the Sardine Express'&&tried.includes('Climb the net'),'Port lap '+(i+1)+' reached '+tried.join(', '));
    if(beach)assert.ok(tried.includes('Test the water')&&tried.length>=3,'Beach lap '+(i+1)+' reached '+tried.join(', '));
   }catch(error){

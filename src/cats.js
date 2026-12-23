@@ -450,8 +450,8 @@ export class Cat{
   p.rotation.z=this.bank+.029*pace*sin(beat)+(this.crouch||0)*.065*sin(t*24)+roll*(2.76+.26*sin(phase*6))+.08*knead*sin(t*8);
   invert.copy(p.quaternion).invert();
   const base=this.preview?null:support(this.x,this.z,this.y);
-  const floor=this.preview?this.y:base?heightAt(base,this.x,this.z):terrain(this.x,this.z);
-  const sand=!base&&!this.preview&&inCove(this.x,this.z);
+  const floor=this.preview||this.sailing?this.y:base?heightAt(base,this.x,this.z):terrain(this.x,this.z);
+  const sand=!base&&!this.preview&&!this.sailing&&(inCove(this.x,this.z)||this.z< -54);
   const at=(x,z)=>sand?terrain(x,z):base?.surface?.(x,z)??floor;
   this.base=base;this.floor=floor;this.pawsDown=!airborne&&climb<.1&&!this.inBasket;
   if(!this.preview)for(const b of [this.blob,this.contact]){
@@ -601,9 +601,11 @@ export class Cat{
     pupil.position.x-=this.lookYaw*.012;
     pupil.position.y+=this.lookPitch*.031
    }
-   ear.rotation.x=.382*shock+.28*shake-.17*sniff-.116*this.tilt+fast*.45+nap*.22-.17*creep;
+   ear.rotation.x=(this.sailing?.175+.143*sin(8.92*t+i):0)+.382*shock+.28*shake-.17*sniff-.116*this.tilt+fast*.45+nap*.22-.17*creep;
    ear.rotation.y=this.lookYaw*.49+(i?-1:1)*.197*sin(t*2.62+i)+(i?.28:.097)*lead
   }
+  this.knot.rotation.x=this.sailing?-.373-.192*sin(t*7.8)-.077*sin(t*13.1):0;
+  this.knot.rotation.z=this.sailing?.206*sin(t*5.1):0;
   this.tail.bend((u,pos)=>{
    const fold=Math.max(nap,sit,claw,peek),flat=Math.max(airborne?1:0,creep,fast*.79,climb,roll);
    const sway=sin(t*2.8+u*3)+.193*sin(t*6.23+u)-settle*1.107*u*u;
@@ -670,7 +672,7 @@ function pawShadows(a){
  for(const {paw} of a.legs){
   foot.set(0,0,-.064).applyMatrix4(paw.matrixWorld);
   if(base&&!inside(base,foot.x,foot.z,.02))continue;
-  const ground=!base&&floor<0?terrain(foot.x,foot.z):base?.surface?.(foot.x,foot.z)??floor;
+  const ground=!base&&!a.sailing&&(floor<0||a.z< -54)?terrain(foot.x,foot.z):base?.surface?.(foot.x,foot.z)??floor;
   const reach=clamp(1-(foot.y-ground-.113*size)/(.17*size),0,1);
   if(reach<.06)continue;
   foot.y=ground+contact.position.y-floor+.002;

@@ -11,7 +11,7 @@ try{
  const study=process.argv.includes('--study'),sculpt=process.argv.includes('--sculpt');
  const clay=process.argv.includes('--clay'),workshop=process.argv.includes('--workshop');
  const sunset=process.argv.includes('--sunset'),scenery=process.argv.includes('--scenery'),cove=process.argv.includes('--cove');
- const port=process.argv.includes('--port'),landscape=process.argv.includes('--landscape');
+ const island=process.argv.includes('--island'),port=island||process.argv.includes('--port'),landscape=process.argv.includes('--landscape');
  const field=sunset||scenery||cove||port,phone=field&&process.argv.includes('--touch');
  const p=await browser.newPage({offline:true,hasTouch:(field||workshop||process.argv.includes('--poses'))?process.argv.includes('--touch'):!clay,
   deviceScaleFactor:phone?3:1,isMobile:phone,
@@ -86,7 +86,10 @@ try{
   await p.keyboard.press('Escape')
  };
  if(study&&!clay)await graphics('Auto');
- if(port){
+ if(island){
+  const {visit}=await import('./island.mjs');
+  await visit({p,tick,shot,shots,walk,graphics,ask});assert.deepEqual(errors,[])
+ }else if(port){
   const {pescatori:play}=await import('./port.mjs');
   await play({p,tick,shot,shots,walk,graphics,ask});assert.deepEqual(errors,[])
  }else if(cove){

@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 
 process.chdir(fileURLToPath(new URL('..',import.meta.url)));
 const digest=()=>createHash('sha256').update(readFileSync('outputs/clay/Porto Miao.html')).digest('hex');
-const game=digest(),root='work/qa-clay-c10/'+game.slice(0,10);
+const game=digest(),root='work/qa-clay-c11/'+game.slice(0,10);
 const checks=[];
 function run(group,name,args='',file='cafe.mjs',capture=group==='port'){
  checks.push({group,name,file,args:['--native',...args.split(' ').filter(Boolean)],capture})

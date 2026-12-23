@@ -1,4 +1,5 @@
 // Coordinates are shared with the actors and the interaction prompts.
+import {islandHeight} from './faro.js';
 export const huts=[[18.86,0xf35b4c],[21.34,0x128f9b],[23.82,0xfbb52e]];
 export const umbrellas=[
  [15.58,42.35,0xe94e50],[26.95,42.18,0x13a5a2],[30.21,42.48,0xffb721],
@@ -51,6 +52,7 @@ export function sandHeight(d){
  return sandLevel-.145*(n<.66?n*n/1.32:n-.33)
 }
 export function terrain(x,z){
+ if(z< -54)return islandHeight(x,z);
  if(!inCove(x,z))return 0;
  const run=abs(x-parkGate.x)<=parkGate.width*.5?z-40:abs(z-quayGate.z)<=quayGate.width*.5?x-34:9;
  if(run>0&&run<1.5)return -.09*(1+Math.floor(run/.5));

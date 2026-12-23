@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {terrain,beachLand} from './shore.js';
+import {faroLand} from './faro.js';
 import {onQuay} from './quayside.js';
 import {clayTouch} from './imprint.js';
 import {atDistance,streetScreens,screened,distantShape,softSphere,instancePool,startPool,submitInstance,endPool} from './distance.js';
@@ -185,10 +186,14 @@ function spansFor(list,bounds){
  return spans
 }
 // Collapse the static meshes into instanced draws, preserving object transforms.
-export function batch(root,destination=scene){
+// Land on the other side of the strait is represented by a small skyline.
+// Don't submit the hidden coast to the camera or the cached shadow map.
+export const mainland=group(null),islet=group(null),skyline=group(null),headland=group(null);
+export function batch(root,destination=scene,region=null){
  root.updateWorldMatrix(true,true);
  if(destination===scene)for(let i=0;i<overhead.length;i++){
   const g=overhead[i];
+  if(!g.isObject3D)continue;
   g.traverse(m=>{if(m.isMesh)m.userData.cover=i+1});
   const state=g.userData.sightline;
   state.bounds=new T.Box3().setFromObject(g).expandByScalar(state.margin);
@@ -211,7 +216,7 @@ export function batch(root,destination=scene){
    const m=new T.InstancedMesh(plain?townGeometry(geometry,list):geometry,plain?lit:first.material,list.length);
    m.receiveShadow=first.receiveShadow;m.renderOrder=first.renderOrder;
    list.forEach((part,i)=>{m.setMatrixAt(i,part.matrixWorld);if(plain)m.setColorAt(i,part.material.color)});
-   destination.add(m);return m
+   (region||destination).add(m);return m
   };
   const shape=destination===scene&&plain&&list.length>=18&&distantShape(first.geometry);
   // Only the simpler duplicate writes the cached sun map. Keep the detailed
@@ -238,7 +243,7 @@ export function batch(root,destination=scene){
    const original=a.geometry.attributes.clayRecipe?.array.slice();
    const close=shape?instancePool(make(source)):null;
    if(close)close.mesh.userData.distantTwin=a.id;
-   batchesToCull.push({base:instancePool(a),close,near:shape?shape.ratio**2:0,eco:shape?shape.ecoRatio**2:0,bounds,data,cols,ids,original,spans:spansFor(list,bounds)});
+   batchesToCull.push({region,base:instancePool(a),close,near:shape?shape.ratio**2:0,eco:shape?shape.ecoRatio**2:0,bounds,data,cols,ids,original,spans:spansFor(list,bounds)});
    if(a.castShadow){
     let visible=0;
     a.onBeforeShadow=()=>{visible=a.count;a.count=data.length/16};
@@ -266,6 +271,7 @@ export function visibility(target,economy=false){
  const zoom=(camera.projectionMatrix.elements[5]*.5)**2;
  for(const cell of cells.values())cell.visible=frustum.intersectsBox(cell.box);
  for(const source of batchesToCull){
+  if(source.region&&!source.region.visible)continue;
   const {base,close,bounds,data,ids}=source;
   const threshold=economy?source.eco:source.near;
   const full=refresh&&base.mesh.castShadow;
@@ -312,6 +318,7 @@ export function spot(x,z,r,label,action,y=0){let it={x,z,r,label,action,y};spots
 export const inside=(b,x,z,r=0)=>x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r;
 export const zones=[[-34,34,-16,40],[-24,-20,-27,-15],[10,14,-25,-15],[33,40,10,14],[-40,-33,21,25]];
 export function onLand(x,z,pad=.28){
+ if(z< -54)return faroLand(x,z,pad);
  if(x< -33&&onQuay(x,z,pad)||beachLand(x,z,pad))return true;
  for(const b of zones)if(x>=b[0]+pad&&x<=b[1]-pad&&z>=b[2]+pad&&z<=b[3]-pad)return true;
  return false

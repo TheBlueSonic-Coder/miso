@@ -153,7 +153,7 @@ export function roofChoices(cat){
   if(d<range&&Math.abs(cat.y-point.y)<.85)list.push({point,kind,label,target,info,score:d/range})
  };
  for(let t of trellises){
-  offer(t.bottom,1.89,'up',t.net?'Climb the net':'Climb the trellis',t.top,t);
+  offer(t.bottom,1.89,'up',t.lighthouse?'Climb the lighthouse':t.net?'Climb the net':'Climb the trellis',t.top,t);
   offer(t.top,1.26,'down',t.net?'Climb down the net':'Climb down',t.bottom,t)
  }
  for(const {a,b} of jumps){
@@ -197,7 +197,7 @@ export function updateRoute(cat,dt){
   const a=kind==='down'?1-s:s,t=clamp((a-.74)/.26,0,1);
   const reach=lerp(1.08,.862,clamp(a*5,0,1))*(1-t)-.994*t;
   cat.x=info.x+info.dx*reach;cat.z=info.z+info.dz*reach;
-  cat.y=info.top.y*(t>0?1:Math.min(1,a/.74))+.655*sin(t*PI);
+  cat.y=lerp(info.bottom?.y||0,info.top.y,t>0?1:Math.min(1,a/.74))+.655*sin(t*PI);
   cat.climb=clamp(Math.min(a*8,(1-a)*5),0,1);cat.speed=3.68;
  }
  if(s<1)return false;

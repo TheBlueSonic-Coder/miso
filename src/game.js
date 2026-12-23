@@ -1,4 +1,6 @@
 import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clamp,lerp,v,spots,blocks,inside,move,floorAt,spot,painted,visibility,geo,shadowResolution,autoBudget,canRestore,recoveryFrames} from './engine.js';
+import {passage} from './passage.js';
+import {eastPier,inCave} from './faro.js';
 import {beachGuests,visitBeach} from './beach-day.js';
 import {inPort,portName,portGate} from './quayside.js';
 import {harbourArt,hamper,brass,feeding,lookout,portSpots} from './port-props.js';
@@ -56,7 +58,7 @@ skin();
 S.people=createPeople();S.customers=createCustomers();S.visitors=beachGuests();
 S.port=newPort();S.walkers=neighboursOut();
 S.guests=[...S.customers,...S.visitors,...S.walkers];S.cast=[...S.people,...S.guests];
-buildTown(S.people,S.customers,S.visitors,S.walkers);
+buildTown(S.people,S.customers,S.visitors,S.walkers,true);
 const flock=wildlife(),tracks=beachTracks(playSound),gulls=shoreWildlife(playSound,true);
 let flutterDelay=0;
 for(const p of S.people){
@@ -153,6 +155,9 @@ const beach=beachPlay(S,{sound:playSound,tracks,toast,say,burst,together,rest:po
 }});
 S.shellCount=()=>beach.count;
 const orange=orangeGame(S,say,playSound);
+const launch=passage(S,{toast,say,sound:playSound,save,share,together,land(){
+ grounded=.123;airSpeed=0;edgeDelay=.24;cameraY=cat.y;near=null;actionDelay=.49;stopCharge()
+}});
 prepareMotion();
 const flecks=[],fxMats={};
 function burst(x,y,z,kind='gold'){
@@ -231,6 +236,7 @@ function backOutside(c){
  scene.add(c.blob,c.contact);resumeDay(c)
 }
 function farewell(quiet=false,automatic=false){
+ if(S.sailing&&!quiet){toast('Say goodbye back on shore.','paw');return}
  const c=S.companion;if(!c)return;
  leaveTrail(c);S.companion=null;resumeDay(c);
  if(S.insideCafe){
@@ -324,6 +330,7 @@ S.visitCafe=()=>{
  toast('Home at Caffè Sole','heart')
 };
 S.nextTime=h=>{
+ if(S.sailing)launch.leave(true);
  beach.cancel();orange.reset();
  if(S.port.ride){
   const {x,y,z,yaw}=leaveCart(S);
@@ -373,6 +380,7 @@ function hopOff(arrived=false){
  }
 }
 function beginJump(){
+ if(S.sailing)return;
  if(!S.paused&&S.port.ride){hopOff();return}
  if(cat.hiding){pop();return}
  if(cat.route||arrival||S.paused||holding)return;
@@ -411,6 +419,7 @@ function throughDoor(indoors){
 function interact(){
  if(!near||S.paused||actionDelay>0||cat.route||nap>0)return;
  const a=near;actionDelay=.47;cat.trick='';S.dash=0;S.prowl=false;S.portrait=false;
+ if(a.action==='sail'){stopCharge();airSpeed=0;cat.petted=null;near=null;launch.board();return}
  if(a.action==='alight'){hopOff();return}
  if(a.action==='ride'){
   if(aboard(S)){
@@ -535,6 +544,7 @@ function meow(){
  }
 }
 function recall(p){
+ launch.leave(false);
  beach.cancel();breeze.reset();
  S.port.ride=null;cat.inBasket=false;
  for(const c of pals)if(c.tour)resumeDay(c);
@@ -549,6 +559,10 @@ function recall(p){
  airSpeed=nap=0;grounded=.12;cameraY=cat.y;near=null;message=speech=0;menu('')
 }
 S.recall=()=>recall(perches[S.home]);
+S.visitPier=()=>{
+ recall({x:12,z:-21.66});cat.yaw=S.yaw=-.294;S.pitch=.163;
+ if(S.companion){S.companion.x=11.02;S.companion.z=-20.35;startTrail(S.companion,cat)}
+};
 S.visitPort=()=>{
  recall(portGate);cat.yaw=S.yaw=PI*.578;S.pitch=.214;
  if(S.companion){S.companion.yaw=cat.yaw;S.companion.z+=.82;startTrail(S.companion,cat)}
@@ -631,6 +645,7 @@ S.action=key=>{
   }
   return
  }
+ if(S.sailing){toast('Save that for the shore.','paw',1.54);return}
  if(S.port.ride){toast('Hop off to try that.','paw',1.54);return}
  beach.cancel();
  if(cat.hiding){pop();return}
@@ -698,7 +713,7 @@ function routeStep(dt){
   }
   if(kind==='up'){
    S.pitch=.438;share('up');
-   if(!roofHint&&S.companion?.id!==4){
+   if(!launch.island()&&!roofHint&&S.companion?.id!==4){
     toast(matchMedia('(pointer:coarse)').matches?'Tap Leap across at the teal arrows.':'Stand on teal arrows and press E to leap.','feather',3.66);roofHint=true
    }
   }
@@ -706,7 +721,7 @@ function routeStep(dt){
  }
 }
 function player(dt){
- if(S.port.ride){
+ if(S.port.ride||S.sailing){
   S.yaw+=dt*2.11*((held('ArrowLeft')?1:0)-(held('ArrowRight')?1:0));
   S.pitch=clamp(S.pitch+dt*((held('ArrowDown')?1:0)-(held('ArrowUp')?1:0)),.021,1.07);
   return
@@ -845,6 +860,7 @@ function ai(dt){
    c.greeting=false;
   }
   if(c===S.companion){
+   if(S.sailing)continue;
    const leader=S.port.ride?{x:cat.x,y:0,z:cat.z,yaw:cat.yaw,speed:Math.max(.4,S.port.cart.speed),vy:0,cart:true}:cat;
    if(!cat.returnSpot&&!cat.route?.alight)walkTrail(c,leader,dt,nap>0,cat.restPoint);
    const check=walkTime(c,cat,dt,nap>0||eat>0||holding||arrival||beach.active||S.port.ride);
@@ -880,7 +896,7 @@ function physics(dt,t){
  if(!S.insideCafe&&trip.bell&&dist(brass)<25){
   playSound('landing');gulls.alarm(brass);toast('Two bells · Nico’s catch is in!','fish')
  }
- player(dt);ai(dt);visitBeach(S.visitors,S,dt);
+ player(dt);launch.move(dt);ai(dt);visitBeach(S.visitors,S,dt);
  beach.step(dt,t);
  if(S.insideCafe){
   if(cafeRoom().cutlery.step(dt))playSound('tink');
@@ -919,9 +935,11 @@ function view(dt){
  cameraY=lerp(cameraY,cat.y-.836*seat,1-Math.exp(-dt*(cat.route?.kind==='leap'?7:cat.climb?18:cat.vy?6.4:13)));
  cameraY=clamp(cameraY,cat.y-.88,cat.y+1.1);
  const base=(S.portrait?S.framing.lift:tucked?.97:1.27)+cameraY,cx=cat.x,cz=cat.z;
- const dy=sin(pitch+.08),flat=cos(pitch+.08);
+ const grotto=inCave(cat)?clamp((-.1-66.43-cz)*1.47,0,1):0;
+ const elevation=lerp(pitch+.08,Math.min(.103,pitch),grotto);
+ const dy=sin(elevation),flat=cos(elevation);
  const zoom=(S.insideCafe?Math.min(S.zoom,5.45):S.zoom)/Math.cos(.327);
- const max=viewDistance(cat,base,sx*flat,dy,sz*flat,zoom,!!S.port.ride,tucked);
+ const max=viewDistance(cat,base,sx*flat,dy,sz*flat,zoom*(1-.29*grotto),!!S.port.ride,tucked);
  camDist=max<camDist?max:lerp(camDist,max,1-Math.exp(-dt*9));
  // A seated portrait starts higher and farther back. When a bathing
  // hut shortens the orbit, aim down early enough to keep both eyes in
@@ -937,7 +955,7 @@ function view(dt){
  camera.position.set(cx+sx*camDist*flat,S.insideCafe?Math.min(h,ceiling-.57):h,cz+sz*camDist*flat);
  const compose=S.portrait&&cat.trick==='sit'?S.framing.offset*(1-nearWall):0;
  const framing=closePort&&!tucked?1.34:.718;
- camera.rotation.set(-lerp(pitch,Math.atan2(h-cat.y-framing,camDist*flat),tucked?1:nearWall),yaw+compose,0,'YXZ');
+ camera.rotation.set(-lerp(pitch,Math.atan2(h-cat.y-framing,camDist*flat),tucked?1:Math.max(grotto,nearWall)),yaw+compose,0,'YXZ');
  camera.updateMatrixWorld()
 }
 const bubblePoint=v();
@@ -1016,9 +1034,9 @@ function hud(dt,t){
  if(heartNum!==n){heartNum=n;$('#hearts').innerHTML=Array.from({length:5},(_,i)=>'<svg style="color:'+(i<n?'#f3625c':'#decfbd')+'"><use href="#heart"/></svg>').join('')}
  const {x,z}=cat;
  const high=cat.y>5.75;
- const title=S.insideCafe||cat.y<2.23&&dist(sill)<1.54?'Caffè Sole':
+ const title=launch.title(viewW<237)||(S.insideCafe||cat.y<2.23&&dist(sill)<1.54?'Caffè Sole':
   inPort(x,z)?(high?'Pescatori Rooftops':viewW<237?'Pescatori':portName):
-  high?(perches.find(p=>dist(p)<3.58)?.name||'The Rooftops'):inCove(x,z)?'Cala dei Limoni':z< -12?'Porto Miao':z>26?'Windmill Park':z>14?(x< -10?'Sunset Terrace':'Via del Vento'):x>15?'Lemon Grove':x< -14?'Market Lane':'Piazza del Sole';
+  high?(perches.find(p=>dist(p)<3.58)?.name||'The Rooftops'):inCove(x,z)?'Cala dei Limoni':z< -12?'Porto Miao':z>26?'Windmill Park':z>14?(x< -10?'Sunset Terrace':'Via del Vento'):x>15?'Lemon Grove':x< -14?'Market Lane':'Piazza del Sole');
  if($('#place span').textContent!==title)$('#place span').textContent=title;
  near=null;let score=1;
  for(let a of S.insideCafe?roomSpots:[...pals,...balls,...spots,...butterflies,piazzaBox,hamper,...scents]){
@@ -1058,6 +1076,7 @@ function hud(dt,t){
   const sunset=S.hour>=18&&S.hour<21.2;
   near={...lookout,action:'lookout',label:sunset?'Nap at sunset':'Nap on the blanket'}
  }
+ if(!S.insideCafe)near=launch.prompt()||near;
  if(!near&&cat.speed<.3&&S.companion&&dist(S.companion)<2.73&&Math.abs(S.companion.y-cat.y)<1.2)near=S.companion;
  if(!S.insideCafe&&cat.y<.35&&canRide(S)&&dist(S.port.cart)<2.32&&
     (near?.action!=='ring'||dist(S.port.cart)<dist(brass)+.08))near={action:'ride',label:'Ride the Sardine Express'};
@@ -1066,6 +1085,7 @@ function hud(dt,t){
     cat.trick==='sit'&&S.port.scatter>0&&inPort(x,z))near=null;
  if(cat.hiding)near=inPort(x,z)?{action:'pop',label:'Hop out of the basket'}:popOut;
  if(S.port.ride)near={action:'alight',label:'Hop off'};
+ if(S.sailing)near=launch.prompt();
  const label=near?(near.name?(!S.friends.has(near.id)?'Greet ':near===S.companion?'Nuzzle ':'Walk with ')+near.name:near.label):'';
  if(label!==lastLabel){
   lastLabel=label;$('#ask').innerHTML=(matchMedia('(pointer:coarse)').matches?'':'<kbd>E</kbd> ')+label
@@ -1081,14 +1101,14 @@ function hud(dt,t){
 }
 function animate(dt,t){
  if(!S.insideCafe){worldTick(t);tickRoofs(t,S.feathers);flutter(dt,t)}
- cat.sleeping=nap>0;
+ cat.sleeping=nap>0||!!cat.curl;
  cat.eating=lerp(cat.eating||0,eat>0?1:0,1-Math.exp(-dt*9));
  cat.charm.scale.setScalar(S.bond===4?1.17:0);
  for(let a of [cat,...pals]){
   if(S.insideCafe&&a!==cat&&a!==S.companion&&!a.leavingCafe)continue;
   a.idle=(a.inBasket||a.speed>.07||a.trick||a.seaside||a.stalk>.1||a.eating>.1||a.happy>0||a.sleeping||a.route||a.climb||a.crouch||Math.abs(a.vy)>.1)?0:(a.idle||0)+dt;
   const idleTime=a.idle%(24+a.id*.47),f=idleTime-6.26;
-  a.autoTrick=a.hiding?'':idleTime>12&&idleTime<14.4?'stretch':idleTime>17?'sit':'';
+  if(!a.sailing)a.autoTrick=a.hiding?'':idleTime>12&&idleTime<14.4?'stretch':idleTime>17?'sit':'';
   if(a===cat){
    const nearby=S.insideCafe?roomSpots:[...butterflies,...balls,...scents,piazzaBox];
    if(!S.insideCafe&&birdHours(S.hour))nearby.push(...flock.birds);
@@ -1106,15 +1126,15 @@ function animate(dt,t){
    a.curious=!a.petal&&!!focus&&!S.portrait&&!a.hiding;
    if(a.curious&&focus.action==='sniff'&&dist(focus)<focus.r&&idleTime>3&&idleTime<4.68)a.autoTrick='sniff';
   }else{
-   if(a.routinePose)a.autoTrick=a.routinePose;
+   if(a.routinePose&&!a.sailing)a.autoTrick=a.routinePose;
    a.attention=dist(a)<4.8?cat:null
   }
-  if(!a.hiding&&!a.autoTrick&&f>0&&f<2.34)a.autoTrick='wash';
+  if(!a.hiding&&!a.sailing&&!a.autoTrick&&f>0&&f<2.34)a.autoTrick='wash';
   a.animate(dt,t,S.stopMotion,a!==cat);
   // The lead cat is first. Use this frame’s camera to cull the others.
   if(a===cat)view(dt)
  }
- if(!S.insideCafe){updateSky(S.hour,t);visibility(cat,graphics()==='Eco')}
+ if(!S.insideCafe){updateSky(S.hour,t,launch.sync());launch.draw(t);visibility(cat,graphics()==='Eco')}
  if(!S.insideCafe){cartArt(S,t);trade(S)}
  townSound(S,dt,playSound);
  animateResidents(S,t,stage);
@@ -1127,7 +1147,7 @@ function animate(dt,t){
   }
   beach.draw(dt,t);
   const sand=inCove(cat.x,cat.z);
-  beachSound(sand?clamp(1.18-shoreDistance(cat.x,cat.z)*.127,.19,1):harbourWaves(cat.x,cat.z),
+  beachSound(S.sailing?.84:launch.island()?.43:sand?clamp(1.18-shoreDistance(cat.x,cat.z)*.127,.19,1):harbourWaves(cat.x,cat.z),
    sand?waterReach(cat.x,cat.z,t)*.5:.33+.224*sin(.938*t));
   harbourArt(S,t,S.port);gulls.draw(S,t);breezeTick(S,t);
   flock.draw(S,t);lidoHour(S.hour,cat);rockLife(dt,t,cat);seasideClock(S,t);drawLights();drawMotion()

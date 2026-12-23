@@ -30,9 +30,9 @@ export function restore(data){
  const bonds=[0];for(let id=1;id<=5;id++)bonds.push(friends.has(id)?[1,2,3].includes(data.bonds?.[id])?data.bonds[id]:1:0);
  const scarf=Number.isInteger(data.scarf)&&bonds[data.scarf]===3?data.scarf:0;
  const look=lookOf(data.look||{trim:scarf},bonds);
- return {...loadTown(data),look,fish,friends,feathers,bonds,scarf,home:feathers.has(data.home)?data.home:null,sound:data.sound!==false,quality:['Auto','Eco','High'].includes(data.quality)?data.quality:'Auto'}
+ return {...loadTown(data),crossings:Number.isInteger(data.crossings)?clamp(data.crossings,0,9999):0,look,fish,friends,feathers,bonds,scarf,home:feathers.has(data.home)?data.home:null,sound:data.sound!==false,quality:['Auto','Eco','High'].includes(data.quality)?data.quality:'Auto'}
 }
-export const serialize=S=>JSON.stringify({...saveTown(S),look:S.look,fish:[...S.fish],friends:[...S.friends],feathers:[...S.feathers],bonds:S.bonds,home:S.home,scarf:S.scarf,sound:S.sound,quality:S.quality});
+export const serialize=S=>JSON.stringify({...saveTown(S),crossings:S.crossings||0,look:S.look,fish:[...S.fish],friends:[...S.friends],feathers:[...S.feathers],bonds:S.bonds,home:S.home,scarf:S.scarf,sound:S.sound,quality:S.quality});
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,a.y-b.y);
 const record=c=>({x:c.x,y:c.y,z:c.z,vy:c.vy,yaw:c.yaw,climb:c.climb||0,air:!!c.route});
 export const followGap=3.12,standingGap=2.48;

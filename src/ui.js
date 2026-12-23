@@ -70,6 +70,7 @@ export function playSound(type,level=1){
   a.connect(b);b.connect(ctx.destination);a.start(now);a.stop(now+len+.03)
  }
  switch(type){
+  case 'horn':bell(141,138,1.5,0,.039,'triangle');bell(212,207,1.21,.043,.018);break;
   case 'church':
    for(const delay of [0,.883]){
     bell(293,290,2.58,delay,.041);bell(437,436,1.645,delay,.023);
@@ -466,6 +467,8 @@ export function showMenu(S,menu,save,home,reset){
   {
    const houses=document.createElement('div');houses.className='row';
    houses.innerHTML='<button id="port" class="action">Visit port</button><button id="beach" class="action">Visit beach</button>'+(S.home!=null?'<button id="roofHome" class="action">Rooftop home</button>':'')+(S.bond===4?'<button class="action" id="visitCafe">Caffè Sole</button>':'');
+   const pier=document.createElement('button');pier.className='action';pier.id='eastPier';pier.textContent='East pier';pier.onclick=S.visitPier;
+   houses.appendChild(pier);
    houses.querySelector('#port').onclick=S.visitPort;
    extra.after(houses);$('#beach').onclick=S.visitBeach;if($('#visitCafe'))$('#visitCafe').onclick=S.visitCafe;if($('#roofHome'))$('#roofHome').onclick=S.recall
   }
