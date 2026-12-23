@@ -1,4 +1,5 @@
 import {PI,TAU,sin,cos,lerp,clamp,renderer,group,mainland,islet,headland,skyline} from './engine.js';
+import {stamp} from './memories.js';
 import {moving} from './motion.js';
 import {startTrail} from './friends.js';
 import {buildIsland,landingBells} from './isola.js';
@@ -41,6 +42,7 @@ export function passage(S,{toast,say,sound,save,share,together,land}){
   }
   S.crossings=Math.min(9999,S.crossings+1);
   S.yaw=yaw;S.pitch=a.back?.195:.107;S.portrait=false;S.zoom=5.43;
+  if(!a.back)stamp(S,'sail');
   side=a.back?0:1;land();sync();sound('landing');
   toast(a.back?'East Pier · Porto Miao':'Welcome to Isola del Faro','paw',2.16);
   save()
@@ -112,7 +114,7 @@ export function passage(S,{toast,say,sound,save,share,together,land}){
   if(cue(3.39))sound('gull');
   if(cue(4.67)){
    sound('splash');
-   if(S.companion?.id===3){say(S.companion,'Look! A silver one!');share('fish')}
+   if(S.companion?.id===3){stamp(S,'pip');say(S.companion,'Look! A silver one!');share('fish')}
   }
   if(cue(10.13)&&a.dolphins)sound('splash');
   if(cue(15.39))sound('creak')

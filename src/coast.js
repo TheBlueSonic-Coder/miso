@@ -100,7 +100,7 @@ export function scenery(){
  for(const [side,tint] of [[-1,0x677e99],[1,0x7d779c]]){
   for(let i=0;i<7;i++){
    const rise=3.6+i*2.4+2.45*sin(i*4.19+side);
-   const ridge=orb(horizon,tint,side*(19+i*7.9),-1.72,-114+7.1*sin(i*7.9),
+   const ridge=orb(horizon,tint,side*(19+i*7.9),-1.72,-146+7.1*sin(i*7.9),
      8.62+1.96*cos(i*4.63),rise,7.25,12);
    ridge.rotation.z=side*.22*cos(i*6.3);ridge.castShadow=false
   }

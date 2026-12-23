@@ -9,7 +9,9 @@ export const eyes=[['Jade',0x39b7a2],['Honey',0xf6ac32],['Lagoon',0x3ed9d9],['Sk
 export const patterns=['Tabby','Solid','Tuxedo','Calico','Points','Spotted','Tortie'];
 export const builds=['Kitten','Classic','Big cat'],ears=['Upright','Rounded','Tufted'],tails=['Long','Plume','Bobtail'],ruff=['Sleek','Fluffy'];
 export const wear=['Scarf','Bow tie','Bell collar','Daisy','None'];
-export const dyes=[['Poppy',0xe93838],['Lagoon',0x159e9c],['Cornflower',0x5275db],['Marigold',0xffac14],['Bougainvillea',0xec4789],['Leaf',0x50a839],['Indigo',0x5645b1],['Peach',0xff9962],['Rose',0xed6986],['Sky',0x3586bd]];
+export const dyes=[['Poppy',0xe93838],['Lagoon',0x159e9c],['Cornflower',0x5275db],['Marigold',0xffac14],['Bougainvillea',0xec4789],['Leaf',0x50a839],['Indigo',0x5645b1],['Peach',0xff9962],['Rose',0xed6986],['Sky',0x3586bd],['Sailor',0x3078b4]];
+export const dyeFor=id=>id===6?10:id;
+export const canWear=(i,bonds)=>i===10?bonds?.[6]===3:i<1||i>5||bonds?.[i]===3;
 export const styles={pattern:patterns,fur:pigments,mark:pigments,eye:eyes,other:eyes,build:builds,ear:ears,tail:tails,fluff:ruff,wear,trim:dyes};
 export const defaults={name:'Miso',pattern:0,fur:0,mark:9,eye:0,other:0,build:1,ear:0,tail:0,fluff:0,wear:0,trim:0};
 export const hex=n=>'#'+n.toString(16).padStart(6,'0');
@@ -23,12 +25,12 @@ export function lookOf(raw,bonds=[]){
   const n=raw?.[k];
   if(Number.isInteger(n)&&n>=0&&n<options.length)a[k]=n
  }
- if(a.trim>0&&a.trim<=5&&bonds[a.trim]!==3)a.trim=0;
+ if(!canWear(a.trim,bonds))a.trim=0;
  return a
 }
 export function palette(a){
  const cream=0xfff3da,dark=0x372e3c;
- const fur=pigments[a.fur][1],mark=pigments[a.mark][1];
+ const fur=a.faro?0xffe6bc:pigments[a.fur][1],mark=pigments[a.mark][1];
  return {fur,mark,cream,dark,base:[3,4].includes(a.pattern)?cream:fur,feet:[0,2,3,5].includes(a.pattern)?cream:fur,
   bib:[0,2,3,5].includes(a.pattern)?cream:a.pattern===4?0xffe2bb:fur,
   trim:dyes[a.trim][1],eye:eyes[a.eye][1],other:eyes[a.other][1]}
@@ -66,5 +68,6 @@ export function portrait(a){
  ${a.wear===3?'<g transform="translate(25 27)" fill="#fff7d6"><circle cy="-6" r="4.6"/><circle cy="6" r="4.6"/><circle cx="6" r="4.6"/><circle cx="-6" r="4.6"/><circle r="4.5" fill="#ffb800"/></g>':''}
  ${a.wear===1?'<path d="M34 70L56 81V70L34 81Z" fill="'+hex(trim)+'"/>':''}
  ${a.wear!==4?'<path d="M31 72Q45 78 59 72" stroke="'+hex(trim)+'" stroke-width="5" stroke-linecap="round" fill="none"/>':''}
- ${a.wear===2?'<circle cx="45" cy="77" r="5" fill="#ffb521" stroke="#ad5b36"/>':''}`
+ ${a.wear!==4&&a.trim===10?'<path d="M31 72Q45 78 59 72" stroke="#fff3cf" stroke-dasharray="3 5" stroke-width="5" fill="none"/>':''}
+  ${a.wear===2?'<circle cx="45" cy="77" r="5" fill="#ffb521" stroke="#ad5b36"/>':''}`
 }

@@ -153,7 +153,15 @@ function human(p){
  }
  p.tray=group(body,0,.438,.71);
  if(p.walker){
-  if(florist){
+  if(p.keeper){
+   cyl(head,navy,0,.371,0,.508,.525,.137,18);
+   orb(head,0xffdfa2,0,.485,0,.549,.191,.522);
+   orb(head,navy,0,.332,.384,.419,.057,.314);
+   orb(head,ochre,0,.441,.479,.079);
+   for(let j=0;j<3;j++)orb(head,dark,.175*sin(2*j),.221+.119*cos(j),-.439,.196,.171,.169);
+   for(let s of [-1,1])line(body,sea,[.195*s,.895,.192],[.083*s,.456,.398],.042);
+   ring(body,ochre,0,.469,.424,.101,.023,15).rotation.x=0
+  }else if(florist){
    cyl(head,0xeab050,0,.379,0,.659,.654,.072,22);
    orb(head,0xffc66b,0,.469,0,.461,.245,.454);
    cyl(head,cloth,0,.462,0,.449,.465,.085,17);

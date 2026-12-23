@@ -38,12 +38,12 @@ function model(p,distant){
  cyl(glass,iron,0,h+4.097,0,.06,.082,1.251);
  orb(glass,gold,0,h+4.749,0,.137);
  if(distant)return;
- ring(glass,coral,0,h+2.609,0,1.625,.094,32);
+ ring(glass,coral,0,h+2.615,0,1.625,.094,32);
  ring(g,iron,0,h-.219,0,3.176,.074,36);
  for(let k=0;k<28;k++){
   const a=TAU*k/28,t=group(g,0,h,0,a);
   if(k>0)cyl(t,iron,0,.388,3.113,.038,.056,.857,8);
-  if(k%2===0)cyl(glass,iron,1.277*sin(a),1.598,1.277*cos(a),.057,.071,1.966,9);
+  if(k%2===0)cyl(glass,iron,1.327*sin(a),1.598,1.327*cos(a),.068,.087,1.966,9);
   for(const b of [.384,.791])if(k&&k<27)line(t,iron,[0,b,3.113],[.694,b,3.036],.044)
  }
  for(const [a,v] of [[1.57,1.42],[-1.56,3.79],[.57,5.533],[3.09,4.4],[-2.8,1.9]]){

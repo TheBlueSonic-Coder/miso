@@ -6,6 +6,7 @@ import {fishBasket,sardine} from './port-props.js';
 import {trellises,jumps} from './roofs.js';
 import {halo,panes,lantern} from './summer.js';
 import {lettering} from './lettering.js';
+import {fittings} from './keeper.js';
 import {buildLight,brassBell} from './lanterna.js';
 
 const stone=0xf4d69f,cream=0xffeac2,rust=0xe65332,blue=0x168c92,night=0x224253;
@@ -251,23 +252,23 @@ function house(p,simple){
 }
 function cave(p,simple){
  const {x,z}=grotto,g=group(p,x,0,z,0,'plaster');
- const roof=overheadGroup(g,.085);
+ const roof=overheadGroup(g,.085),back=overheadGroup(g,.146);
  for(let j=0;j<7;j++){
   const u=(j-3)*1.14;
   orb(roof,boulder[j%5],u,4.047+.324*cos(j*5),-.28,1.741,1.004,3.206,12);
   orb(roof,greens[j%5],u,4.822+.324*cos(j*5),-.5,1.58,.406,2.489,10);
   const h=2.92+.466*sin(j*.97);
-  orb(g,boulder[(j+1)%5],u,1.42,-2.587,1.251,h,.867,12)
+  orb(back,boulder[(j+1)%5],u,1.42,-2.587,1.251,h,.867,12)
  }
  for(const s of [-1,1]){
   for(let k=0;k<3;k++){
    const v=-1.17+k*1.42,u=s*(3.793+.169*cos(k*4));
-   orb(g,boulder[(s+3+k)%5],u,1.913,v,1.151,2.526,1.193,12);
-   if(!simple)wall(x+u,z+v,1.963,1.996,4.34)
+   orb(overheadGroup(g,.107),boulder[(s+3+k)%5],u,1.913,v,1.151,2.526,1.193,12);
+   if(!simple)wall(x+u,z+v,1.963,1.996,4.34).clearsView=true
   }
  }
  if(simple)return;
- wall(x,z-2.486,8.22,1.412,4.15);
+ wall(x,z-2.486,8.22,1.412,4.15).clearsView=true;
  for(let j=0;j<6;j++){
   const a=j*1.84;
   orb(roof,0xd9a775,1.79*sin(a),3.243+.304*cos(a),.855*cos(a),.264,.638,.339,10)
@@ -305,7 +306,7 @@ function cave(p,simple){
  }
  for(let j=0;j<36;j++){
   const a=j*.697,r=.187+.023*j;
-  orb(g,j%3?0xffdc9a:0xff9a6d,r*sin(a),2.211+r*.732*cos(a),-1.713,.093,.118,.11,8)
+  orb(back,j%3?0xffdc9a:0xff9a6d,r*sin(a),2.211+r*.732*cos(a),-1.713,.093,.118,.11,8)
  }
 }
 function jetty(p,simple){
@@ -361,7 +362,7 @@ export function buildIsland(motion){
   landform(root,distant);strata(root,distant);orchard(root,distant);terraces(root,distant);
   house(root,distant);cave(root,distant);jetty(root,distant)
  }
- paving(p);
+ paving(p);fittings(p);
  const bells=landingBells.map((point,i)=>sign(i?p:far,point,i?PI:0));
  // The visiting cat follows a chain of flat ledges to the cave roof.
  let previous;

@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
-const src=await build({absWorkingDir:process.cwd(),stdin:{contents:"export * from './faro.js';export * from './isola.js';export * from './passage.js';export * from './beach-day.js';export * from './beach-play.js';export * from './tracks.js';export * from './shore.js';export * from './distance.js';export * from './animation.js';export * from './petal.js';export * from './focus.js';export * from './sculpt.js';export * from './lettering.js';export * from './clay.js';export * from './clay-settings.js';export * from './motion.js';export * from './world.js';export * from './engine.js';export * from './roofs.js';export * from './friends.js';export * from './summer.js';export * from './neighbours.js';export * from './residents.js';export * from './cats.js';export * from './looks.js';export * from './saves.js';export * from './studio.js';export * from './cafe.js';export * from './curiosity.js';export * from './streets.js';export * from './routines.js';export * from './piazza.js';export * from './wildlife.js';export * from './express.js';export * from './promenade.js';export * from './quayside.js';export * from './port-props.js';export * from './shore-wildlife.js';export * from './greengrocer.js';export * from './soundscape.js';",resolveDir:process.cwd()},write:false,bundle:true,platform:'node',format:'cjs',plugins:[{
+const src=await build({absWorkingDir:process.cwd(),stdin:{contents:"export * from './memories.js';export * from './finds.js';export * from './keeper.js';export * from './faro.js';export * from './isola.js';export * from './passage.js';export * from './beach-day.js';export * from './beach-play.js';export * from './tracks.js';export * from './shore.js';export * from './distance.js';export * from './animation.js';export * from './petal.js';export * from './focus.js';export * from './sculpt.js';export * from './lettering.js';export * from './clay.js';export * from './clay-settings.js';export * from './motion.js';export * from './world.js';export * from './engine.js';export * from './roofs.js';export * from './friends.js';export * from './summer.js';export * from './neighbours.js';export * from './residents.js';export * from './cats.js';export * from './looks.js';export * from './saves.js';export * from './studio.js';export * from './cafe.js';export * from './curiosity.js';export * from './streets.js';export * from './routines.js';export * from './piazza.js';export * from './wildlife.js';export * from './express.js';export * from './promenade.js';export * from './quayside.js';export * from './port-props.js';export * from './shore-wildlife.js';export * from './greengrocer.js';export * from './soundscape.js';",resolveDir:process.cwd()},write:false,bundle:true,platform:'node',format:'cjs',plugins:[{
  name:'test',setup(b){b.onLoad({filter:/engine\.js$/},args=>({contents:fs.readFileSync(args.path,'utf8')
  .replace(/export const renderer=.*;/,'export const renderer={shadowMap:{},capabilities:{maxTextureSize:1024,getMaxAnisotropy:()=>2}};')
  .replace(/const el=document\.createElement.*?;\s*const tex=new T.CanvasTexture\(el\);/s,'const tex=new T.Texture();')}))}
@@ -48,6 +48,7 @@ for(let [x,z,y] of fishData){
  assert.ok(Math.abs(floorAt(x,z)-y)<.04,'fish at '+x+', '+z+' not on surface');assert.ok(reach(x,z,.91,y))
 }
 for(let [name,x,z] of catData){
+ if(z< -54){assert.ok(onLand(x,z,.324));continue}
  console.log(name,x,z,'ground',floorAt(x,z,20,.32),'reachable',reach(x,z,2.2,0));
  assert.equal(floorAt(x,z,20,.32),0);assert.ok(reach(x,z,2.2,0));
 }
@@ -145,7 +146,7 @@ const {locals,createPeople,offer,visit,meal,windowNap,invitation,adopt,movePeopl
  advanceClock,dayLength,period,daylight,skipTo,timeText,updateSky,animateResidents}=mod.exports;
 const prior={fish:[1,8,11],friends:[1,3],bonds:[0,3,0,2,0,0],feathers:[1,2],home:1,scarf:1,sound:false,quality:'Eco'};
 const town=restore(prior);
-assert.deepEqual(town.bonds,prior.bonds);
+assert.deepEqual(town.bonds,[...prior.bonds,0]);
 assert.equal(town.home,1);assert.equal(town.scarf,1);assert.equal(town.hour,16.5);
 assert.equal(timeText(town.hour),'16:30');assert.equal(period(town.hour),'Afternoon');
 assert.equal(daylight(0).night,1);assert.equal(daylight(13).day,1);assert.ok(daylight(20).warm>.9);

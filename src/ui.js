@@ -12,7 +12,7 @@ import {timeText,period} from './summer.js';
 import {hint} from './neighbours.js';
 import {service} from './piazza.js';
 import {birdHours} from './wildlife.js';
-import {dyes} from './looks.js';
+import {dyes,canWear} from './looks.js';
 import {fileShelf} from './saves.js';
 import {workshopLabel} from './workshop.js';
 import {saveFocus} from './focus.js';
@@ -70,6 +70,12 @@ export function playSound(type,level=1){
   a.connect(b);b.connect(ctx.destination);a.start(now);a.stop(now+len+.03)
  }
  switch(type){
+  case 'beacon':
+   for(const k of [0,.667]){
+    bell(493,489,2.63,k,.088);bell(739,735,1.93,k,.047);bell(1273,1272,1.68,k,.019)
+   }
+   break;
+  case 'muffled':bell(288,236,.439,0,.061,'triangle');bell(319,404,.23,.147,.048);bell(422,213,.17,.344,.044);break;
   case 'horn':bell(141,138,1.5,0,.039,'triangle');bell(212,207,1.21,.043,.018);break;
   case 'church':
    for(const delay of [0,.883]){
@@ -128,7 +134,7 @@ export function bindControls(S,menu,interact,meow,jump,release,cancel){
   if(e.code==='KeyJ'){menu(['journal','plans'].includes(S.paused)?'':'journal');return}
   if(e.code==='KeyB'){menu(S.paused==='actions'?'':'actions');return}
   if(S.paused)return;
-  const action={KeyV:'face',KeyC:'prowl',KeyF:'dash',KeyR:'rear'}[e.code];
+  const action={KeyG:'carry',KeyY:'batToy',KeyV:'face',KeyC:'prowl',KeyF:'dash',KeyR:'rear'}[e.code];
   if(action){S.action(action);return}
   if(e.code==='KeyN'){S.motion();return}
   if(e.code==='KeyX'&&S.companion){S.farewell();return}
@@ -349,9 +355,9 @@ function journal(S,p,menu){
   p.querySelector('.outfit').remove();
   p.querySelector('.timetable').innerHTML+='<div class="hint">A meow or a nuzzle keeps your friend with you. Find them again on the town map whenever you like.</div>'
  }else for(let i=0;i<dyes.length;i++){
-  if(i>0&&i<=5&&S.bonds[i]!==3)continue;
+  if(!canWear(i,S.bonds))continue;
   const b=document.createElement('button');b.className='swatch'+(S.look.trim===i?' chosen':'');b.title=dyes[i][0];
-  b.setAttribute('aria-label',b.title+' accessory');b.style.background=hex(dyes[i][1]);
+  b.setAttribute('aria-label',b.title+' accessory');b.style.background=i===10?'repeating-linear-gradient(120deg,#2c7ab9 0 7px,#fff0cd 7px 12px)':hex(dyes[i][1]);
   b.textContent=S.look.trim===i?'✓':'';b.onclick=()=>{S.dress(i);menu('journal')};p.querySelector('.outfit').appendChild(b)
  }
  $('#town').onclick=()=>menu('map');$('#routes').onclick=()=>menu('roofs')
@@ -407,7 +413,10 @@ function adoption(S,p,menu){
  $('#later').onclick=()=>menu('');$('#yes').onclick=S.accept
 }
 function actions(S,p){
+ const pocket=S.pocket.prompt(true);
  const poses=[
+  ['carry',pocket?.label||'Pick up','M3 9Q12-3 21 9M5 7l-1 3h16l-1-3M4 11l2 9h12l2-9M9 13v4m6-4v4','G'],
+  ['batToy','Bat a toy','M3 15a5 5 0 1 1 10 0 5 5 0 0 1-10 0M7 10l4 9m2-11 4-2m-1 6 5-1m-5 5 4 2','Y'],
   ['sit','Sit','M4 19v-9l-1-6 6 3q3-1 6 0l6-3-1 6v9M8 12v1m8-1v1m-5 2 1 1 1-1M2 20h20'],
   ['stretch','Stretch','M3 18h5L15 9l5 9h2M5 12v-2l2 1 2-1v2a2 2 0 1 1-4 0M15 9q5-1 5-6'],
   ['roll','Roll over','M4 12a8 8 0 1 0 3-6L4 9M4 4v5h5m1 4a2.5 2.5 0 1 0 5-1 4.5 4.5 0 0 0-7-3'],
@@ -421,11 +430,12 @@ function actions(S,p){
   ['dash','Zoomies','M14 2 5 14h6l-1 8 9-12h-6z','F'],
   ['face',S.portrait?'Follow view':'Face camera','M3 7h5l2-3h4l2 3h5v13H3zM16 13a4 4 0 1 0-8 0 4 4 0 0 0 8 0','V']
  ];
+ if(S.memories.mouth&&pocket?.choice!=='drop')poses.splice(1,0,['drop','Drop here','M12 3v14l-5-5m5 5 5-5M4 21h16']);
  p.innerHTML+='<h1>Cat actions</h1><p>Move to finish a pose. Try a slow blink near a friend.</p><div class="moves"></div>';
  for(const [id,title,d,k] of poses){
   const b=document.createElement('button');b.className='pose';
   b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>'+title+(k?'<small aria-hidden="true">'+k+'</small>':'');
-  b.onclick=()=>S.action(id);p.querySelector('.moves').appendChild(b)
+  b.dataset.pose=id;b.onclick=()=>S.action(id);p.querySelector('.moves').appendChild(b)
  }
 }
 export function showMenu(S,menu,save,home,reset){
@@ -442,7 +452,7 @@ export function showMenu(S,menu,save,home,reset){
  else if(mode==='map'||mode==='roofs'||mode==='locals'){
   const high=mode==='roofs',local=mode==='locals';p.className='map';
   const legend=local?'<span class="blue">● Outside</span><span>z Indoors</span>':high?'<span class="coral">↑ Climb</span><span class="blue">★ Feather</span><span class="blue">··· Leap</span><span style="color:#89523a">━ Beam</span>':'<span class="coral">● New cats</span><span class="blue">✓ Friends</span><span><svg><use href="#fish"/></svg>Hidden fish</span><span class="blue">··· Fish cart</span>';
-  const status=local?S.met.filter(Boolean).length+' of 5 neighbours met · '+timeText(S.hour):high?S.feathers.size+' of 6 feathers · Climb and leap at the marked spots.':S.friends.size+' of 5 friends &nbsp; · &nbsp; '+S.fish.size+' of 12 golden fish';
+  const status=local?S.met.filter(Boolean).length+' of 5 neighbours met · '+timeText(S.hour):high?S.feathers.size+' of 6 feathers · Climb and leap at the marked spots.':S.friends.size+' of 6 friends &nbsp; · &nbsp; '+S.fish.size+' of 12 golden fish';
   p.innerHTML+='<h1>Porto Miao</h1><div class="tabs"><button id="town">Streets</button><button id="routes">Rooftops</button><button id="localMap">People</button></div><div class="legend"><span style="color:#1c4677">▲ Miso</span>'+legend+'</div><canvas id="mapview" width="1200" height="928"></canvas><div class="legend">'+status+'</div><div class="row"><button class="action" id="pauseMenu">Menu</button><button class="action" id="book">Journal</button><button class="action main" id="resume">Resume</button></div>';
   $(local?'#localMap':high?'#routes':'#town').className='on';$('#localMap').onclick=()=>menu('locals');$('#town').onclick=()=>menu('map');$('#routes').onclick=()=>menu('roofs');$('#book').onclick=()=>menu('journal');
   if(local){$('#book').textContent='Town life';$('#book').onclick=()=>menu('life')}
@@ -453,7 +463,7 @@ export function showMenu(S,menu,save,home,reset){
  }else{
   const touch=matchMedia('(pointer:coarse)').matches;
   const guide=touch?['Move & run','Drag the stick','Look around','Swipe the view','Greet or play','Tap the prompt','Jump or meow','Tap the buttons']:['Walk & run','W A S D  ·  Hold Shift','Look around','Drag or arrow keys','Zoom','Mouse wheel','Camera front · back','V  ·  R','Actions · Edit cat','B  ·  K','Prowl · Zoomies','C  ·  F','Jump','Space','Greet or play','E','Meow','Q','Map  ·  Pause','M  ·  Esc'];
-  p.innerHTML+='<h1>Porto Miao</h1><p>Meet five cats and collect twelve golden fish. Walk with a friend or stop for a nap. Hearts refill when Miso slows down.</p><div class="guide">'+guide.map((a,i)=>i%2?'<b>'+a+'</b>':'<span>'+a+'</span>').join('')+'</div><div class="row"><button class="action" id="showMap">Town map</button><button class="action" id="sound">'+sound()+'</button></div><div class="row"><button class="action" id="home">Go to square</button><button class="action main" id="resume">Resume</button></div><div class="row"><button class="action" id="editKitty">Edit your cat</button><button class="action" id="reset">Your cats &amp; saves</button></div><div style="font-size:12px;color:#647466;margin-top:10px">'+(S.save?'Friends and fish save in this browser.':'Progress lasts until this tab closes.')+'</div>';
+  p.innerHTML+='<h1>Porto Miao</h1><p>Meet six cats and collect twelve golden fish. Walk with a friend or stop for a nap. Hearts refill when Miso slows down.</p><div class="guide">'+guide.map((a,i)=>i%2?'<b>'+a+'</b>':'<span>'+a+'</span>').join('')+'</div><div class="row"><button class="action" id="showMap">Town map</button><button class="action" id="sound">'+sound()+'</button></div><div class="row"><button class="action" id="home">Go to square</button><button class="action main" id="resume">Resume</button></div><div class="row"><button class="action" id="editKitty">Edit your cat</button><button class="action" id="reset">Your cats &amp; saves</button></div><div style="font-size:12px;color:#647466;margin-top:10px">'+(S.save?'Friends and fish save in this browser.':'Progress lasts until this tab closes.')+'</div>';
   p.querySelector('p').textContent=touch?'Tap Jump for a hop or hold and release for a long pounce. Tap the prompt to climb trellises and leap from teal arrows.':'Tap Space for a hop or hold and release to pounce. Press E at a trellis or teal arrows. Press X to say goodbye.';
   if(S.insideCafe)p.querySelector('p').textContent='Find the spoon on the checked table, sniff the pastries or hide in the lemon box. The blue Piazza door leads outside.';
   else if(inPort(S.cat.x,S.cat.z))p.querySelector('p').textContent='Follow the boats to the landing, climb the net or walk under the Pescatori arch to Market Lane.';

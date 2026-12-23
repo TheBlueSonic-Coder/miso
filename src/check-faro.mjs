@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 export function checkFaro(G){
  const {eastPier,faroPier,terrain,walkPath,trellises,blocks,inside,floorAt,rope,cushion,gallery}=G;
  const cat={...eastPier},friend={...eastPier,x:11.18,z:-21.228};
- const S={cat,companion:friend,hour:20,day:1,time:0,crossings:0};
+ const S={...G.restore({}),cat,companion:friend,hour:20,day:1,time:0,crossings:0};
  const noop=()=>{},launch=G.passage(S,{say:noop,toast:noop,land:noop,sound:noop,save:noop,share:noop,together:noop});
  let area=0;
  for(let i=44;i<=216;i++)for(let j=-366;j<=-212;j++){
@@ -44,6 +44,22 @@ export function checkFaro(G){
   }
   console.log(z.toFixed(1),row)
  }
+ const saved=G.restore({friends:[1,4,6],bonds:[0,3,0,0,2,0,1],look:{trim:10}});
+ assert.equal(saved.look.trim,0);
+ assert.ok(G.activity(saved,6,'bell'));assert.ok(G.activity(saved,6,'rest'));
+ saved.look.trim=10;
+ assert.deepEqual(G.restore(JSON.parse(G.serialize(saved))),saved);
+ assert.equal(G.restore({look:{trim:6}}).look.trim,6);
+ for(const [id,point] of Object.entries(G.finds)){
+  const {x,z,y}=G.findState(id);
+  assert.ok(G.onLand(x,z,.31),id+' in the sea');
+  assert.ok(!blocks.some(b=>inside(b,x,z,.18)&&b.bottom<y+.343&&b.top>y+.25&&b.kind!=='beam'),id+' stuck at '+[x,y,z]);
+  const cat=G.restore({});
+  assert.ok(G.acquire(cat,id));assert.ok(!G.acquire(cat,id));
+  assert.deepEqual(G.restore(JSON.parse(G.serialize(cat))),cat);
+  assert.ok(G.arrange(cat.memories,id));assert.equal(cat.memories.mouth,'');
+  assert.deepEqual(G.restore(JSON.parse(G.serialize(cat))).memories.shelf,[id])
+ }
  const walk=(from,to,speed=2.29)=>{
   const path=G.islandPaths().path(from,to);
   assert.ok(path.length,'No route to '+JSON.stringify(to));
@@ -54,6 +70,7 @@ export function checkFaro(G){
   }
   assert.ok(Math.hypot(c.x-to.x,c.z-to.z)<.07,'Could not walk to '+JSON.stringify(to)+' from '+JSON.stringify(from)+' at '+JSON.stringify(c))
  };
+ for(const point of G.days[6]){walk(faroPier,point);walk(point,faroPier)}
  for(const point of [G.mouseHole,G.shellPool,G.chimes,{x:28.1,z:-78.14},{x:45.3,z:-81.1},{x:44.3,z:-85.22},...trellises.filter(a=>a.faro).map(t=>t.bottom)]){
   walk(faroPier,point);walk(point,faroPier)
  }

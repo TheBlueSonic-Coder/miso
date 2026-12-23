@@ -12,12 +12,14 @@ export const coats=[
  [0xfff1cf,0xad805b,0xfff6e1,0xd9ac84,0x709cec],
  [0xb8bbc9,0x616880,0xfff8eb,0xdad8d0,0xf5a627],
  [0x422f42,0x271e32,0x604255,0x695367,0xd765ae],
- [0xf2b779,0x88412e,0xffefdb,0xffcd8a,0x67b764]
+ [0xf2b779,0x88412e,0xffefdb,0xffcd8a,0x67b764],
+ [0xffedc6,0xe37533,0xfffcdf,0xf1a668,0x5e92b9]
 ];
 import {defaults,palette,eyes} from './looks.js';
 const ink=0x271e32,vanilla=0xfff5db,pink=0xffa39c;
 const glaze=(vertexColors=false)=>new T.MeshPhongMaterial({shininess:78,specular:0x322722,vertexColors});
-const others=[null,{fur:5,mark:6,eye:1,other:1},{pattern:4,fur:7,eye:3,other:3,fluff:1,tail:1},{pattern:0,fur:4,mark:5,eye:0,other:0,ear:1},{pattern:1,fur:6,eye:1,other:1,ear:2,tail:1},{pattern:3,fur:0,mark:8,eye:2,other:4}];
+const others=[null,{fur:5,mark:6,eye:1,other:1},{pattern:4,fur:7,eye:3,other:3,fluff:1,tail:1},{pattern:0,fur:4,mark:5,eye:0,other:0,ear:1},{pattern:1,fur:6,eye:1,other:1,ear:2,tail:1},{pattern:3,fur:0,mark:8,eye:2,other:4},
+ {faro:true,pattern:1,fur:3,mark:1,eye:2,other:2,ear:2,tail:1,fluff:1}];
 const all=[],anim=[];
 const sat=n=>clamp(n,0,1),smooth=(a,b,u)=>{let t=sat((u-a)/(b-a));return t*t*(3-2*t)};
 const turn=(a,b,w)=>a+Math.atan2(sin(b-a),cos(b-a))*w;
@@ -140,7 +142,7 @@ function tailMesh(p){
   typ=a.tail;
   const rings=[0,3,5,6].includes(a.pattern);
   for(let i=0;i<=n;i++){
-   const c=new T.Color(i>26&&[2,3,5].includes(a.pattern)?cream:rings&&(i+1)%8>=4&&i<31?mark:fur);
+   const c=new T.Color(a.faro?(i>=25?0xfffcf4:i>=19?0xcf642f:0xf49948):i>26&&[2,3,5].includes(a.pattern)?cream:rings&&(i+1)%8>=4&&i<31?mark:fur);
    if(rings&&a.pattern===0&&(i+1)%8>=4&&i<31)c.multiplyScalar(.52);
    for(let j=0;j<m;j++)col.setXYZ(i*m+j,c.r,c.g,c.b)
   }
@@ -313,6 +315,15 @@ export class Cat{
   const neck=group(p,0,.209,-.338);this.neck=neck;
   this.collar=ring(neck,c.trim,0,0,0,.423,.078,38);
   this.collar.rotation.x=PI/2-.36;
+  // Sailor stripes follow the torus and the folds of the two ties.
+  // Keep the old thread colours at their original save indices.
+  this.bands=group(neck);
+  this.bands.rotation.x=this.collar.rotation.x;
+  for(let i=0;i<12;i++){
+   const band=mesh(this.bands,geo('nautical-band',()=>new T.TorusGeometry(.423,.082,7,4,.221)),0xffedd4,0,0,0);
+   band.rotation.z=i*PI/6
+  }
+  this.stripes=[];
   const knot=group(neck,.386,.066,.196);
   this.knot=knot;
   orb(knot,c.trim,0,0,0,.108,.098,.109);
@@ -329,7 +340,8 @@ export class Cat{
   });
   for(let i of [0,1]){
    const ribbon=mesh(knot,fold,c.trim,0,0,0,1-i*.115,1,1-i*.09);
-   ribbon.rotation.x=.071+i*.687
+   ribbon.rotation.x=.071+i*.687;
+   for(let j=0;j<2;j++)this.stripes.push(orb(ribbon,0xffedd4,.092,-.034,.235+j*.112,.052,.098,.036,8))
   }
   this.bow=group(neck,0,-.191,-.438);
   for(const s of [-1,1])orb(this.bow,c.trim,s*.109,0,0,.133,.107,.074,16).rotation.z=s*.282;
@@ -357,6 +369,9 @@ export class Cat{
    colours.muzzle=0x795866;colours.line=0xffd6b8;colours.footDot=0xffc6b0
   }
   if(a.pattern===1&&a.fur===3)colours.whisker=0x917570;
+  if(a.faro)Object.assign(colours,{left:0xe67936,right:0xe67936,fur:0xffe7bc,feet:0xfffae6,bib:0xfff2d4});
+  this.bands.visible=a.trim===10&&a.wear!==4;
+  for(const stripe of this.stripes)stripe.visible=this.bands.visible&&a.wear===0;
   for(const key of Object.keys(c))c[key].color.setHex(colours[key]);
   this.marks.visible=a.pattern===0;
   c.mark.color.multiplyScalar(.57);
@@ -577,13 +592,19 @@ export class Cat{
    head.rotation.y=lerp(head.rotation.y,-.238,dip)+shake*(.174+.067*flick);
    head.rotation.z+=.116*dip-.205*shock+shake*(.216+.045*flick)
   }
+  if(this.carrying||this.gripping){
+   const grip=this.gripping||0;
+   head.rotation.x-=.558*grip+.067;
+   head.rotation.z+=.053*sin(4.164*t);
+   head.position.y-=.188*grip
+  }
   const tongue=cleaning*lick;
   if(tongue||this.tongue.rotation.x){
    this.tongue.position.set(0,-.017-.052*tongue,-.018-.035*tongue);
    this.tongue.scale.set(.041,.028+.055*tongue,.02+.01*tongue);
    this.tongue.rotation.x=.55*tongue
   }
-  this.jaw.scale.y=sat(this.call*6)+tongue+.52*eat*Math.abs(sin(t*11));
+  this.jaw.scale.y=(this.carrying?.38+.22*sat(this.call*6):sat(this.call*6))+tongue+.52*eat*Math.abs(sin(t*11));
   this.jaw.scale.x=this.jaw.scale.y>.01?1:0;
   for(let i=0;i<2;i++){
    const blink=Math.max(.713*shock,.376*shake,this.blink,this.petal?.blink||0,stepped?blinkPose(t,this.id):smooth(.16,0,Math.abs((t+this.id*.67)%4.33-.23)),sat(this.happy*1.35-.82),nap,cleaning*.93,roll*.77);

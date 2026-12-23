@@ -169,7 +169,8 @@ export const catData=[
  ['Olive',24.75,-1.7,'I nap under the lemon trees.'],
  ['Pip',-21.74,-10.2,'The best fish are by the boats.'],
  ['Fig',-22.96,20.54,'Want to climb the steps with me?'],
- ['Sunny',9.74,30.8,'Catch the wind with me!']
+ ['Sunny',9.74,30.8,'Catch the wind with me!'],
+ ['Faro',30.59,-63.51,'A little quieter… I can hear the sea.']
 ];
 import {buildResidents} from './residents.js';
 import {createPeople} from './neighbours.js';

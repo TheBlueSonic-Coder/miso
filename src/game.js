@@ -1,4 +1,8 @@
 import {T,scene,camera,renderer,group,mesh,orb,cyl,box,shade,PI,TAU,cos,sin,clamp,lerp,v,spots,blocks,inside,move,floorAt,spot,painted,visibility,geo,shadowResolution,autoBudget,canRestore,recoveryFrames} from './engine.js';
+import {collection} from './collection.js';
+import {watchFaro} from './faro-friend.js';
+import {stamp} from './memories.js';
+import {createKeeper,keeperLife} from './keeper.js';
 import {passage} from './passage.js';
 import {eastPier,inCave} from './faro.js';
 import {beachGuests,visitBeach} from './beach-day.js';
@@ -42,7 +46,7 @@ import {wildlife,birdHours,resetFlock,stepFlock,scatter} from './wildlife.js';
 const $=s=>document.querySelector(s),svg=n=>'<svg><use href="#'+n+'"/></svg>';
 import {openBook,storageKey} from './saves.js';
 import {creator,preview} from './maker.js';
-import {portrait,defaults,dyes} from './looks.js';
+import {portrait,defaults,dyes,canWear,dyeFor} from './looks.js';
 const book=openBook(k=>localStorage.getItem(k)),saved=book.slots[book.active];
 const state={...restore(saved||{}),book,established:!!saved&&!book.legacy,save:true,focusEnabled:readFocus(),stopMotion:readMotion(),energy:5,prowl:false,dash:0,cool:0,portrait:false,paused:'',yaw:0,pitch:.247,zoom:5.24,stepX:0,stepY:0,keys:new Set(),time:0,companion:null};
 const S=state,held=k=>state.keys.has(k);
@@ -57,8 +61,9 @@ S.saveNow=save;
 skin();
 S.people=createPeople();S.customers=createCustomers();S.visitors=beachGuests();
 S.port=newPort();S.walkers=neighboursOut();
-S.guests=[...S.customers,...S.visitors,...S.walkers];S.cast=[...S.people,...S.guests];
-buildTown(S.people,S.customers,S.visitors,S.walkers,true);
+S.keeper=createKeeper();
+S.guests=[...S.customers,...S.visitors,...S.walkers,S.keeper];S.cast=[...S.people,...S.guests];
+buildTown(S.people,S.customers,S.visitors,[...S.walkers,S.keeper],true);
 const flock=wildlife(),tracks=beachTracks(playSound),gulls=shoreWildlife(playSound,true);
 let flutterDelay=0;
 for(const p of S.people){
@@ -89,9 +94,9 @@ function styleCat(){
  signName(S.look.name)
 }
 S.dress=id=>{
- if(dyes[id]&&(id===0||id>5||S.bonds[id]===3)){
+ if(dyes[id]&&canWear(id,S.bonds)){
   S.scarf=id>5?0:id;S.look.trim=id;
-  if(S.look.wear===4){S.look.wear=0;cat.style(S.look)}
+  if(S.look.wear===4||id===10){S.look.wear=0;cat.style(S.look)}
   cat.setScarf(dyes[id][1]);styleCat();save()
  }
 };
@@ -158,6 +163,9 @@ const orange=orangeGame(S,say,playSound);
 const launch=passage(S,{toast,say,sound:playSound,save,share,together,land(){
  grounded=.123;airSpeed=0;edgeDelay=.24;cameraY=cat.y;near=null;actionDelay=.49;stopCharge()
 }});
+const skipper=watchFaro(S,{say,sound:playSound,save,burst,toast});
+const pocket=S.pocket=collection(S,{save,sound:playSound,say,toast,burst,share,together,skipper,menu});
+const tower=keeperLife(S,{sound:playSound,toast,say,share,together,save,burst});
 prepareMotion();
 const flecks=[],fxMats={};
 function burst(x,y,z,kind='gold'){
@@ -179,7 +187,7 @@ let holding=false,charge=0,power=0,airSpeed=0,airYaw=0,edgeDelay=0,roofHint=fals
 function toast(msg,icon='',len=2.68){let b=$('#toast');b.innerHTML=(icon?svg(icon):'')+msg;b.hidden=false;message=len}
 function say(c,msg,len=1.95){who=c;$('#speech').textContent=msg.replaceAll('Miso',()=>S.look.name);speech=len}
 function progress(){
- $('#fishCount').innerHTML=S.fish.size+'<small> / 12</small>';$('#pawCount').innerHTML=S.friends.size+'<small> / 5</small>';
+ $('#fishCount').innerHTML=S.fish.size+'<small> / 12</small>';$('#pawCount').innerHTML=S.friends.size+'<small> / 6</small>';
  $('#featherCount').innerHTML=S.feathers.size+'<small> / 6</small>';
  showBuddy();
  fish.forEach(({o,sh,i,glow})=>glow.visible=o.visible=sh.visible=!S.fish.has(i));save()
@@ -205,7 +213,7 @@ function together(){
 }
 $('#stay').onclick=()=>{if(!S.paused&&S.companion?.asking){together();playSound('purr')}};
 function reward(){
- progress();if(S.fish.size===12&&S.friends.size===5){
+ progress();if(S.fish.size===12&&S.friends.size===6){
   playSound('win');toast('Every cat befriended and all 12 fish found!','paw',6);burst(cat.x,1.7+cat.y,cat.z,'heart')
  }
 }
@@ -225,7 +233,7 @@ function share(what){
  if(!activity(S,c.id,what))return;
  const best=S.bonds[c.id]===3;
  playSound(best?'win':'coin');burst(c.x,c.y+1.27,c.z,'heart');c.happy=1.78;
- if(best)S.dress(c.id);
+ if(best)S.dress(dyeFor(c.id));
  toast(best?'Best friends! '+profiles[c.id].scarf+' scarf unlocked.':c.name+' is a close friend!','paw',3.65);
  say(c,best?'Prrrr…':'Let’s find a rooftop rug!',2.85);progress()
 }
@@ -337,7 +345,7 @@ S.nextTime=h=>{
   Object.assign(cat,{x,y,z,yaw});grounded=.12;
   if(S.companion)startTrail(S.companion,cat)
  }
- const d=S.day;skipTo(S,h);syncPiazza();save();
+ const d=S.day;skipTo(S,h);syncPiazza();tower.reset();save();
  for(const c of pals)if(c!==S.companion){
   if(c.leavingCafe)backOutside(c);
   if(c.route||c.parked||dist(plan(c.id,h))>1.62)placeForHour(c,h);
@@ -420,6 +428,8 @@ function interact(){
  if(!near||S.paused||actionDelay>0||cat.route||nap>0)return;
  const a=near;actionDelay=.47;cat.trick='';S.dash=0;S.prowl=false;S.portrait=false;
  if(a.action==='sail'){stopCharge();airSpeed=0;cat.petted=null;near=null;launch.board();return}
+ if(a.action==='pocket'){pocket.take(a);near=null;return}
+ if(tower.use(a)){stopCharge();near=null;return}
  if(a.action==='alight'){hopOff();return}
  if(a.action==='ride'){
   if(aboard(S)){
@@ -499,6 +509,10 @@ function interact(){
  }
  cat.yaw=face(cat,a);cat.pat=.55;
  if(a.name){
+  if(a.id===6&&!S.friends.has(6)&&S.memories.trust<3){
+   cat.pat=0;cat.trick='sit';cat.trickTime=0;cat.speed=0;a.talk=7;
+   say(a,'Sit with me a moment…',1.8);return
+  }
   a.yaw=face(a,cat);a.hop=.58;a.happy=1.8;a.talk=3;
   burst(a.x,a.y+1.38,a.z,'heart');playSound('purr');
   invite(a);
@@ -527,7 +541,7 @@ function meow(){
  if(inPort(cat.x,cat.z)){gulls.alarm(cat);if(dist(brass)<5)S.port.scatter=1}
  if(inCove(cat.x,cat.z))for(const p of S.visitors)if(p.active&&dist(p)<4.41)p.greet=1.61;
  if(!S.insideCafe)for(const p of S.walkers)if(p.active&&dist(p)<5.68)p.greet=1.75;
- meowDelay=.76;nap=0;cat.call=.576;cat.trick='';cat.happy=1.15;say(cat,'Mrrrow!',1.21);playSound('meow');
+ meowDelay=.76;nap=0;cat.call=.576;cat.trick='';cat.happy=1.15;say(cat,cat.carrying?'Mrrrph!':'Mrrrow!',1.21);playSound(cat.carrying?'muffled':'meow');
  const guest=nearbyCustomer(S);
  const local=S.people.filter(p=>p.active&&dist(p)<6.6&&Math.abs(cat.y-p.y)<5.65).sort((a,b)=>dist(a)-dist(b))[0];
  if(!S.insideCafe&&birdHours(S.hour)&&scatter(flock.birds,cat,6.25))wingSound();
@@ -560,8 +574,8 @@ function recall(p){
 }
 S.recall=()=>recall(perches[S.home]);
 S.visitPier=()=>{
- recall({x:12,z:-21.66});cat.yaw=S.yaw=-.294;S.pitch=.163;
- if(S.companion){S.companion.x=11.02;S.companion.z=-20.35;startTrail(S.companion,cat)}
+ recall({x:11.18,z:-21.18});cat.yaw=S.yaw=-.294;S.pitch=.163;
+ if(S.companion){S.companion.x=12.035;S.companion.z=-20.24;startTrail(S.companion,cat)}
 };
 S.visitPort=()=>{
  recall(portGate);cat.yaw=S.yaw=PI*.578;S.pitch=.214;
@@ -588,7 +602,7 @@ function restoreCat(slot,data){
  for(const sparkle of flecks)sparkle.obj.removeFromParent();
  flecks.length=0;
  S.prowl=false;S.dash=S.cool=0;
- S.time=0;S.tired=false;beach.reset();orange.reset();S.guided=false;
+ S.time=0;S.tired=false;pocket.reset();tower.reset();skipper.reset();beach.reset();orange.reset();S.guided=false;
  recall(null);resize()
 }
 S.replaceSave=item=>{
@@ -650,6 +664,10 @@ S.action=key=>{
  beach.cancel();
  if(cat.hiding){pop();return}
  if(grounded<=0){toast('Land on your paws first.','paw',1.34);return}
+ if(['carry','drop','batToy'].includes(key)){
+  if(S.port.ride||S.sailing)return;
+  nap=eat=0;cat.petted=null;S.dash=0;pocket.handle(key);near=null;return
+ }
  if(key==='dash'&&(S.cool>0||S.energy<.88)){
   toast(S.cool>0?'Catching my breath…':'Rest for a moment.','heart',1.13);return
  }
@@ -678,9 +696,14 @@ S.action=key=>{
  if(key==='wave'){cat.call=.55;playSound('meow');if(friend===S.companion)together()}
 };
 function routeStep(dt){
- const {kind,cosy,target,carton,quay}=cat.route;
+ const {kind,cosy,target,carton,quay,lighthouse}=cat.route;
  if(updateRoute(cat,dt)){
   edgeDelay=.28;grounded=.12;playSound('land');
+  if(lighthouse){
+   cat.restPoint={x:target.x-1.193,z:target.z,y:target.y};
+   nap=13;cat.yaw=-2.874;S.yaw=2.618;S.pitch=.232;S.energy=5;
+   playSound('purr');burst(cat.x,cat.y+1.22,cat.z,'zzz');together();share('rest');stamp(S,'cushion');return
+  }
   if(carton){
    cat.hiding=carton==='in';
    if(cat.hiding){
@@ -869,6 +892,7 @@ function ai(dt){
    }else if(check==='leave')farewell(false,true);
    continue
   }
+  if(c.id===6&&skipper.step(dt,nap))continue;
   if(c.id===5&&guideToCove(c,S,dt,sunnyCall))continue;
   if(portFriends(c,S,dt,sunnyCall))continue;
   const toy=!S.insideCafe&&!c.parked&&!c.departing&&c.ballWait<0&&c.talk<=0&&dist(c)>1.6&&
@@ -896,7 +920,7 @@ function physics(dt,t){
  if(!S.insideCafe&&trip.bell&&dist(brass)<25){
   playSound('landing');gulls.alarm(brass);toast('Two bells · Nico’s catch is in!','fish')
  }
- player(dt);launch.move(dt);ai(dt);visitBeach(S.visitors,S,dt);
+ player(dt);launch.move(dt);tower.step(dt);ai(dt);pocket.step(dt);visitBeach(S.visitors,S,dt);
  beach.step(dt,t);
  if(S.insideCafe){
   if(cafeRoom().cutlery.step(dt))playSound('tink');
@@ -935,7 +959,7 @@ function view(dt){
  cameraY=lerp(cameraY,cat.y-.836*seat,1-Math.exp(-dt*(cat.route?.kind==='leap'?7:cat.climb?18:cat.vy?6.4:13)));
  cameraY=clamp(cameraY,cat.y-.88,cat.y+1.1);
  const base=(S.portrait?S.framing.lift:tucked?.97:1.27)+cameraY,cx=cat.x,cz=cat.z;
- const grotto=inCave(cat)?clamp((-.1-66.43-cz)*1.47,0,1):0;
+ const grotto=!S.portrait&&inCave(cat)?clamp((-.1-66.43-cz)*1.47,0,1):0;
  const elevation=lerp(pitch+.08,Math.min(.103,pitch),grotto);
  const dy=sin(elevation),flat=cos(elevation);
  const zoom=(S.insideCafe?Math.min(S.zoom,5.45):S.zoom)/Math.cos(.327);
@@ -1003,7 +1027,7 @@ function aimJump(){
 }
 function hud(dt,t){
  aimJump();
- const status=cat.hiding?'Hiding':cat.trick==='sniff'?'Sniffing':S.prowl?'Prowling':S.dash>0?'Zoomies':nap>0?'Napping':cat.trick==='sit'?'Sitting':'Actions';
+ const status=cat.hiding?'Hiding':cat.carrying?'Carrying':cat.trick==='sniff'?'Sniffing':S.prowl?'Prowling':S.dash>0?'Zoomies':nap>0?'Napping':cat.trick==='sit'?'Sitting':'Actions';
  const tag=$('#actName');
  if(tag.textContent!==status)tag.textContent=status;
  $('#acts').classList.toggle('inUse',status!=='Actions');
@@ -1072,21 +1096,30 @@ function hud(dt,t){
  }
  const action=roofChoices(cat);
  if(action&&(!near||high||action.score<score+.092))near=action;
+ if(action?.info?.lighthouse)near=action;
  if(high&&inPort(x,z)&&dist(lookout)<1.53&&Math.abs(cat.y-lookout.y)<.56&&(!action||action.score>dist(lookout)/1.53)){
   const sunset=S.hour>=18&&S.hour<21.2;
   near={...lookout,action:'lookout',label:sunset?'Nap at sunset':'Nap on the blanket'}
  }
- if(!S.insideCafe)near=launch.prompt()||near;
+ if(!S.insideCafe){
+  const special=tower.prompt();
+  if(special&&(!action||special.action!=='keeper'&&action.score>.53||special.action==='towerBell'||special.action==='highNap'))near=special;
+  const pier=launch.prompt();
+  if(pier&&(!near?.name||dist(near)>1.483||!pier.label.startsWith('Call')))near=pier
+ }
  if(!near&&cat.speed<.3&&S.companion&&dist(S.companion)<2.73&&Math.abs(S.companion.y-cat.y)<1.2)near=S.companion;
  if(!S.insideCafe&&cat.y<.35&&canRide(S)&&dist(S.port.cart)<2.32&&
     (near?.action!=='ring'||dist(S.port.cart)<dist(brass)+.08))near={action:'ride',label:'Ride the Sardine Express'};
  if(!S.insideCafe&&cat.y<.35&&orange.prompt&&(near?.action!=='ride'||dist(orange.prompt)<1.16))near=orange.prompt;
+ const item=pocket.prompt();
+ if(item&&(!near||near===S.companion||near.name&&item.choice==='give'||near.action==='keeper'&&item.choice==='give'||
+   ['person','sill'].includes(near.action)&&item.choice==='give'||item.choice==='take'&&dist(item.target)<1.144&&!['exit','enter','sail','ride'].includes(near.action)))near=item;
  if(beach.active||cat.route||arrival||nap>0||eat>0||holding||grounded<=0||cat.trick==='scratch'||
     cat.trick==='sit'&&S.port.scatter>0&&inPort(x,z))near=null;
  if(cat.hiding)near=inPort(x,z)?{action:'pop',label:'Hop out of the basket'}:popOut;
  if(S.port.ride)near={action:'alight',label:'Hop off'};
  if(S.sailing)near=launch.prompt();
- const label=near?(near.name?(!S.friends.has(near.id)?'Greet ':near===S.companion?'Nuzzle ':'Walk with ')+near.name:near.label):'';
+ const label=near?.id===6&&!S.friends.has(6)&&S.memories.trust<3?'Sit quietly with Faro':near?(near.name?(!S.friends.has(near.id)?'Greet ':near===S.companion?'Nuzzle ':'Walk with ')+near.name:near.label):'';
  if(label!==lastLabel){
   lastLabel=label;$('#ask').innerHTML=(matchMedia('(pointer:coarse)').matches?'':'<kbd>E</kbd> ')+label
  }
@@ -1153,6 +1186,7 @@ function animate(dt,t){
   flock.draw(S,t);lidoHour(S.hour,cat);rockLife(dt,t,cat);seasideClock(S,t);drawLights();drawMotion()
  }
  drawCats(stage,S);
+ pocket.draw(stage,t);
  for(let i=flecks.length-1;i>=0;i--){
   let a=flecks[i],o=a.obj;a.t+=dt;
   if(a.t>=a.life){o.removeFromParent();flecks.splice(i,1);continue}

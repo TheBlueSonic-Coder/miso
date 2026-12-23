@@ -1,4 +1,4 @@
-import {defaults,styles,cleanName,rolledLook,presets,portrait,hex} from './looks.js';
+import {canWear,defaults,styles,cleanName,rolledLook,presets,portrait,hex} from './looks.js';
 import {createStudio} from './studio.js';
 import {clamp,PI,renderer} from './engine.js';
 import {restore} from './friends.js';
@@ -22,10 +22,10 @@ function label(title,value=''){
 function options(k,title,swatches=false){
  const opts=styles[k];
  return label(title,swatches?opts[draft[k]][0]:'')+'<div class="'+(swatches?'paints':'choices')+'">'+opts.map((n,i)=>{
-  if(k==='trim'&&i>=1&&i<=5&&unlocked[i]!==3)return '';
+  if(k==='trim'&&!canWear(i,unlocked))return '';
   const on=draft[k]===i;
   const name=swatches?n[0]:n;
-  return '<button type="button" '+(swatches?'style="background:'+hex(n[1])+';color:'+([3,4,1,2,11].includes(i)&&k!=='trim'?'#493d32':'white')+'"':'')+' data-prop="'+k+'" data-n="'+i+'" title="'+name+'" aria-label="'+title+' · '+name+'" aria-pressed="'+on+'">'+(swatches?on?check:'':name)+'</button>'
+  return '<button type="button" '+(swatches?'style="background:'+(k==='trim'&&i===10?'repeating-linear-gradient(120deg,#2c7ab9 0 7px,#fff0cd 7px 12px)':hex(n[1]))+';color:'+([3,4,1,2,11].includes(i)&&k!=='trim'?'#493d32':'white')+'"':'')+' data-prop="'+k+'" data-n="'+i+'" title="'+name+'" aria-label="'+title+' · '+name+'" aria-pressed="'+on+'">'+(swatches?on?check:'':name)+'</button>'
  }).join('')+'</div>'
 }
 function show(){

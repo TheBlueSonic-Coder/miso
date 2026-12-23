@@ -1,5 +1,5 @@
 import {terrain} from './shore.js';
-import {outdoorPaths,walkPath} from './streets.js';
+import {outdoorPaths,islandPaths,walkPath} from './streets.js';
 import {trellises,roofChoices,startRoute,updateRoute} from './roofs.js';
 import {lookout,cork} from './port-props.js';
 
@@ -25,6 +25,7 @@ export const days=[null,
  ],
  [ // Olive
   stop(7.5,'the east quay',18.9,-13,'Warming up in the sun','stretch'),
+  stop(7.83,'the east pier',12.96,-19.38,'Looking for blue wool','sniff',-.36),
   stop(10,'Lemon Grove',24.2,-8.1,'Napping by the bench','nap',1.7),
   stop(13,'the café steps',3.2,3,'Washing after lunch','wash',-2.1),
   towelStop(13.83,1,26.58,43.25,'Napping on a blue towel',-2.7,24.17),
@@ -61,6 +62,15 @@ export const days=[null,
   stop(18,'Windmill Park',8.8,30.15,'Showing off a new trick','roll',1.57),
   stop(18.84,'Cala dei Limoni',14.17,46.25,'Watching the last little waves','sit',3.12),
   stop(21,'the park bench',10,32.72,'Tucked in for the night','nap',1.4)
+ ],
+ [ // Faro follows the sun around his island.
+  stop(5,'Faro Jetty',28.49,-60.65,'Watching the boats','sit',3.05),
+  stop(8.4,'the olive trees',30.59,-63.51,'Washing in the sun','wash',2.91),
+  stop(11.6,'Echo Cave',23.58,-68.82,'Cooling off in the shade','nap',-2.56),
+  stop(14.6,'Faro Jetty',30.44,-63.48,'Watching the gulls','sit',2.21),
+  stop(17.85,'Lavender Steps',28.45,-77.14,'Listening to the bees','sniff',-1.94),
+  stop(19.45,'Il Faro',37.68,-79.58,'Watching the lantern','sit',1.061),
+  stop(21.32,'the cottage',39.09,-69.37,'Curled up under the window','nap',2.7)
  ]
 ];
 export function plan(id,hour){
@@ -72,13 +82,13 @@ export function nextStop(id,hour){
  const day=days[id];
  return day.find(p=>p.at>hour)||day[0]
 }
-const pace=[0,2.22,1.62,2.06,2.42,2.28];
+const pace=[0,2.22,1.62,2.06,2.42,2.28,1.98];
 let streets;
 export function placeForHour(c,hour){
  const spot=plan(c.id,hour);
  Object.assign(c,{x:spot.x,y:terrain(spot.x,spot.z),z:spot.z,tour:0,yaw:spot.yaw,vy:0,parked:false,speed:0,
   stop:spot,path:[],departing:0,visiting:0,helloDelay:0,talk:0,reply:0,greeting:false,
-  route:null,climb:0,coast:null,eating:0,
+  route:null,climb:0,coast:null,eating:0,sailing:false,curl:false,
   sleeping:spot.pose==='nap',routinePose:'',settled:0,leavingCafe:false})
 }
 export function resumeDay(c){
@@ -92,6 +102,13 @@ function look(c,yaw,dt){
 }
 export function updateRoutine(c,S,dt){
  const cat=S.cat,d=distance(c,cat),usual=plan(c.id,S.hour);
+ // Say goodbye on the opposite shore and wait for the next boat. Resume
+ // the home schedule out of view, never pathfind across open water.
+ if((c.z< -54)!==(c.id===6)){
+  c.departing=Math.max(0,c.departing-dt);c.routinePose='sit';
+  if(d>14&&distance(cat,usual)>8)placeForHour(c,S.hour);
+  return
+ }
  const sharing=usual.aside&&usual.towel===(cat.seaside?.towel??cat.restPoint?.towel);
  const spot=sharing?usual.aside:usual;
  c.routinePose='';c.speed=0;
@@ -107,7 +124,7 @@ export function updateRoutine(c,S,dt){
  // a spectator at the net or bowl would interrupt every visit midway.
  const errand=spot.place==='Pescatori'||c.id===5&&spot.at===16.35;
  const approaching=errand&&distance(c,spot)>.12;
- const awake=d<(approaching?1.09:c.visiting?2.76:3.1)&&Math.abs(cat.y)<1.6;
+ const awake=d<(approaching?1.09:c.visiting?2.76:3.1)&&Math.abs(cat.y-c.y)<1.6;
  c.sleeping=false;
  if(spot!==c.stop){
   c.path=null;c.stop=spot;c.settled=0;c.visiting=0;
@@ -120,7 +137,7 @@ export function updateRoutine(c,S,dt){
  }
  // A familiar face can come a little closer for a hello. Never attach a
  // companion without an invitation, or pull a sleeper out of a nap.
- if(!errand&&!c.departing&&!c.visiting&&!c.helloDelay&&!S.companion&&S.friends.has(c.id)&&
+ if(c.id!==6&&!errand&&!c.departing&&!c.visiting&&!c.helloDelay&&!S.companion&&S.friends.has(c.id)&&
     d>=3.1&&d<5.2&&cat.y<.2&&cat.speed<.5&&spot.pose!=='nap'&&!cat.sleeping){
   streets??=outdoorPaths();
   if(streets.clear(c,cat)){
@@ -138,7 +155,7 @@ export function updateRoutine(c,S,dt){
  }
  if(c.path===null){
   streets??=outdoorPaths();
-  c.path=streets.path(c,spot,S.insideCafe?null:cat)
+  c.path=(c.id===6?islandPaths():streets).path(c,spot,S.insideCafe?null:cat)
  }
  if(c.path.length){
   const keen=spot.place==='Pescatori'&&(c.id===3||c.id===4);

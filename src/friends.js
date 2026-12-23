@@ -1,3 +1,4 @@
+import {memories} from './memories.js';
 import {terrain} from './shore.js';
 import {lerp,clamp,sin,cos,PI,floorAt,inside,blocks,onLand} from './engine.js';
 import {lookOf} from './looks.js';
@@ -8,12 +9,15 @@ export const profiles=[
  {trait:'Sleepy',title:'A quiet afternoon',want:'Rest together by any bench.',ask:'Know a sunny bench for a nap?',scarf:'Cornflower',color:0x5275db},
  {trait:'Curious',title:'Sardine watch',want:'Watch fish on a pier or at Pescatori.',ask:'Let’s look for sardines on the pier!',scarf:'Marigold',color:0xffac14},
  {trait:'Adventurous',title:'Up the wall',want:'Climb a trellis or a fishing net together.',ask:'I’ll follow you up the trellis!',scarf:'Bougainvillea',color:0xec4789},
- {trait:'Goofy',title:'Butterfly chase',want:'Pounce on a butterfly near the windmill.',ask:'See those butterflies by the mill?',scarf:'Leaf',color:0x50a839}
+ {trait:'Goofy',title:'Butterfly chase',want:'Pounce on a butterfly near the windmill.',ask:'See those butterflies by the mill?',scarf:'Leaf',color:0x50a839},
+ {trait:'Watchful',title:'A light in the bay',want:'Pull the lighthouse bell or share a toy with Faro.',ask:'Shall we ring the bell up high?',scarf:'Sailor',color:0x3078b4}
 ];
-const games=['','play','nap','fish','up','butterfly'];
+const games=['','play','nap','fish','up','butterfly','bell'];
 export const stages=['Not met','Friend','Close friend','Best friend'];
 export function goal(S,id){
  const level=S.bonds[id];
+ if(id===6&&!level)return 'Sit quietly by Faro on the island, offer a toy or nap nearby.';
+ if(id===6&&level===2)return 'Share the striped pillow behind the lantern or a rooftop rug.';
  if(!level)return 'Find '+S.pals[id-1].name+' and say hello.';
  if(level===1)return profiles[id].want;
  if(level===2)return 'Share a nap on a rooftop rug.';
@@ -26,13 +30,16 @@ export function activity(S,id,action){
 }
 export function restore(data){
  const list=(x,min,max)=>new Set((Array.isArray(x)?x:[]).filter(i=>Number.isInteger(i)&&i>=min&&i<=max));
- const fish=list(data.fish,0,11),friends=list(data.friends,1,5),feathers=list(data.feathers,0,5);
- const bonds=[0];for(let id=1;id<=5;id++)bonds.push(friends.has(id)?[1,2,3].includes(data.bonds?.[id])?data.bonds[id]:1:0);
+ const fish=list(data.fish,0,11),friends=list(data.friends,1,6),feathers=list(data.feathers,0,5);
+ const bonds=[0];for(let id=1;id<=6;id++)bonds.push(friends.has(id)?[1,2,3].includes(data.bonds?.[id])?data.bonds[id]:1:0);
  const scarf=Number.isInteger(data.scarf)&&bonds[data.scarf]===3?data.scarf:0;
  const look=lookOf(data.look||{trim:scarf},bonds);
- return {...loadTown(data),crossings:Number.isInteger(data.crossings)?clamp(data.crossings,0,9999):0,look,fish,friends,feathers,bonds,scarf,home:feathers.has(data.home)?data.home:null,sound:data.sound!==false,quality:['Auto','Eco','High'].includes(data.quality)?data.quality:'Auto'}
+ return {...loadTown(data),memories:memories(data),crossings:Number.isInteger(data.crossings)?clamp(data.crossings,0,9999):0,look,fish,friends,feathers,bonds,scarf,home:feathers.has(data.home)?data.home:null,sound:data.sound!==false,quality:['Auto','Eco','High'].includes(data.quality)?data.quality:'Auto'}
 }
-export const serialize=S=>JSON.stringify({...saveTown(S),crossings:S.crossings||0,look:S.look,fish:[...S.fish],friends:[...S.friends],feathers:[...S.feathers],bonds:S.bonds,home:S.home,scarf:S.scarf,sound:S.sound,quality:S.quality});
+// Keep unplayed slots byte-compatible with the previous edition. Omit
+// optional additions until the cat actually makes its first discovery.
+const blank=JSON.stringify(memories());
+export const serialize=S=>JSON.stringify({...saveTown(S),memories:JSON.stringify(S.memories)===blank?undefined:S.memories,crossings:S.crossings||undefined,look:S.look,fish:[...S.fish],friends:[...S.friends],feathers:[...S.feathers],bonds:S.bonds[6]?S.bonds:S.bonds.slice(0,6),home:S.home,scarf:S.scarf,sound:S.sound,quality:S.quality});
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,a.y-b.y);
 const record=c=>({x:c.x,y:c.y,z:c.z,vy:c.vy,yaw:c.yaw,climb:c.climb||0,air:!!c.route});
 export const followGap=3.12,standingGap=2.48;
