@@ -6,17 +6,19 @@
 
 From the west pier follow the quay towards the lights and the two boats. Take the lane around the inlet, past the cork float and the basket. Turn left by the rope coil and walk under the arch into Market Lane. For a shortcut choose **Morning** on the clock, then **Pause → Visit port**. There is no loading screen at either end of the quarter.
 
-**Build** · Git source `82a94ca` produces the identical pair `outputs/clay/Porto Miao.html` and `outputs/clay/index.html`. A clean archive with a fresh offline install from the local npm cache, simulation and build gave **1,203,967 bytes** per file and SHA-256 `1ebbe4c3c24d7266ea657ef61ec1836ef32bc5f80caa848cd9cbfbc39adec68a`. The increase from C9 is **44,219 bytes**, about 3.8%. Keep C9 in `outputs/clay-c9/`. Neither the working files nor the local review album belong in the release folder.
+**Build** · Git source `2e393a7` produces the identical pair `outputs/clay/Porto Miao.html` and `outputs/clay/index.html`. A clean archive with a fresh offline install from the local npm cache, simulation and build gave **1,204,105 bytes** per file and SHA-256 `3aba5aa74194ad7812cd5524ff594ebf66a8144772e31b0a404649fea3e5f37a`. The increase from C9 is **44,357 bytes**, about 3.8%. Keep C9 in `outputs/clay-c9/`. Neither the working files nor the local review album belong in the release folder.
 
 ### How Pescatori works
 
 - **Land and paths.** The same points in `quayside.js` define the map, the modelled sea wall in `borgo.js` and collision in `engine.js`. The notch between the arms of the quay is open water. The join along x = −34 leads to the existing town. Sampling `onLand` on a 0.25-unit grid over −52 ≤ x < 46 and −27 ≤ z < 55 with a 0.324-unit radius gives 4,544.5 square units against 4,222.5625 in C9. That adds **321.94 square units, about 7.6%**, before subtracting buildings and obstacles.
 - **Roofs.** The four new cottages extend the existing roof network to 22 roofs, nine climbs, 14 marked leaps and eight beams. The loft at building 18 has a net on the west side. Keep the bottom, top and map arrows in `roofs.js` aligned with the physical net in `port-props.js`. The lookout blanket and rope coil are temporary resting places. The six feather rugs still determine the rooftop home.
 - **The cart.** `express.js` samples the curve once at 384 equal distance intervals. The wheels, porter, rider and follow camera use the same distance along the curve. Trips leave automatically at **08:36 and 17:03**. A rider can also launch the parked cart between **07:45 and 19:00**. The outward run takes 14.6 seconds after the boarding hop. The six-second stop includes turning the cart, so board promptly for the return. Hold clock freezes timetabled traffic. Boarding takes over in play time. A manual orbit releases the automatic camera. Jump and Hop off use the same search for a clear landing. `curvedLeap` in `roofs.js` samples the actual jump, including the final turn. Check the head and the body of the cat on both sides of the moving cart. The search runs once per dismount.
-- **The catch.** `promenade.js` takes Nico on foot from the old pier to the inlet. He pulls the line as the boat comes in, unloads fish and paints a cork float on alternate mornings. The porter and two circulating neighbours share the existing character renderer. The florist and baker meet at the fountain around noon. `village.js` changes the stock as time passes, `greengrocer.js` bounces Ines’s orange and `fish-cart.js` serves the catch. The chalkboard changes for lunch from **11:45 until 15:15** and a dish appears while Bea is seated. Completing an outward trip earns a line from Sofia at lunch. Jumping off early still lets the delivery take place.
+- **The catch.** `promenade.js` takes Nico on foot from the old pier to the inlet. He pulls the line as the boat comes in, unloads fish and paints a cork float on alternate mornings. The porter and two circulating neighbours share the existing character renderer. The florist and baker meet at the fountain around noon. The baker walks back via the waterfront at sunset, leaving the portrait spot clear. `village.js` changes the stock as time passes, `greengrocer.js` bounces Ines’s orange and `fish-cart.js` serves the catch. The chalkboard changes for lunch from **11:45 until 15:15** and a dish appears while Bea is seated. Completing an outward trip earns a line from Sofia at lunch. Jumping off early still lets the delivery take place.
 - **Cats and wildlife.** `routines.js` gives Pip a bell visit, Luna a game by the cork, Sunny a stop at the café and Fig a lead up the net. Fig can invite a solo cat in the evening. An existing companion can follow the new routes, run beside the cart or curl up with the player. `shore-wildlife.js` handles the gulls. The six fish and the fishing boats use the same water level and clock as the original harbour.
 - **Sights and sounds.** `breeze.js` drives working shutters, five washing lines and drifting petals, leaves and feathers. The arch, flowers, tree crowns and lines clear the camera as the cart turns. `soundscape.js` times the church chime, crockery, passing feet, wood and wheels. `ui.js` synthesises sounds locally. The inlet and cove share one filtered surf loop. The loop stops on mute, pause or editing.
 - **Saves.** Edition 4 and `porto-miao-clay-c5` stay the same. The transient `S.port` holds cart progress, the rider, the day of a trip and encounters. Loading or switching cats creates a fresh state. The hour determines the scheduled catch and boat positions. Existing adoption, rooftop home, feathers, colours, friendships and device options keep their original format.
+
+**Café doorway** · The collision below the brass paw in `world.js` lets a walking cat stop with its paws on the mat. It leaves the camera free to reach the actual wall. Keep the prompt and the outside arrival point together in `cafe.js`. When the wall shortens the camera arm, `game.js` raises the view, with extra height in portrait. On leaving the café the camera looks along the terrace and the companion has room beside the player. Flowering vines share the camera clearance used on the turn into Pescatori. To check both approaches, use `node tests/playtest.mjs door door-touch` and inspect the mat, side, top, reverse, interior and exit views.
 
 ### Repeat the port checks
 
@@ -37,7 +39,7 @@ Without arguments `playtest.mjs` runs the port and core checks. Pass one or more
 
 The Node simulation checks 8,000 sampled cells against collision tests, 2,300 steps of the cart with its wheels, porter and exits, and both directions of the follow camera at 60 samples per second. The shortest automatic view in this check was 3.43 units. At 1,903 possible exit frames it also checks ten points along each jump and the camera at the landing. It compares the land before and after the expansion and runs both daily deliveries without a rider at 15, 30 and 60 simulation steps per second. It covers the net, roof connections, two sailing schedules, four cat encounters by time skip and by walking, and both visitors’ walks through the town. The model checks exercised 476 geometry buffers and 43 moving batches. Browser tests additionally check the real WebGL canvas, prompts and movement on the bundled HTML.
 
-**Browser results** · All 83 checks passed on the HTML with hash prefix `1ebbe4c3c2`. The suite covered 17 port cases, 15 core cases, 18 beach cases, eight coast cases, 12 scenery cases, seven archived builds and six graphics checks. The round trip sampled the actual picture 54 times going out and 60 times coming back. Other trips tested an early exit, a time change and two changes of cat while aboard. Fico kept his roof, Miso kept his progress and neither cat stored the cart in a save.
+**Browser results** · All 85 checks passed on the HTML with hash prefix `3aba5aa741`. The suite covered 17 port cases, 17 core cases, 18 beach cases, eight coast cases, 12 scenery cases, seven archived builds and six graphics checks. The round trip sampled the actual picture 54 times going out and 60 times coming back. Other trips tested an early exit, a time change and two changes of cat while aboard. Fico kept his roof, Miso kept his progress and neither cat stored the cart in a save.
 
 The same-file upgrades used disposable browser profiles and two occupied slots. C5, C5.1, C6, C7, C7.8, C8, C8.1 and C9 each opened in C10 at the original file URL. For the six builds from C6 onwards the test also rolled back and returned to C10, comparing both slots and the Stop motion setting. Older versions keep the options they support. No personal browser profile is involved.
 
@@ -47,7 +49,28 @@ The same-file upgrades used disposable browser profiles and two occupied slots. 
 
 **Reference setup** · Intel N95, integrated Intel UHD via ANGLE D3D11, Chrome 159.0.8154.58 on Windows. Timed circuits use hardware graphics in headless Chrome, the offline HTML, Auto at 1280 × 764, sound off, and a fresh profile. Each test discards the first 50 frames. `tests/endurance.mjs` records animation frame intervals with the ordinary clock and no pixel reads. A lap lasts one real minute. Each port lap visits the landing, rides to market, tries the return, leaves early, climbs the net, visits the blanket and turns back to the boats at night and in the morning. The renderer can reduce the buffer as the run progresses.
 
-All **160 completed minutes** of C10 averaged at least 30 fps in each one-minute lap. There were 414,955 measured frames. **Slow** counts frame intervals over 100.1 ms. **Focus** counts menu checks that offered the full soft-focus effect. The 95th percentile is a frame interval. Individual pauses can be much longer. Compare the [minute-by-minute results](../work/qa-clay-c10/Performance.html).
+**Final build** · All 160 one-minute laps on `3aba5aa741` averaged over 30 fps. The lowest was 31.36 fps in minute two of the town Stop motion run. The [minute-by-minute report](../work/qa-clay-c10/Performance.html) includes all 435,246 measured C10 frames and 35 minutes of earlier C9 measurements. **Slow** counts frame intervals above 100.1 ms. **Focus** counts menu checks that offered the full soft-focus effect.
+
+| Route on Auto | Minutes | Mean fps | First 5 min fps | Last 5 min fps | p95 ms | Longest ms | Slow | Over 250 ms | Focus |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Port · Smooth | 30 | 46.40 | 45.04 | 46.79 | 33.6 | 166.8 | 4 | 0 | 120/120 |
+| Port · Stop motion | 30 | 45.90 | 43.45 | 46.55 | 33.6 | 183.1 | 3 | 0 | 120/120 |
+| Port · Stop motion, repeat | 30 | 45.42 | 40.76 | 46.83 | 33.7 | 183.4 | 4 | 0 | 120/120 |
+| Beach · Smooth | 5 | 47.54 | — | — | 33.7 | 183.3 | 2 | 0 | 20/20 |
+| Park and quay · Smooth | 5 | 46.10 | — | — | 33.7 | 183.3 | 3 | 0 | 20/20 |
+| Town · Smooth | 30 | 44.59 | 43.27 | 44.41 | 33.7 | 183.3 | 5 | 0 | 180/180 |
+| Town · Stop motion | 30 | 43.88 | 39.11 | 44.86 | 33.7 | 199.8 | 5 | 0 | 180/180 |
+
+**On the water** · All 90 port laps included rides in both directions, a net climb and a nap. During Smooth the moving cart averaged 40.66 fps, the climb 39.61 and the nighttime landing 55.08. Auto rendered 99.6% of the Smooth frames at 1003 × 598. The two Stop motion runs used that resolution for 99.0% and 93.4% of their frames. These results describe play on Auto. Drawing every frame at the full 1280 × 764 resolution can cost more. Use **Auto** and **Smooth** as a starting point, or select **Stop motion** for stepped poses.
+
+**Hitches** · The 26 intervals over 100.1 ms occurred in the first three minutes of the individual runs. The longest was 199.8 ms in the first minute of the town Stop motion walk. The earlier 435.8 ms hitch did not recur in this set. The cause is still unknown. Neither the frame timings nor the system CPU samples establish hardware temperatures.
+
+**Town comparison** · The Smooth town walk averaged 43.27 fps in the opening five minutes on C10 and 35.20 over five minutes on the retained C9 file. Stop motion averaged 43.88 fps over 30 minutes on C10 and 38.61 on C9. Varying background load and the time spent at different drawing resolutions limit these comparisons.
+
+<details>
+<summary>Earlier C10.8 results, including the intermittent port hitch</summary>
+
+All **160 completed minutes** of C10.8 (`1ebbe4c3c2`) averaged at least 30 fps in each one-minute lap. There were 414,955 measured frames. **Slow** counts frame intervals over 100.1 ms. **Focus** counts menu checks that offered the full soft-focus effect. The 95th percentile is a frame interval. Individual pauses can be much longer. Compare the [archived minute-by-minute results](../work/qa-clay-c10/1ebbe4c3c2/Port-performance.html).
 
 | Route on Auto | Minutes | Mean fps | First 5 min fps | Last 5 min fps | p95 ms | Longest ms | Slow | Over 250 ms | Focus |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -67,18 +90,20 @@ All **160 completed minutes** of C10 averaged at least 30 fps in each one-minute
 
 **Outdoor route correction** · Three incomplete timed walks were excluded. Replaying the same input at the fountain showed Luna in the morning and Pip crossing the square around 21:33. The new key sequence steps a cat-width to the right before walking towards the water. It also centres the turn through the gap between the crate and house on the east quay. All five subsequent laps reached the park, terrace, quay and grove with the original assertions. The walk records actual key durations when `--diagnose` is enabled and saves a failed lap separately if it misses a destination.
 
+</details>
+
 **Fixed views** · For each setting and view, take the median of three separate 25-frame medians. The test runs High then Eco, Eco then High, and High then Eco with the clock at 33.33 ms per step. The observer counts WebGL draws and waits for a one-pixel read after each frame. The numbers include that wait, so use the timed circuits above to judge motion during play. The repeats reduce the influence of short bursts of other work on this small PC.
 
 | View | High ms | Eco ms | High draws | Eco draws | High triangles | Eco triangles |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Landing | 35.7 | 20.4 | 177 | 172 | 206,581 | 189,603 |
-| Waiting cart | 33.5 | 17.7 | 160 | 163 | 174,445 | 155,159 |
-| Riding | 54.5 | 42.1 | 235 | 227 | 355,387 | 303,379 |
-| Market | 43.8 | 22.6 | 265 | 259 | 308,771 | 290,667 |
-| Net | 41.2 | 21.2 | 161 | 164 | 232,845 | 201,929 |
-| Rooftop view inland | 44.1 | 29.8 | 421 | 406 | 640,067 | 590,873 |
-| Sunset nap | 37.7 | 31.1 | 146 | 141 | 164,389 | 156,661 |
-| Cork float | 41.7 | 24.1 | 165 | 161 | 263,107 | 230,199 |
+| Landing | 36.3 | 20.8 | 177 | 172 | 206,581 | 189,603 |
+| Waiting cart | 34.3 | 17.9 | 160 | 163 | 174,445 | 155,159 |
+| Riding | 47.3 | 27.6 | 235 | 227 | 355,387 | 303,379 |
+| Market | 41.7 | 26.1 | 265 | 259 | 308,771 | 290,667 |
+| Net | 40.1 | 23.4 | 161 | 164 | 232,845 | 201,929 |
+| Rooftop view inland | 43.7 | 34.4 | 424 | 409 | 648,471 | 599,277 |
+| Sunset nap | 36.6 | 23.3 | 146 | 141 | 164,389 | 156,659 |
+| Cork float | 41.6 | 22.8 | 165 | 161 | 263,107 | 230,199 |
 
 The `high` and `eco` cases of the regular suite supply the first two walks. To get the two additional pairs, use the same `$build` as above. Each subfolder contains its own `port.json`.
 
@@ -123,7 +148,7 @@ Generate a separate [interactive performance report](../work/qa-clay-c10/Perform
 node tests/endurance-report.mjs work/qa-clay-c10/repeat port-smooth port-stepped port-stepped-repeat beach outdoor town stepped
 ~~~
 
-**Phone coverage** · Chrome emulated touch at a device scale factor of 3. The tests cover the stick, gestures, map, clock and action buttons. The phone sizes include 375 × 667 and 430 × 745 with rotations on the cart and a roof. The two extra runs reserve 47 or 59 CSS pixels for a camera cutout and 34 pixels for the home bar at 390 × 844 and 430 × 932. In landscape they reserve both side strips and a 21-pixel bottom edge. At each captured stop the test checks the safe bounds and which control receives a tap at its centre. Try `node tests/playtest.mjs safe-390 safe-430` for these two runs. Physical iPhone frame times, Safari’s changing toolbar height and sustained phone heat remain unmeasured.
+**Phone coverage** · Chrome emulated touch at a device scale factor of 3. The tests cover the stick, gestures, map, clock and action buttons. The phone sizes include 375 × 667 and 430 × 745 with rotations on the cart and a roof. The port runs with simulated cutouts reserve 47 or 59 CSS pixels for a camera cutout and 34 pixels for the home bar at 390 × 844 and 430 × 932. In landscape they reserve both side strips and a 21-pixel bottom edge. At each captured stop the test checks the safe bounds and which control receives a tap at its centre. The café test also switches orientation while the lens faces the door. Try `node tests/playtest.mjs safe-390 safe-430 door-touch` for all three tests. Physical iPhone frame times, Safari’s changing toolbar height and sustained phone heat remain unmeasured.
 
 ## Clay Edition C9 · Paws in the Sand · 14 December 2026
 

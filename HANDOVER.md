@@ -20,14 +20,15 @@
 | C10.5 | `a630933` | Animate Nico’s tools, roll the orange, change the lunch board, add sounds and tune the cart camera. |
 | C10.6 | `bc08ee6` | Clear the flowered bend after a phone rotation and repeat the offline walks against one identified build. |
 | C10.7 | `58358cd` | Check the original coastline and both automatic runs, then build the separate harbour album. |
-| C10.8 | `82a94ca` | Test 1,903 times to jump off the cart. Curve the leap around the porter, turn along the lane to clear Miso’s head and check compact touch controls. This is the source of the C10 HTML pair. |
+| C10.8 | `82a94ca` | Test 1,903 times to jump off the cart. Curve the leap around the porter, turn along the lane to clear Miso’s head and check compact touch controls. |
 | C10.9 | `eec0685`, `3ffb088` | Check the port with simulated phone cutouts, steer around the cats on the timed walk and compare individual N95 runs offline. |
+| C10.10 | `2e393a7` | Keep the sunset portrait clear, leave space at the café door, frame both cats on the way out and clear flowers from the lens. This build supplies the two C10 HTML files. |
 
-**Build** · A clean archive of `82a94ca` reproduced both **1,203,967-byte** HTML files offline. SHA-256 is `1ebbe4c3c24d7266ea657ef61ec1836ef32bc5f80caa848cd9cbfbc39adec68a`. The game gained 44,219 bytes over C9. Keep the gallery, captures, reports and clean checkout under `work/` separate from the game. The public page, release files and regular 4.4 build remain unchanged.
+**Build** · A clean archive of `2e393a7` reproduced both **1,204,105-byte** HTML files offline. SHA-256 is `3aba5aa74194ad7812cd5524ff594ebf66a8144772e31b0a404649fea3e5f37a`. The game gained 44,357 bytes over C9. Keep the gallery, captures, reports and clean checkout under `work/` separate from the game. The public page, release files and regular 4.4 build remain unchanged.
 
-**Checks** · All 83 offline checks passed. These include eight same-file upgrades, six rollbacks and returns, two mid-ride cat switches and phone controls in both orientations with simulated cutouts. Phone testing used Chrome emulation, with physical iPhone and Safari performance unmeasured.
+**Checks** · All 85 offline browser checks passed. These include eight same-file upgrades, six rollbacks and returns, two mid-ride cat switches, two café doorway walks with Luna and phone controls in both orientations with simulated cutouts. Phone testing used Chrome emulation, with physical iPhone and Safari performance unmeasured.
 
-**Reference machine** · [Compare timed routes](work/qa-clay-c10/Performance.html). The N95 completed 160 minutes of C10 trials on Auto. The port averaged 45.52 fps in Smooth, then 41.02 and 44.84 in Stop motion. The first Stop motion run had four frame intervals above 250 ms, the longest 435.8 ms. These did not repeat. Auto spent different amounts of time at each resolution. Keep Smooth and Auto as defaults and retain both sets of timings.
+**Reference machine** · [Compare the N95 runs](work/qa-clay-c10/Performance.html). In 160 minutes on Auto every one-minute lap averaged above 30 fps. The port averaged 46.40 fps in Smooth, then 45.90 and 45.42 in Stop motion. Most port frames rendered at 1003 × 598 inside a 1280 × 764 window. The longest of 26 intervals above 100.1 ms was 199.8 ms in the town Stop motion walk. The 435.8 ms hitch in the [earlier build](work/qa-clay-c10/1ebbe4c3c2/Port-performance.html) did not recur. Keep Auto and Smooth as the defaults.
 
 **Saves** · Continue using the same browser profile and the same file URL. Edition 4, all three slots, the `porto-miao-clay-c5` storage key and the device settings are unchanged. Each new day, reload and switch of cat clears the temporary ride credit and orange encounter. The scheduled catch is reconstructed from the clock. The new sleeping spots leave both existing homes intact.
 
