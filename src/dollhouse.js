@@ -1,6 +1,7 @@
 // Shared miniature-set pieces. Everything in g is instanced at the end of
 // construction. Only parts that actually move go in the live group.
 import {T,group,orb,box,cyl,line,ring,plane,painted,shade,PI,TAU,sin,cos} from './engine.js';
+import {clayMat} from './clay.js';
 import {haze} from './summer.js';
 import {slab,rolled,flowerpot,bloom,leaf} from './mould.js';
 import {cord} from './sculpt.js';
@@ -82,16 +83,37 @@ export function drawer(g,x,z,w,d,h,c){
 export const swatches=[['Seaglass',0x168b88,0xffdd99],['Poppy',0xdd4237,0xffedcb],['Honey',0xf8ad24,0xfcf1c8],['Cornflower',0x406bc1,0xffc1a6],['Fig',0x7f477d,0xffd573]];
 export function patchwork(p,x,y,z,w,d,swatch=0){
  const a=group(p,x,y,z,0,'fabric');
- const fabric=new T.MeshLambertMaterial({color:swatches[swatch][1]});
- const piping=new T.MeshLambertMaterial({color:swatches[swatch][2]});
+ const fabric=clayMat({color:swatches[swatch][1]},'fabric');
+ const piping=clayMat({color:swatches[swatch][2]},'fabric');
  slab(a,fabric,0,.148,0,w,.316,d,.147,2);
  slab(a,piping,0,.127,0,w+.016,.061,d+.022,.03);
- slab(a,fabric,0,.227,0,w-.037,.209,d-.057,.103);
- for(const s of [-1,1]){
-  for(let i=-2;i<=2;i++)box(a,piping,i*.154*w,.215,s*(d/2-.018),.127,.127,.048,.15).rotation.z=.785;
-  for(let i=-2;i<=2;i++)box(a,piping,i*.157*w,.336,s*(d/2-.21),.16,.021,.16,.19).rotation.y=.785
+ box(a,fabric,0,.222,0,w-.037,.214,d-.057,.148);
+ const patches=clayMat({color:swatches[swatch][1]},'fabric');
+ const bit=new T.Object3D(),diamonds=new T.InstancedMesh(new T.BoxGeometry(),patches,32);
+ const thread=new T.InstancedMesh(new T.BoxGeometry(),piping,48);
+ for(const piece of [diamonds,thread]){
+  a.add(piece);piece.receiveShadow=true;piece.count=0
  }
- a.userData.swatch=n=>{fabric.color.setHex(swatches[n][1]);piping.color.setHex(swatches[n][2])};
+ const tile=(mesh,u,y,v,W,H,D,tilt=false)=>{
+  bit.position.set(u,y,v);
+  bit.scale.set(W,H,D);bit.rotation.set(0,tilt?0:.785,tilt?.785:0);bit.updateMatrix();
+  mesh.setMatrixAt(mesh.count++,bit.matrix)
+ };
+ for(let i=-5;i<=5;i++)for(let j=-2;j<=2;j++){
+  if((i+j)%2)continue;
+  tile(diamonds,i*w/13,.336,j*d/7,.414,.009,.414)
+ }
+ for(const s of [-1,1]){
+  for(let i=-4;i<=4;i++)tile(thread,i*.103*w,.198,s*(d/2+.004),.108,.108,.055,true);
+  for(let i=-6;i<=6;i++)tile(thread,i*.069*w,.344,s*(d/2-.177),.104,.014,.104)
+ }
+ let last=-1;
+ a.userData.swatch=n=>{
+  if(last===n)return;
+  last=n;fabric.color.setHex(swatches[n][1]);piping.color.setHex(swatches[n][2]);
+  patches.color.copy(fabric.color).lerp(piping.color,.138)
+ };
+ a.userData.swatch(swatch);
  return a
 }
 export function spool(p,x,y,z,c,s=1){

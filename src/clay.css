@@ -261,3 +261,9 @@ button:focus-visible{outline:3px solid #143a52;outline-offset:2px}
 #panel .sample span{font-size:39px;transform:rotate(17deg);filter:brightness(0) invert(96%) sepia(75%);opacity:.88}
 #panel .fabrics i{flex:none;width:42px;height:38px;display:block;margin:0 auto 6px;border-radius:12px 8px 14px 9px}
 @media(max-height:490px){#panel.sewing{padding:12px 16px}#panel .sample{height:64px;margin:9px auto}#panel .sample span{font-size:24px}}
+#panel .decor{display:grid;gap:9px;margin:20px 0}
+#panel .decor .action{display:flex;align-items:center;justify-content:flex-start;text-align:left;padding:10px 17px;gap:13px}
+.decor svg{width:28px;height:28px;fill:#c8743a}
+.decor [aria-pressed=true].action{background-color:#136f6e;color:#fff2ca;text-shadow:0 2px #364d55}
+.decor [aria-pressed=true] svg{fill:#ffc657}
+.decor [aria-pressed=true]::after{content:'✓';margin-left:auto}

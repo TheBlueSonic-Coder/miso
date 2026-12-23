@@ -13,7 +13,7 @@ import {timeText,period} from './summer.js';
 import {hint} from './neighbours.js';
 import {service} from './piazza.js';
 import {birdHours} from './wildlife.js';
-import {tailoring} from './home-ui.js';
+import {tailoring,loftMenu} from './home-ui.js';
 import {dyes,canWear,dyeSample} from './looks.js';
 import {fileShelf} from './saves.js';
 import {album,shellChoice} from './diary.js';
@@ -499,7 +499,8 @@ export function showMenu(S,menu,save,home,reset){
  if(!mode){$('#world').focus({preventScroll:true});return}
  p.className=mode;p.innerHTML='<button id="close" aria-label="Close" class="close">×</button>';p.scrollTop=0;
  const sound=()=>S.sound?'Sound on':'Sound off';
- if(mode==='fabric')tailoring(S,p);
+ if(mode==='loft')loftMenu(S,p,menu);
+ else if(mode==='fabric')tailoring(S,p);
  else if(mode==='actions')actions(S,p);
  else if(mode==='giveShell')shellChoice(S,p,menu);
  else if(mode==='memories'||mode==='treasures')album(S,p,menu);

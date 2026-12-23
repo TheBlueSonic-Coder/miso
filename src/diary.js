@@ -26,7 +26,7 @@ const hints={
 const button=(id,label,main=false)=>'<button id="'+id+'" class="action'+(main?' main':'')+'">'+label+'</button>';
 export function album(S,p,menu){
  const m=S.memories,has=k=>m.marks.includes(k),pocket=S.pocket,near=pocket.storage(),open=S.paused==='treasures';
- const home=S.bond===4?'by the window inside Caffè Sole':'in Piazza del Sole beside the café';
+ const home=S.room?.id==='attic'?'by the door in La Soffitta':S.bond===4?'by the window inside Caffè Sole':'in Piazza del Sole beside the café';
  const go=id=>p.querySelector('#'+id);
  p.className='journal album';
  p.innerHTML+='<h1>'+(open?'Treasures':'Memories')+'</h1><div class="tabs"><button id="book">Friends</button><button id="memories">Memories</button><button id="treasures">Treasures</button></div>';
@@ -43,7 +43,7 @@ export function album(S,p,menu){
     '<div>'+badge(id,has(id))+'<span>'+(has(id)?stamps[id]:hint)+'</span></div>').join('')+'</div>';
  }else{
   const canTake=near&&!m.mouth;
-  p.innerHTML+='<p>'+(near?'Show up to three finds. A fourth replaces the oldest.': 'Visit the wicker basket '+home+' to arrange your finds.')+'</p>'+
+  p.innerHTML+='<p>'+(near?S.room?.id==='attic'?'Your own basket, shared with home. A fourth find replaces the oldest.':'Show up to three finds. A fourth replaces the oldest.': 'Visit the wicker basket '+home+' to arrange your finds.')+'</p>'+
    '<div class="shelfstrip">'+[0,1,2].map(i=>'<span>'+(m.shelf[i]?badge(m.shelf[i],true)+souvenirs[m.shelf[i]]:'Empty')+'</span>').join('')+'</div>'+
    '<div class="stripe">Little treasures <b>'+m.found.length+' / '+Object.keys(souvenirs).length+'</b></div>'+
    (m.found.length===0?'<p>Use Sniff under Actions to find a trail. Pick up a toy, then try meowing with your mouth full.</p>':m.found.map(id=>{

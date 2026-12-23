@@ -1,4 +1,5 @@
 import {T,PI,TAU,group,orb,box,cyl,line,ring,plane,painted,shade,wall,batch,sin,cos,lerp,clamp} from './engine.js';
+import {attic} from './soffitta.js';
 import {atelier} from './atelier.js';
 import {bakehouse} from './bakehouse.js';
 import {daylight,haze} from './summer.js';
@@ -49,6 +50,39 @@ function postcard(phase){
   }
  },448)
 }
+// Glimpse of the opposite lane through the small round opening. Keeping
+// this separate avoids putting the lighthouse on three sides of the loft.
+const lanes=[];
+function streetWindow(phase){
+ if(lanes[phase])return lanes[phase];
+ return lanes[phase]=painted(448,(q,w,h)=>{
+  q.fillStyle=['#65c9ff','#fa817b','#203057'][phase];q.fillRect(0,0,w,h);
+  const patch=(colour,x,y,u,v,r=5)=>{
+   q.fillStyle=colour;q.beginPath();q.roundRect(x,y,u,v,r);q.fill()
+  };
+  q.shadowBlur=5;q.shadowColor='#501d2459';q.shadowOffsetY=4;
+  for(const [x,y,c] of [[-59,153,'#ffc27b'],[172,101,'#ffc4a5'],[323,166,'#ed8557']]){
+   patch(c,x,y,191,386);
+   for(let j=0;j<8;j++)patch(j%2?'#be4636':'#dc5424',x-13+j*27,y-18,29,33,10);
+   for(let k=0;k<2;k++){
+    const z=y+56+143*k;
+    patch('#f6e5c0',x+52,z,87,88);
+    patch(phase===2?'#ffcc6b':'#334558',x+59,z+5,73,76);
+    patch('#fff6db',x+91,z,7,87);
+    for(const s of [24,135])for(let j=0;j<9;j++)patch('#17898d',x+s,z+10*j,32,11,3)
+   }
+  }
+  q.strokeStyle='#5c342c';q.lineWidth=5;
+  q.beginPath();q.moveTo(0,129);q.quadraticCurveTo(199,249,w,200);q.stroke();
+  for(let j=0;j<6;j++){
+   const y=185+29*Math.sin((j-1)*.65),x=j*72+12;
+   patch(['#ffe0b1','#1c8292','#df5644'][j%3],x,y,55,86,6);
+   patch('#ffc979',x+21,y-11,11,28);
+   patch('#fff6d4',x,y+66,55,6,3)
+  }
+  q.fillStyle=['#ffb24f0a','#ff9b6157','#1d124e8f'][phase];q.fillRect(0,0,w,h)
+ })
+}
 function windowSet(g,x,y,z,angle,w,h,sky){
  const a=group(g,x,y,z,angle,'wood');
  slab(a,oak,0,0,0,w+.34,h+.37,.149,.07);
@@ -64,7 +98,7 @@ function windowSet(g,x,y,z,angle,w,h,sky){
  rolled(a,wood,0,-h*.5-.087,.26,w+.49,.19,.612,.09,2);
  flowers(a,w*.434,-h*.5+.02,.342,.664)
 }
-function shell(g,id,W,D,H,sky){
+function shell(g,id,W,D,H,sky,lane){
  const attic=id==='attic',baker=id==='bakery';
  const colour=attic?0xffd39b:baker?0xffce92:0xffe3be;
  const trim=attic?wood:baker?0x249493:0x1a7482;
@@ -103,7 +137,7 @@ function shell(g,id,W,D,H,sky){
   for(const [h,b,c]of [[.12,.24,oak],[1.11,.139,wheat],[1.26,.07,salt],[5.98,.182,wood]])slab(a,c,0,h,.112,w*2,b,.193,.034);
   for(const s of [-1,1])slab(a,wood,s*(w-.14),3.7,.086,.26,7.46,.257,.053);
   if(i===2)door(a,0,.13,0,attic?'Il Forno':baker?'Cortile':'Piazza',baker?ruby:teal);
-  if(i===3)windowSet(a,1.92,3.59,.059,0,4.71,3.38,sky)
+  if(i===3)windowSet(a,1.92,3.59,.059,0,4.71,3.38,baker?sky:lane)
  }
  for(let j=-3;j<=3;j++)slab(g,oak,j*1.98,H-.22,0,.228,.431,D*2,.053);
  box(g,0xffeac7,0,H+.08,0,W*2+.1,.18,D*2+.1).castShadow=false;
@@ -139,7 +173,8 @@ function sunlight(a){
 export function furnish(id,centre,W,D,H){
  const scene=new T.Scene(),g=group(null,centre,0,0,0,'plaster'),live=group(scene,centre,0,0);
  const sky=new T.MeshBasicMaterial({map:postcard(0)});
- shell(g,id,W,D,H,sky);
+ const lane=id==='bakery'?null:new T.MeshBasicMaterial({map:streetWindow(0)});
+ shell(g,id,W,D,H,sky,lane);
  const cloud=sunlight(live);
  const sun=new T.DirectionalLight(0xffe4aa,2),light=new T.HemisphereLight(0xfff4e1,0xfac2a4,1.84);
  sun.position.set(centre+12,9,5);sun.target.position.set(centre,0,0);sun.castShadow=true;
@@ -150,12 +185,13 @@ export function furnish(id,centre,W,D,H){
  lamp.position.set(centre+(id==='bakery'?-3.2:0),id==='bakery'?2.36:4.3,-2.22);
  scene.add(light,sun,sun.target,lamp);
  const solid=(x,z,w,d,h,b=0,kind='solid')=>wall(centre+x,z,w,d,h,b,kind);
- const parts={g,live,solid,centre};
- const decorate=id==='bakery'?bakehouse(parts):id==='tailor'?atelier(parts):()=>{};
+ const parts={g,live,solid,centre,sky,lane};
+ const decorate=id==='bakery'?bakehouse(parts):id==='tailor'?atelier(parts):attic(parts);
  batch(g,scene);
  return {scene,update(hour,camera,cat,t,S,dt){
   const lightState=daylight(hour),{day,warm,night}=lightState;
-  sky.map=postcard(night>.69?2:warm>.39?1:0);
+  const phase=night>.69?2:warm>.39?1:0;
+  sky.map=postcard(phase);if(lane)lane.map=streetWindow(phase);
   sky.color.setRGB(.78+.22*day,.79+.21*day,.93-.18*warm);
   temperature(sun.color.setHex(0xffe3ac));temperature(light.color.setHex(0xfff3e0),.85);
   sun.intensity=(.45+day*1.91+warm*.37)*look.sun/100;

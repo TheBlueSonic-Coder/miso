@@ -688,7 +688,7 @@ S.motion=()=>{
 };
 S.workshop=installWorkshop(S,menu,toast);
 bindControls(S,menu,interact,meow,beginJump,finishJump,stopCharge);
-const duration={...gestures,sniff:2.1,bat:.65,sit:Infinity,wave:2.72,roll:3.16,wash:3.78,knead:4.5,scratch:3.42,blink:1.33,stretch:2.88};
+const duration={...gestures,window:15,sniff:2.1,bat:.65,sit:Infinity,wave:2.72,roll:3.16,wash:3.78,knead:4.5,scratch:3.42,blink:1.33,stretch:2.88};
 function rearView(){
  S.portrait=false;S.yaw=cat.yaw;S.pitch=.247;S.zoom=5.24
 }
@@ -1080,7 +1080,8 @@ function view(dt){
  const snuggle=cat.gesture?.bump||0,pal=S.companion;
  const above=nap>0&&cat.y>=gallery&&cat.z< -76?Math.min(1,cat.rest||0):0;
  const cx=(pal?lerp(cat.x,pal.x,.5*snuggle)-pillowGap*above:cat.x)-.406*tug,cz=pal?lerp(cat.z,pal.z,.5*snuggle):cat.z;
- const base=(S.portrait?S.framing.lift-.384*lower:tucked?.97:1.27)+cameraY-.287*tug-.34*above;
+ const curled=S.indoors&&S.room.id!=='cafe'&&!S.portrait?cat.rest||0:0;
+ const base=(S.portrait?S.framing.lift-.384*lower:tucked?.97:1.27)+cameraY-.287*tug-.34*above-.579*curled;
  const gable=!S.indoors&&cat.z< -67&&cat.z> -76&&cat.x>36.67&&cat.x<45.3&&cat.y<4;
  const grotto=!S.portrait&&inCave(cat)?clamp((-.1-66.43-cz)*1.47,0,1):0;
  const elevation=lerp(pitch+.08,Math.min(.103,pitch),grotto);
@@ -1102,7 +1103,7 @@ function view(dt){
  camera.position.set(cx+sx*camDist*flat,S.indoors?Math.min(h,ceiling-.57):h,cz+sz*camDist*flat);
  const compose=S.portrait&&cat.trick==='sit'?S.framing.offset*(1-nearWall):0;
  const insideRoom=S.indoors&&S.room.id!=='cafe';
- const framing=insideRoom?.922:closePort&&!tucked?1.34:.718;
+ const framing=insideRoom?.922-.387*curled:closePort&&!tucked?1.34:.718;
  const tilt=insideRoom?Math.max(nearWall,clamp((4.53-camDist)/1.81,0,1)):Math.max(grotto,nearWall);
  camera.rotation.set(-lerp(pitch,Math.atan2(camera.position.y-cat.y-framing,camDist*flat),tucked?1:tilt),yaw+compose,0,'YXZ');
  camera.updateMatrixWorld()
@@ -1290,7 +1291,7 @@ function animate(dt,t){
     drift.rotation.set(.047+roll*(.58+.992*sin(w.age*9)),.58+w.fall*5.981,.07+roll*7.19)
    }
    if(a.trick!=='sniff')a.noseFocus=null;
-   a.attention=a.noseFocus||a.petal?.point||(S.portrait||a.hiding||a.inBasket?camera.position:focus||camera.position);
+   a.attention=court.watch&&a.trick==='window'?court.watch:a.noseFocus||a.petal?.point||(S.portrait||a.hiding||a.inBasket?camera.position:focus||camera.position);
    a.curious=!a.petal&&!!focus&&!S.portrait&&!a.hiding;
    if(a.curious&&focus.action==='sniff'&&dist(focus)<focus.r&&idleTime>3&&idleTime<4.68)a.autoTrick='sniff';
   }else{

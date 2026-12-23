@@ -2,7 +2,7 @@ import {T,move,floorAt,PI,sin,cos,clamp,lerp,group,shade,scene,v,orb} from './en
 import {poseTime} from './animation.js';
 import {startTrail} from './friends.js';
 import {outdoorPaths,islandPaths,walkPath,indoorPaths} from './streets.js';
-import {roomsNear} from './addresses.js';
+import {roomsNear,loftDisplay} from './addresses.js';
 import {mouseHole,inCave} from './faro.js';
 import {souvenirs,stamp} from './memories.js';
 import {toyModel,displayModel,threadPieces,radius,wool} from './pocket-art.js';
@@ -32,8 +32,9 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
  const mouth=v(),up=new T.Vector3(0,1,0);
  let visitToy=null;
  let firstLook=false,grip=null,pass=null,basketIsHere=false,olivePlay=0,proposal=null;
- const home=()=>S.bond===4?windowDisplay:piazzaDisplay;
- const storage=()=>S.indoors===(S.bond===4)&&close(cat,home(),2.179,1.51);
+ const home=()=>S.room?.id==='attic'?loftDisplay:S.bond===4?windowDisplay:piazzaDisplay;
+ const inHome=()=>home()===loftDisplay||S.indoors===(S.bond===4)&&roomsNear(cat.x,home().x);
+ const storage=()=>inHome()&&close(cat,home(),2.179,1.51);
  const available=a=>a!==visitToy&&a.room===S.indoors&&roomsNear(cat.x,a.x)&&!a.away&&!belongs(S.memories,a.id)&&a.id!==S.memories.mouth&&!S.memories.shelf.includes(a.id);
  const nearest=()=>{
   let best,d=1.885;
@@ -266,7 +267,7 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
  function draw(stage,t){
   if(layer.parent!==stage)stage.add(layer);
   const m=S.memories,h=home();
-  basketIsHere=S.indoors===(S.bond===4)&&dist(cat,h)<17.41;
+  basketIsHere=inHome()&&dist(cat,h)<17.41;
   display.visible=contact.visible=basketIsHere;
   if(basketIsHere){
    display.position.set(h.x,h.y,h.z);
@@ -284,7 +285,7 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
    let x=a.x,z=a.z,y=a.y+r,spin=wool(id)?a.spin:0,roll=wool(id)?a.roll:0,angle=a.angle,room=a.room,base=true,scale=1;
    if(index>=0){
     x=h.x+(index-(m.shelf.length-1)*.5)*.457;y=h.y+.504+.837*r;z=h.z;
-    room=h===windowDisplay;angle=-.1;scale=.834;base=false
+    room=h!==piazzaDisplay;angle=-.1;scale=.834;base=false
    }else if(id==='mouse'&&m.marks.includes('mouse')){
     const play=olivePlay>0,atTree=olive.z> -10.44&&olive.z<-.212&&olive.x>21.367&&olive.sleeping;
     const buddy=play||atTree;

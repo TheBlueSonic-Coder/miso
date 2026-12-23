@@ -422,7 +422,7 @@ export class Cat{
   const hold=stepped&&this.poseStamp===t;
   this.poseStamp=stepped?t:null;
   const speed=this.speed,pace=sat(speed/2.93),fast=smooth(4.6,7.25,speed),creep=this.stalk||0;
-  const active=this.trick||this.autoTrick||'',phase=this.trickTime||0;
+  const action=this.trick||this.autoTrick||'',active=action==='window'?'sit':action,phase=this.trickTime||0;
   const airborne=Math.abs(this.vy)>.25&&!this.climb,climb=this.climb||0;
   const still=!airborne&&!climb&&!this.route&&!this.sleeping&&speed<.22;
   const blend=1-Math.exp(-dt*10);

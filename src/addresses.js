@@ -30,16 +30,17 @@ export function courtLand(x,z,r){
  return a>=-40
 }
 export const local=(id,x,z,y=0)=>({x:centres[id]+x,z,y});
+export const loftDisplay=local('attic',4.19,3.757,.853);
 const arch=(label,target,p,r=1.68)=>({action:'door',label,target,r,...p});
 export const doorways={
  outside:[arch('Enter Il Forno','bakery',ovenDoor,1.43),arch('Visit Aldo’s workshop','tailor',stitchDoor,1.09),
           arch('Squeeze through the shutter','attic',canvasEdge,1.36),arch('Slip through the skylight','skylight',ovenRoof,1.36)],
  bakery:[arch('Out to the courtyard','street',local('bakery',0,5.56),1.87),
-         arch('Climb to La Soffitta','stairs',local('bakery',5.24,-3.55),1.87)],
+         arch('Climb to La Soffitta','stairs',local('bakery',5.24,-4.078,.94),2.359)],
  tailor:[arch('Back to the piazza','piazza',local('tailor',0,5.56),1.94)],
  attic:[arch('Back to the bakery','down',local('attic',0,5.56),1.98),
         arch('Slip onto the awning','awning',local('attic',-5.78,-1.27),1.52),
-        arch('Climb to the roof','roof',local('attic',5.29,-3.65),1.77)]
+        arch('Climb to the roof','roof',local('attic',5.29,-3.65),1.916)]
 };
 function landing(id,x,z,yaw,dx,dz,y=0,fy=y){
  const u=x+(centres[id]||0);

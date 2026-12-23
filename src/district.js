@@ -3,6 +3,7 @@
 import {PI,clamp,sin,cos,camera} from './engine.js';
 import {local,ovenDoor,basketLane,canvasEdge,inCourt} from './addresses.js';
 import {flourTracks} from './flour.js';
+import {quilt,curlFriend,chest,lookout} from './soffitta.js';
 import {sewing,curtain,blankets,tin,tape} from './atelier.js';
 import {newReel,batReel,rollStep} from './haberdashery.js';
 import {swatches} from './dollhouse.js';
@@ -21,12 +22,15 @@ export const roomsAt={
   spot(curtain,'curtain','Hide behind the curtain',2.371),
   spot(blankets,'blankets','Knead the blankets',2.155),
   spot(tin,'tin','Rattle the button tin',2.359),
-  spot(tape,'tape','Paw at the tape',1.925)],attic:[]
+  spot(tape,'tape','Paw at the tape',1.925)],
+ attic:[spot(quilt,'quilt','Curl up on the quilt',2.447),
+  spot(chest,'chest','Decorate the attic',2.371),
+  spot(lookout,'window','Watch the bay',1.801)]
 };
 export function district(S,tools){
  const {cat:c}=S,{toast,save,sound,leap,rest,burst,together,share,menu,say}=tools;
  const tracks=flourTracks(S);
- const d={mouse:0,powder:0,roll:newReel(),measure:0,rattle:0,stitch:0};
+ const d={watch:{...lookout,y:3.91},mouse:0,powder:0,roll:newReel(),measure:0,rattle:0,stitch:0};
  const pose=(key,aim)=>{
   c.petted=null;c.speed=0;c.trick=key;c.idle=c.trickTime=0;
   if(aim)c.yaw=face(c,aim)
@@ -51,6 +55,8 @@ export function district(S,tools){
    const p=id==='bakery'?flourPaws:firstMark;
    if((!id||id==='bakery')&&dist(c,p)<1.352&&(!near||near===S.companion))return spot(p,'prints','Sniff the tiny pawprints')
   }
+  if(id==='attic'&&near?.key==='window'&&c.trick==='window')return null;
+  if(id==='attic'&&near?.key==='quilt'&&dist(c,lookout)<1.86)return roomsAt.attic[2];
   if(id==='tailor'&&c.y<.564&&dist(c,d.roll)<1.864&&(!near||near===S.companion||dist(c,d.roll)<dist(c,near)*1.12)){
    return spot(d.roll,'bobbin','Bat the bobbin')
   }
@@ -62,6 +68,9 @@ export function district(S,tools){
  function use(a){
   const staff=S.staff[S.room?.id==='tailor'?1:0];
   switch(a.key){
+   case 'window':leap(a.key,lookout);break;
+   case 'quilt':leap(a.key,quilt);break;
+   case 'chest':menu('loft');break;
    case 'bobbin':
     pose('bat',a);c.pat=.554;sound('boop');batReel(d.roll,c);
     S.yaw=c.yaw+(camera.aspect<1?.383:.807);S.pitch=.554;share('play');break;
@@ -96,6 +105,14 @@ export function district(S,tools){
   }
  }
  function landed(key){
+  if(key==='window'){
+   c.yaw=0;S.yaw=.121;S.pitch=.098;pose('window');
+   sound('rustle');return
+  }
+  if(key==='quilt'){
+   c.yaw=2.773;S.yaw=.093;S.pitch=.348;S.zoom=camera.aspect<1?5.361:4.418;
+   rest(curlFriend,14);return
+  }
   if(key==='curtain'){
    c.hiding=true;c.yaw=-1.417;S.yaw=1.622;S.pitch=.306;
    sound('rustle');toast('Try Peek in Actions. Move to slip out.','paw',2.25);return
