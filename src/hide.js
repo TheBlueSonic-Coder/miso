@@ -31,7 +31,8 @@ export const hideouts={
   nook('awning',pt(-40.675,10.75),pt(-43.26,11.029)),
   nook('flowerpot',pt(-40.69,18.677),pt(-41.924,18.071))],
  figs:[nook('fig tree',pt(-42.61,34.744),pt(-42.862,35.946)),
-  nook('cypress',pt(-37.142,36.361),pt(-36.34,34.926))],
+  nook('cypress',pt(-37.142,36.361),pt(-36.34,34.926)),
+  nook('garden bench',pt(-39.371,36.463),pt(-38.941,37.83))],
  port:[nook('fish basket',pt(-42.515,-.177),hamper),nook('fish crates',pt(-42.025,2.643),pt(-43.543,1.447))]
 };
 export function playArea(S){
@@ -84,8 +85,10 @@ export function hideAndSeek(S,{sound,toast,say,save,share,burst,leap,together,me
   if(!a||active()||!options().includes(a))return;
   room=S.room;places=hideouts[playArea(S)];
   if(!places)return;
-  f=a;together();
-  const available=places.filter(p=>f===S.kitten||S.kitten.absent||dist(S.kitten,p.den)>1.3);
+  // Keep a turn for each player while the kitten naps at the fig tree.
+  const available=places.filter(p=>a===S.kitten||S.kitten.absent||dist(S.kitten,p.den)>1.3);
+  if(available.length<2){toast('That spot is taken. Try the next room.','paw');return}
+  f=a;together();S.district.kitten.release(f);
   const index=(S.court.rounds+f.id+S.day)%available.length;
   chosen=available[dist(c,available[index].den)<2.791?(index+1)%available.length:index];
   Object.assign(f,{trick:'',trickTime:0,sleeping:false,hiding:false,reply:0,nestled:0,autoTrick:'',speed:0,bunting:false});

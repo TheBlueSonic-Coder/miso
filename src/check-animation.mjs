@@ -126,7 +126,7 @@ export function checkAnimation(game){
  }
  for(const build of [0,1,2])for(const step of [true,false]){
   const a=new Cat(0,0,9,1,{...defaults,build},new T.Scene());
-  for(const key of ['loaf','belly','crab','rub','dab','shake','peek','bump','pounce','chatter','sniff']){
+  for(const key of ['loaf','belly','crab','rub','dab','shake','peek','bump','pounce','chatter','sniff','bow','window','knead','blink']){
    for(let i=0;i<74;i++){
     a.trick=i<55?key:'';a.speed=i<55?0:3.96;a.trickTime=i/30;
     a.animate(1/30,i/30,step);a.root.updateMatrixWorld(true);
@@ -136,7 +136,7 @@ export function checkAnimation(game){
    }
   }
  }
- console.log('Eleven C11 behaviours and interruptions kept all paws, ears and heads finite in every build and animation mode.');
+ console.log('Fifteen behaviours and interruptions kept all paws, ears and heads finite in every build and animation mode.');
  const held=hero(),smooth=hero(),angles=new Set(),roots=new Set(),smoothEyes=new Set();
  const tip=cat=>{
   const p=cat.tail.mesh.geometry.attributes.position;

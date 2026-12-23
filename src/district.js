@@ -60,6 +60,7 @@ export function district(S,tools){
    const p=id==='bakery'?flourPaws:firstMark;
    if((!id||id==='bakery')&&dist(c,p)<1.352&&(!near||near===S.companion))return spot(p,'prints','Sniff the tiny pawprints')
   }
+  if(kitten.frame&&near===S.companion)near=null;
   const offer=kitten.offer();
   if(offer&&(!near||near===S.companion||S.court.story<4&&near.action!=='door'||near.key==='basket'&&dist(c,offer)<1.164))return offer;
   if(id==='attic'&&near?.key==='window'&&c.trick==='window')return null;

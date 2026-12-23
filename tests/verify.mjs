@@ -20,6 +20,9 @@ assert.match(page,/openWorkshop/);
 assert.match(page,/porto-miao-clay-focus-1/);
 assert.match(page,/porto-miao-clay-animation-1/);
 assert.match(page,/stopMotion/);
+for(const label of ['Farina','Cortile dei Gatti','Il Forno','La Soffitta','Fig Stitch','Sun Stitch']){
+ assert.ok(page.includes(label),label)
+}
 assert.ok(Buffer.byteLength(page)<1500000,'Keep the complete clay build under 1.5 MB.');
 assert.doesNotMatch(page,/<(?:link|img|audio|iframe|video)\b[^>]*(?:href|src)=["']https?:/i);
 assert.match(page,/porto-miao-clay-c5/);

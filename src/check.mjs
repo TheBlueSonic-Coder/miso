@@ -1,5 +1,6 @@
 import {build} from 'esbuild';
 import {checkBeach,checkBeachActions,checkBeachDay} from './check-beach.mjs';
+import {checkCourt} from './check-court.mjs';
 import {checkClay} from './check-clay.mjs';
 import {checkFaro} from './check-faro.mjs';
 import {checkScenery} from './check-scenery.mjs';
@@ -9,7 +10,7 @@ import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
-const src=await build({absWorkingDir:process.cwd(),stdin:{contents:"export * from './island-wildlife.js';export * from './faro-friend.js';export * from './trail.js';export * from './gestures.js';export * from './collection.js';export * from './outings.js';export * from './memories.js';export * from './finds.js';export * from './keeper.js';export * from './faro.js';export * from './isola.js';export * from './passage.js';export * from './beach-day.js';export * from './beach-play.js';export * from './tracks.js';export * from './shore.js';export * from './distance.js';export * from './animation.js';export * from './petal.js';export * from './focus.js';export * from './sculpt.js';export * from './lettering.js';export * from './clay.js';export * from './clay-settings.js';export * from './motion.js';export * from './world.js';export * from './engine.js';export * from './roofs.js';export * from './friends.js';export * from './summer.js';export * from './neighbours.js';export * from './residents.js';export * from './cats.js';export * from './looks.js';export * from './saves.js';export * from './studio.js';export * from './cafe.js';export * from './curiosity.js';export * from './streets.js';export * from './routines.js';export * from './piazza.js';export * from './wildlife.js';export * from './express.js';export * from './promenade.js';export * from './quayside.js';export * from './port-props.js';export * from './shore-wildlife.js';export * from './greengrocer.js';export * from './soundscape.js';",resolveDir:process.cwd()},write:false,bundle:true,platform:'node',format:'cjs',plugins:[{
+const src=await build({absWorkingDir:process.cwd(),stdin:{contents:"export * from './addresses.js';export * from './district.js';export * from './court-book.js';export * from './farina.js';export * from './hide.js';export * from './rooms.js';export * from './island-wildlife.js';export * from './faro-friend.js';export * from './trail.js';export * from './gestures.js';export * from './collection.js';export * from './outings.js';export * from './memories.js';export * from './finds.js';export * from './keeper.js';export * from './faro.js';export * from './isola.js';export * from './passage.js';export * from './beach-day.js';export * from './beach-play.js';export * from './tracks.js';export * from './shore.js';export * from './distance.js';export * from './animation.js';export * from './petal.js';export * from './focus.js';export * from './sculpt.js';export * from './lettering.js';export * from './clay.js';export * from './clay-settings.js';export * from './motion.js';export * from './world.js';export * from './engine.js';export * from './roofs.js';export * from './friends.js';export * from './summer.js';export * from './neighbours.js';export * from './residents.js';export * from './cats.js';export * from './looks.js';export * from './saves.js';export * from './studio.js';export * from './cafe.js';export * from './curiosity.js';export * from './streets.js';export * from './routines.js';export * from './piazza.js';export * from './wildlife.js';export * from './express.js';export * from './promenade.js';export * from './quayside.js';export * from './port-props.js';export * from './shore-wildlife.js';export * from './greengrocer.js';export * from './soundscape.js';",resolveDir:process.cwd()},write:false,bundle:true,platform:'node',format:'cjs',plugins:[{
  name:'test',setup(b){b.onLoad({filter:/engine\.js$/},args=>({contents:fs.readFileSync(args.path,'utf8')
  .replace(/export const renderer=.*;/,'export const renderer={shadowMap:{},capabilities:{maxTextureSize:1024,getMaxAnisotropy:()=>2}};')
  .replace(/const el=document\.createElement.*?;\s*const tex=new T.CanvasTexture\(el\);/s,'const tex=new T.Texture();')}))}
@@ -18,6 +19,7 @@ let mod={exports:{}};Function('module','exports',src.outputFiles[0].text)(mod,mo
 const {blocks,onLand,inside,catData,fishData,spots,buildTown,floorAt,move}=mod.exports;
 checkAnimation(mod.exports);
 const walkers=mod.exports.createPeople(),patrons=mod.exports.createCustomers(),visitors=mod.exports.beachGuests();buildTown(walkers,patrons,visitors,mod.exports.neighboursOut());
+if(process.argv.includes('--court')){checkCourt(mod.exports);process.exit(0)}
 if(process.argv.includes('--island')){
  checkFaro(mod.exports);process.exit(0)
 }
@@ -616,3 +618,4 @@ console.log('Each legacy key, fallback order, malformed slots, three active slot
 }
 checkClay(mod.exports);
 checkFaro(mod.exports);
+checkCourt(mod.exports);

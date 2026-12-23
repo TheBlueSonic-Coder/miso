@@ -10,6 +10,8 @@ export function canopyHeight(x){
  return 3.64-.641*t-.109*Math.sin(Math.PI*t)
 }
 export const canvasEdge={x:-43.1,z:12.52,y:canopyHeight(-43.1)};
+// An open stretch beyond Farina for a walking companion to land on.
+export const canvasFriend={...canvasEdge,z:16.612};
 export const ovenRoof={x:-46.47,z:14.33,y:7.15+.35+6.15*.139-.281*.81};
 export const names={cafe:'Caffè Sole',bakery:'Il Forno',tailor:'Aldo’s Workshop',attic:'La Soffitta'};
 export const anchors={bakery:ovenDoor,tailor:stitchDoor,attic:canvasEdge};
@@ -55,7 +57,7 @@ export const landings={
  down:landing('bakery',3.62,-1.64,Math.PI*.82,-2.27,.29),
  street:landing('',-42.37,16.53,-Math.PI*.61,1.57,1.94),
  piazza:landing('',-3.28,1.94,-Math.PI*.57,.44,2),
- awning:landing('',canvasEdge.x,canvasEdge.z,-Math.PI*.5,0,2.15,canvasEdge.y),
+ awning:landing('',canvasEdge.x,canvasEdge.z,Math.PI*.884,0,canvasFriend.z-canvasEdge.z,canvasEdge.y),
  roof:landing('',ovenRoof.x,ovenRoof.z,-Math.PI*.5,0,2.06,ovenRoof.y)
 };
 export const hints={

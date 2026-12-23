@@ -9,13 +9,15 @@ import assert from 'node:assert/strict';
 
 process.chdir(fileURLToPath(new URL('..',import.meta.url)));
 const digest=()=>createHash('sha256').update(readFileSync('outputs/clay/Porto Miao.html')).digest('hex');
-const game=digest(),root='work/qa-clay-c11/'+game.slice(0,10);
+const game=digest(),root='work/qa-clay-c12/'+game.slice(0,10);
 const checks=[];
 function run(group,name,args='',file='cafe.mjs',capture=group==='port'){
  checks.push({group,name,file,args:['--native',...args.split(' ').filter(Boolean)],capture})
 }
 // Travel via actual controls. Imported day-and-friend fixtures use the
 // normal save picker and a fresh offline browser profile for each walk.
+run('court','courtyard','','courtyard.mjs',true);
+run('court','courtyard-touch','--touch --stop-motion','courtyard.mjs',true);
 for(const [name,args] of [
  ['high','--measure --views --high'],['eco','--measure --views --eco'],
  ['summer','--journey'],['reunion','--rescue --sniff --grove --large --high'],
@@ -83,7 +85,7 @@ for(const [name,args] of [
  ['dusk','--sunset --large'],['dusk-touch','--sunset --touch --eco --quick --stop-motion'],
  ['study','--study'],['harbour','--harbour'],['sculpt','--sculpt']
 ])run('scenery',name,'--clay '+args);
-for(const suffix of ['c9','c81','c8','c78','c7','c6','c51','c5']){
+for(const suffix of ['c10','c9','c81','c8','c78','c7','c6','c51','c5']){
  const old='outputs/clay-'+suffix+'/Porto Miao.html';
  if(existsSync(old))checks.push({group:'archive',name:'from-'+suffix,file:'upgrade.mjs',args:['--native',old]})
 }
@@ -95,9 +97,9 @@ run('graphics','auto-1920','--desktop --trace','offline.mjs');
 checks.push({group:'graphics',name:'software',file:'offline.mjs',args:[]});
 assert.equal(new Set(checks.map(c=>c.name)).size,checks.length);
 const selected=process.argv.slice(2);
-if(!selected.length)selected.push('island','port','core');
+if(!selected.length)selected.push('court','island','port','core');
 const plan=checks.filter(c=>selected.includes(c.group)||selected.includes(c.name)||selected.includes('all'));
-assert.ok(plan.length,'Choose island, port, core, beach, coast, scenery, archive, graphics, all or a check name');
+assert.ok(plan.length,'Choose court, island, port, core, beach, coast, scenery, archive, graphics, all or a check name');
 mkdirSync(root,{recursive:true});
 const results=join(root,'checks.json');
 const report=existsSync(results)?JSON.parse(readFileSync(results)):{game,checks:{}};

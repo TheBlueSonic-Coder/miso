@@ -46,7 +46,8 @@ export function board(p,title,x,y,z,w,colour='#116672',ink='#fff0c8'){
   ctx.fillText(title,n/2,f/2+3,n-38)
  },136);
  slab(g,oak,0,0,0,w+.138,h+.149,.177,.081,1);
- plane(g,new T.MeshLambertMaterial({map}),0,0,.093,w,h);
+ // Keep the lettering just over the highest point in the hand-pressed wood.
+ plane(g,new T.MeshLambertMaterial({map}),0,0,.106,w,h);
  return g
 }
 function portico(){

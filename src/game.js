@@ -270,7 +270,7 @@ function farewell(quiet=false,automatic=false){
  if(S.sailing&&!quiet){toast('Say goodbye back on shore.','paw');return}
  const c=S.companion;if(!c)return;
  if(court.game.friend===c)court.game.stop();
- walks.cancel(c);leaveTrail(c);S.companion=null;resumeDay(c);
+ court.kitten.release(c);walks.cancel(c);leaveTrail(c);S.companion=null;resumeDay(c);
  if(S.indoors){
   if(automatic){
    c.path=indoorPaths(c.x).path(c,S.room.exit,cat);c.leavingCafe=true;c.doorTime=0
@@ -448,6 +448,7 @@ function throughDoor(destination){
  arrive(cat,S.companion,indoors,p);
  // Look along the terrace on the way out, clear of Sofia's lunch tables.
  S.yaw=destination===false?-.225:p.yaw;S.pitch=indoors?.154:.247;S.zoom=indoors?5.39:5.24;
+ if(destination==='awning')awningView(1);
  cameraY=cat.y;camDist=indoors?4.6:4.5;
  playSound('chime');
  $('#toast').hidden=true;
@@ -795,7 +796,14 @@ S.action=key=>{
  if(['knead','wash','blink','scratch'].includes(key))playSound('purr');
  if(key==='wave'){cat.call=.55;playSound('meow');if(friend===S.companion)together()}
 };
+function awningView(f){
+ // Look along the canopy instead of straight into the wall behind the cat.
+ S.yaw=turn(S.yaw,1.086,f);
+ S.pitch=lerp(S.pitch,.291,f);
+ S.zoom=lerp(S.zoom,camera.aspect<1?6.32:4.95,f)
+}
 function routeStep(dt){
+ if(cat.route.target===canvasEdge)awningView(Math.min(1,dt*5.83));
  const {kind,cosy,target,carton,quay,lighthouse,ridge,houseAction,slip}=cat.route;
  if(slip)cat.squeeze=clamp((cat.route.elapsed-.142)*3.24,0,1);
  if(updateRoute(cat,dt)){
@@ -1012,7 +1020,7 @@ function ai(dt){
    c.greeting=false;
   }
   if(c===S.companion){
-   if(S.sailing||court.game.friend===c)continue;
+   if(S.sailing||court.game.friend===c||court.kitten.company(c,dt))continue;
    if(cat.trick==='bump'){
     nuzzle(c,cat,dt);
     if(cat.trickTime>1.073&&cat.trickTime-dt<=1.073)burst((cat.x+c.x)/2,cat.y+1.466,(cat.z+c.z)/2,'heart');
@@ -1113,14 +1121,22 @@ function view(dt){
  if(meeting<.001)meeting=0;
  let cx=(pal?lerp(cat.x,pal.x,.5*snuggle)-pillowGap*above:cat.x)-.406*tug,cz=pal?lerp(cat.z,pal.z,.5*snuggle):cat.z;
  if(meeting){cx=lerp(cx,S.kitten.x,meeting);cz=lerp(cz,S.kitten.z,meeting)}
+ const atWindow=!S.indoors&&!S.portrait&&cat.x< -41&&cat.y>2.28?
+  clamp(1.79-dist(canvasEdge)*1.8,0,1):0;
+ const waiting=atWindow&&court.kitten.place==='ledge'?atWindow:0;
+ if(waiting)cz+=waiting*.85;
+ const nest=cat.onQuilt&&!S.portrait?cat.rest||0:0;
+ const guest=nest&&!S.kitten.absent&&dist(S.kitten)<2.39;
+ if(nest)cx+=nest*(pal?(guest?-.119:-.766):guest? .569:0);
  const curled=S.indoors&&S.room.id!=='cafe'&&!S.portrait?cat.rest||0:0;
- const base=(S.portrait?S.framing.lift-.384*lower:tucked?.97:1.27)+cameraY-.287*tug-.34*above-.579*curled-.701*meeting;
+ const base=(S.portrait?S.framing.lift-.384*lower:tucked?.97:1.27)+cameraY-.287*tug-.34*above-.579*curled-.701*meeting-.517*atWindow;
  const gable=!S.indoors&&cat.z< -67&&cat.z> -76&&cat.x>36.67&&cat.x<45.3&&cat.y<4;
  const grotto=!S.portrait&&inCave(cat)?clamp((-.1-66.43-cz)*1.47,0,1):0;
  const elevation=lerp(pitch+.08,Math.min(.103,pitch),grotto);
  const dy=sin(elevation),flat=cos(elevation);
- const zoom=((S.indoors?Math.min(S.zoom,5.45):S.zoom)+snuggle*(camera.aspect<1?1.82:.56))/Math.cos(.327);
- const max=viewDistance(meeting?{x:cx,y:cat.y,z:cz}:cat,base,sx*flat,dy,sz*flat,zoom*(1-.29*grotto-(camera.aspect<1?.155:.267)*tug),!!S.port.ride,tucked);
+ const extra=nest&&camera.aspect<1?nest*(guest&&pal?1.848:(guest||pal)? .755:0):0;
+ const zoom=((S.indoors?Math.min(S.zoom+extra,5.45+extra):S.zoom)+snuggle*(camera.aspect<1?1.82:.56))/Math.cos(.327);
+ const max=viewDistance(meeting||waiting?{x:cx,y:cat.y,z:cz}:cat,base,sx*flat,dy,sz*flat,zoom*(1-.29*grotto-(camera.aspect<1?.155:.267)*tug),!!S.port.ride,tucked);
  camDist=max<camDist?max:lerp(camDist,max,1-Math.exp(-dt*9));
  // A seated portrait starts higher and farther back. When a bathing
  // hut shortens the orbit, aim down early enough to keep both eyes in
@@ -1186,7 +1202,7 @@ function aimJump(){
 }
 function hud(dt,t){
  aimJump();
- const status=cat.hiding?'Hiding':cat.carrying?'Carrying':cat.trick==='sniff'?'Sniffing':S.prowl?'Prowling':S.dash>0?'Zoomies':nap>0?'Napping':cat.trick==='sit'?'Sitting':'Actions';
+ const status=cat.trick==='knead'?'Kneading':cat.trick==='window'?'Watching':cat.hiding?'Hiding':cat.carrying?'Carrying':cat.trick==='sniff'?'Sniffing':S.prowl?'Prowling':S.dash>0?'Zoomies':nap>0?'Napping':cat.trick==='sit'?'Sitting':'Actions';
  const tag=$('#actName');
  if(tag.textContent!==status)tag.textContent=status;
  $('#acts').classList.toggle('inUse',status!=='Actions');

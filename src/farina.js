@@ -1,7 +1,8 @@
 // Farina is a visitor. She never occupies one of the six friendship
 // slots and never takes the place of the cat already walking with Miso.
-import {cos,sin,clamp,camera} from './engine.js';
-import {basketLane,canvasEdge,ovenDoor,inCourt,local} from './addresses.js';
+import {cos,sin,camera} from './engine.js';
+import {basketLane,canvasEdge,canvasFriend,ovenDoor,inCourt,local} from './addresses.js';
+import {startTrail} from './friends.js';
 import {foot} from './courtyard.js';
 import {quilt,curlKitten} from './soffitta.js';
 import {nest} from './bakehouse.js';
@@ -12,7 +13,7 @@ const basket={...basketLane,y:.354};
 const stop=(x,z,y=0)=>({x,z,y});
 const lane=stop(-36.257,17.693),turn=stop(-41.658,16.895);
 const lead=[stop(-38.79,17.659),turn,stop(-41.634,13.611),stop(-41.718,11.297)];
-const ledge=stop(-43.1,13.896,canvasEdge.y);
+const ledge=stop(canvasEdge.x,canvasEdge.z+1.983,canvasEdge.y);
 const figs=stop(-41.737,35.74),kitchen=local('bakery',3.538,2.089);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const aim=(a,b)=>Math.atan2(a.x-b.x,a.z-b.z);
@@ -35,7 +36,69 @@ const places={
 export function farina(S,{discover,pose,sound,toast,say,burst,together}){
  const c=S.cat,k=S.kitten;
  let where='',quiet=0,blink=0,look=0,talk=0,index=0,wait=0,play=0,follow=0,next=0;
- let awake=0,stay=false,area=null,frame=0,pan=0;
+ let awake=0,stay=false,area=null,frame=0,pan=0,watcher=null;
+ function release(friend=watcher){
+  if(!friend||friend!==watcher)return;
+  watcher=null;friend.trick='';friend.path=null;
+  if(friend.route?.target===canvasFriend){
+   Object.assign(friend,canvasFriend);friend.route=null;friend.vy=0
+  }
+  if(friend===S.companion)startTrail(friend,c)
+ }
+ // On the narrow canopy the usual side step can put a friend on top of
+ // the kitten. Use a separate arc and keep the middle stretch free.
+ function canopy(friend,dt){
+  if(friend.route?.target===canvasFriend){
+   if(updateRoute(friend,dt))friend.speed=0;
+   return true
+  }
+  if(id()||c.x> -41||c.y<1.54||friend.climb||friend.route||distance(c,canvasEdge)>1.26||
+     !(where==='ledge'||S.court.story===4||S.court.story===5))return false;
+  if(distance(friend,canvasEdge)>6.75||friend.y>4.2)return false;
+  if(watcher!==friend){
+   watcher=friend;friend.beside=friend.track=friend.path=null;
+   friend.sleeping=false;friend.routinePose=friend.trick='';
+   if(distance(friend,canvasFriend)>.2||friend.y<2.64){
+    const point=stop(friend.x,friend.z,friend.y);
+    startRoute(friend,{kind:'leap',point,target:canvasFriend});
+    friend.route.arc=friend.y<1?1.569:.783;
+    return true
+   }
+  }
+  friend.speed=0;friend.trick='sit';
+  friend.yaw=mixYaw(friend.yaw,aim(friend,c),Math.min(1,dt*8));
+  return true
+ }
+ // Give a walking friend a seat off the sight line during the first blink.
+ function company(friend,dt){
+  if(canopy(friend,dt))return true;
+  if(frame<=0||id()||c.speed>.3||k.absent||friend.climb||friend.y>.36||distance(friend,c)>6.3){
+   release(friend);
+   return false
+  }
+  if(watcher!==friend){
+   const map=outdoorPaths();
+   const nooks=[stop(-40.971,17.15),stop(-41.726,16.03),stop(-34.972,15.439),stop(-37.617,19.161)];
+   const yaw=meetingYaw(),mx=(c.x+k.x)/2,mz=(c.z+k.z)/2;
+   const score=p=>{
+    // Project onto the camera’s horizontal axis around the two faces.
+    const side=Math.abs((p.x-mx)*cos(yaw)-(p.z-mz)*sin(yaw));
+    const crowded=distance(p,c)<2.18||distance(p,k)<2||side<2.45;
+    return (crowded?100:0)+distance(friend,p)-Math.min(side,3.65)
+   };
+   const spot=nooks.filter(p=>map.clear({x:p.x,z:p.z+.01},p)).sort((a,b)=>score(a)-score(b))[0];
+   if(!spot)return false;
+   watcher=friend;friend.path=map.path(friend,spot,c);
+   friend.sleeping=false;friend.routinePose='';friend.beside=friend.track=null
+  }
+  if(friend.path?.length){walkPath(friend,dt,4.38);friend.trick=''}
+  else{friend.speed=0;friend.trick='sit';friend.yaw=mixYaw(friend.yaw,aim(friend,k),Math.min(1,dt*8))}
+  return true
+ }
+ function meetingYaw(){
+  const turn=aim(c,k);
+  return turn+(sin(turn)<0?1:-1)*1.422
+ }
  function meet(){
   // A little three-quarter view keeps the smaller face out from behind Miso.
   if(S.court.story<4){frame=6.62;pan=.526}
@@ -133,7 +196,7 @@ export function farina(S,{discover,pose,sound,toast,say,burst,together}){
  }
  function localLife(dt,t){
   const h=S.hour,home=places[where].p;
-  const sleeping=awake<=0&&(where==='attic'&&(h>20||h<6||c.sleeping)||where==='bakery'&&h<6.91||where==='figs'&&h<17.41);
+  const sleeping=awake<=0&&(where==='attic'&&(h>20||h<6||c.sleeping||c.nestTurn)||where==='bakery'&&h<6.91||where==='figs'&&h<17.41);
   if(sleeping&&distance(k,home)<.81){k.sleeping=true;k.trick='';return}
   const gap=distance(k,home);
   if(gap>.064){
@@ -175,12 +238,11 @@ export function farina(S,{discover,pose,sound,toast,say,burst,together}){
  }
  function step(dt,t){
   if(frame>0){
-   frame-=dt;
-   if(c.speed>.31||S.portrait||k.absent||area!==id()||distance(c,k)>3.25)frame=0;
+   frame=Math.max(0,frame-dt);
+   if(c.speed>.31||S.portrait||S.district?.game.active||k.absent||area!==id()||distance(c,k)>3.25)frame=0;
    else if(pan>0){
-    const turn=aim(c,k),side=turn+(sin(turn)<0?1:-1)*1.422;
     const f=Math.min(1,dt*2.36/pan);
-    S.yaw=mixYaw(S.yaw,side,f);S.pitch+=(.318-S.pitch)*f;
+    S.yaw=mixYaw(S.yaw,meetingYaw(),f);S.pitch+=(.318-S.pitch)*f;
     S.zoom+=((camera.aspect<1?6.211:4.412)-S.zoom)*f;pan-=dt
    }
   }
@@ -231,7 +293,7 @@ export function farina(S,{discover,pose,sound,toast,say,burst,together}){
   k.curious=k.trick==='sit'&&gap<4.63
  }
  function home(){
-  if(S.court.story<5)return;
+  if(S.court.story<5||S.court.story===6&&where!=='attic')return;
   stay=true;follow=play=awake=0;
   if(where!=='attic'||distance(k,curlKitten)>.4)change('attic');
   k.sleeping=true;k.yaw=-2.654;
@@ -265,10 +327,10 @@ export function farina(S,{discover,pose,sound,toast,say,burst,together}){
   if(follow>0)return 'Walking with you';
   return S.court.story===6&&where?{attic:'La Soffitta',laundry:'Courtyard laundry',bakery:'Il Forno',figs:'Giardino dei Fichi'}[where]||'In the courtyard':whereabouts(S.hour,S.court.story)
  }
- return {step,draw,use,offer,action,home,clue,chart,location,
+ return {step,draw,use,offer,action,home,clue,chart,location,company,release,
   greet(){if(!k.absent&&distance(c,k)<6.47&&talk<=0&&S.court.story>=2){if(follow>0)follow=27;talkBack()}},
   get frame(){return frame>0&&!k.absent},
-  reset(){area=null;stay=false;frame=pan=0;follow=look=play=quiet=blink=wait=awake=talk=next=0;change('')},
+  reset(){release();area=null;stay=false;frame=pan=0;follow=look=play=quiet=blink=wait=awake=talk=next=0;change('')},
   endPlay(){follow=play=blink=0;awake=4.35;k.path=null},
   get place(){return where},get following(){return follow>0}
  }

@@ -240,6 +240,8 @@ export function house(x,z,W,D,rot=0,c=pick(paint),sh=pick(shades),store='',heigh
    for(let u of (half>2.94?[-half*.472,half*.472]:[0])){
     if(!j&&(flowers==='nets'||store==='Il Forno')&&u>0)continue;
     const railChance=[rng()<.42,rng()<.27];
+    // Cats walk the bakery awning. Keep that upper window flush with the wall.
+    if(!j&&store==='Il Forno')railChance[1]=false;
     const opens=!j&&u<=0&&!store&&houseInfo.id!==0;
     windowAt(a,u,yy,front,sh,...railChance,opens?houseInfo.id:-1)
    }
