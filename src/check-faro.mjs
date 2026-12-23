@@ -55,7 +55,7 @@ export function checkFaro(G){
    console.log('Walk to',p,JSON.stringify(G.islandPaths().path(faroPier,p)))
   }
  }
- checkAdventures(G);verifyBell(G,noop);
+ checkAdventures(G);verifyBell(G,noop);verifyPillow(G);
  const saved=G.restore({friends:[1,4,6],bonds:[0,3,0,0,2,0,1],look:{trim:10}});
  assert.equal(saved.look.trim,0);
  assert.ok(G.activity(saved,6,'bell'));assert.ok(G.activity(saved,6,'rest'));
@@ -107,6 +107,37 @@ export function checkFaro(G){
   assert.ok(!blocks.some(b=>inside(b,x,z,.325)&&b.bottom<gallery+1.2&&b.top>gallery+.19),'Gallery barrier at '+j)
  }
  console.log('Full crossings and skips with a friend, two-way island walks, 360 balcony samples and high-ground climbs passed.')
+}
+
+// A cat can have its centre inside the balcony and still put its head
+// through a rail. Check the posed vertices against the actual chords.
+function verifyPillow(G){
+ const {Cat,defaults,T,lamp,cushion,gallery,bow,pillowGap,napYaw}=G;
+ const point=new T.Vector3(),step=Math.PI/14;
+ const edge=k=>{const a=k*step,r=3.113+bow(a);return {x:r*Math.sin(a),z:r*Math.cos(a)}};
+ let nearest=Infinity;
+ for(const build of [0,1,2])for(const stopped of [false,true]){
+  const cat=new Cat(0,0,0,1,{...defaults,build},new T.Scene());
+  for(const offset of [-pillowGap,0,pillowGap]){
+   Object.assign(cat,cushion,{x:cushion.x+offset,sleeping:true,yaw:napYaw});
+   for(let j=0;j<60;j++)cat.animate(1/30,j/30,stopped);
+   cat.root.updateMatrixWorld();
+   cat.head.traverseVisible(m=>{
+    if(!m.isMesh)return;
+    const a=m.geometry.attributes.position;
+    for(let j=0;j<a.count;j++){
+     point.fromBufferAttribute(a,j).applyMatrix4(m.matrixWorld);
+     if(point.y>gallery+.896)continue;
+     const x=point.x-lamp.x,z=point.z-lamp.z;
+     const k=Math.floor(Math.atan2(x,z)/step),u=edge(k),v=edge(k+1);
+     const gap=((x-u.x)*(v.z-u.z)-(z-u.z)*(v.x-u.x))/Math.hypot(v.x-u.x,v.z-u.z);
+     nearest=Math.min(nearest,gap)
+    }
+   })
+  }
+ }
+ assert.ok(nearest>.061,'Balcony rail touches a sleeping face, clearance '+nearest);
+ console.log('Sleeping heads clear the rail with room to spare at all three positions. Minimum clearance',nearest.toFixed(3))
 }
 
 function verifyBell(G,noop){

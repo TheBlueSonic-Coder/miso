@@ -8,7 +8,7 @@ import {watchFaro} from './faro-friend.js';
 import {stamp} from './memories.js';
 import {createKeeper,keeperLife} from './keeper.js';
 import {passage} from './passage.js';
-import {inCave,lamp,gallery} from './faro.js';
+import {inCave,lamp,gallery,pillowGap,napYaw} from './faro.js';
 import {beachGuests,visitBeach} from './beach-day.js';
 import {inPort,portName,portGate} from './quayside.js';
 import {harbourArt,hamper,brass,feeding,lookout,portSpots} from './port-props.js';
@@ -307,6 +307,7 @@ function cafeAction(a){
   else if(!line&&p.id===0&&S.bond<4)toast(hint(S),'heart',3.27);
   save();return
  }
+ if(a.action==='meal'&&cat.carrying){toast('Put your treasure down before breakfast.','paw');return}
  const sleep=a.action==='sill';
  if(sleep?S.bond<2:!bowlFull(S))return;
  stopCharge();grounded=0;airSpeed=0;cat.vy=cat.speed=0;
@@ -692,6 +693,7 @@ S.action=key=>{
   if(S.port.ride||S.sailing)return;
   nap=eat=0;cat.petted=null;S.dash=0;pocket.handle(key);near=null;return
  }
+ if(key==='wash'&&cat.carrying){toast('Put down your treasure to wash.','paw');return}
  if(key==='dash'&&(S.cool>0||S.energy<.88)){
   toast(S.cool>0?'Catching my breath…':'Rest for a moment.','heart',1.13);return
  }
@@ -754,8 +756,8 @@ function routeStep(dt){
   edgeDelay=.28;grounded=.12;playSound('land');
   if(ridge===4)share('up');
   if(lighthouse){
-   cat.restPoint={x:target.x-1.193,z:target.z,y:target.y};
-   nap=13;cat.yaw=.098;S.yaw=3.047;S.pitch=.46;S.energy=5;
+   cat.restPoint={x:target.x-2*pillowGap,z:target.z,y:target.y};
+   nap=13;cat.yaw=napYaw;S.yaw=3.557;S.pitch=.522;S.energy=5;
    playSound('purr');burst(cat.x,cat.y+1.22,cat.z,'zzz');together();share('rest');stamp(S,'cushion');return
   }
   if(carton){
@@ -1049,8 +1051,9 @@ function view(dt){
  cameraY=clamp(cameraY,cat.y-.88,cat.y+1.1);
  const lower=cat.gesture?Math.max(cat.gesture.belly,cat.gesture.loaf):0;
  const snuggle=cat.gesture?.bump||0,pal=S.companion;
- const cx=(pal?lerp(cat.x,pal.x,.5*snuggle):cat.x)-.406*tug,cz=pal?lerp(cat.z,pal.z,.5*snuggle):cat.z;
- const base=(S.portrait?S.framing.lift-.384*lower:tucked?.97:1.27)+cameraY-.287*tug;
+ const above=nap>0&&cat.y>=gallery&&cat.z< -76?Math.min(1,cat.rest||0):0;
+ const cx=(pal?lerp(cat.x,pal.x,.5*snuggle)-pillowGap*above:cat.x)-.406*tug,cz=pal?lerp(cat.z,pal.z,.5*snuggle):cat.z;
+ const base=(S.portrait?S.framing.lift-.384*lower:tucked?.97:1.27)+cameraY-.287*tug-.34*above;
  const gable=!S.insideCafe&&cat.z< -67&&cat.z> -76&&cat.x>36.67&&cat.x<45.3&&cat.y<4;
  const grotto=!S.portrait&&inCave(cat)?clamp((-.1-66.43-cz)*1.47,0,1):0;
  const elevation=lerp(pitch+.08,Math.min(.103,pitch),grotto);
@@ -1260,7 +1263,7 @@ function animate(dt,t){
     Math.sign((cat.x-a.x)*cos(a.yaw)-(cat.z-a.z)*sin(a.yaw)):0;
    a.attention=dist(a)<4.8?cat:null
   }
-  if(!a.hiding&&!a.sailing&&!a.autoTrick&&f>0&&f<2.34)a.autoTrick='wash';
+  if(!a.hiding&&!a.sailing&&!a.carrying&&!a.autoTrick&&f>0&&f<2.34)a.autoTrick='wash';
   if(a===cat&&!a.seaside&&inCove(a.x,a.z)){
    if(a.speed>1&&a.y<-.34&&shoreDistance(a.x,a.z)<waterReach(a.x,a.z,t))wetPaws=4.65;
    if(wetPaws>0){

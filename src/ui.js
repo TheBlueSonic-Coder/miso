@@ -354,9 +354,10 @@ function journal(S,p,menu){
   let portrait=faces.replaceAll('#f59338',hex(c[0])).replaceAll('#cc592b',hex(c[1])).replaceAll('#8e4930',hex(c[1])).replaceAll('#ffc95d',hex(profiles[a.id].color)).replaceAll('#493434',a.id===4?'#fce78c':'#392d37');
   if(plans){
    const now=plan(a.id,S.hour),next=nextStop(a.id,S.hour),walking=a===S.companion;
-   const where=walking?(a.guiding?'Showing the way on Isola del Faro':a.asking?'Ready to head off':'Walking with you'):a.leavingCafe?'Leaving Caffè Sole':a.parked?'Resting up high':
+   const activity=a.id===2&&now.pose==='sniff'&&S.memories.marks.includes('mouse')?'Watching the boats':now.doing;
+   const where=walking?(S.sailing?'Aboard La Lucciola':a.guiding?'Showing the way on Isola del Faro':a.asking?'Ready to head off':'Walking with you'):a.leavingCafe?'Leaving Caffè Sole':a.parked?'Resting up high':
     a.homeVisit?'Visiting you at Caffè Sole':a.tour?(a.path?.length?'Showing the way to the beach':'Waiting at Cala dei Limoni'):a.visiting?'Coming to say hello':!a.path||a.path.length?'On the way to '+now.place:
-    (now.pose==='nap'&&!a.sleeping?'Awake':now.doing)+' · '+now.place;
+    (now.pose==='nap'&&!a.sleeping?'Awake':activity)+' · '+now.place;
    const later=walking?'After your walk &nbsp; · &nbsp; '+now.place:
     '<b>'+(next.at<=S.hour?'Tomorrow ':'')+timeText(next.at)+'</b> Off to '+next.place;
    p.querySelector('.timetable').innerHTML+='<div class="entry"><svg viewBox="0 0 90 90">'+portrait+'</svg><div class="bio"><div class="bar"><strong>'+a.name+'</strong><span class="badge">'+profiles[a.id].trait+'</span></div><div class="where">'+where+'</div><div class="later">'+later+'</div></div></div>';

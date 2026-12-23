@@ -6,7 +6,14 @@ export const origin={x:33,z:-75},eastPier={x:12,z:-23.37,y:0},faroPier={x:28.4,z
 export const lamp={x:35,z:-82,y:4.32},gallery=11.7;
 export const cottage={x:40.64,z:-71.96,y:1.44},grotto={x:22.5,z:-69.4};
 export const bridgeX=45.3;
-export const cushion={x:35,z:-84.47,y:gallery+.14},rope={x:32.53,z:-82,y:gallery};
+export const pillowGap=.681,napYaw=.093;
+export const cushion={x:35,z:-84.602,y:gallery+.169},rope={x:32.53,z:-82,y:gallery};
+// The balcony bows out behind the striped cushion for two sleeping
+// cats. The same profile shapes the stone, underside and iron rails.
+export function bow(a){
+ const t=Math.min(1,Math.max(0,(-Math.cos(a)-.667)/.274));
+ return .973*t*t*(3-2*t)
+}
 // The brass ring sits outside the walking circle. Reach from the
 // clear strip beside the lamp so even a kitten can get a paw to it.
 export const cordEnd={x:31.966,z:-81.806,y:gallery+1.084};

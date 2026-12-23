@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
-import {onScreen} from './port.mjs';
+import {writeFileSync} from 'node:fs';
+import {sampleScene} from './scenery.mjs';
+import {onScreen,observeSounds} from './port.mjs';
 const is=name=>process.argv.includes('--'+name);
-export async function visit({p,tick,shot:snap,walk:keys,graphics,ask}){
+export async function visit({p,tick,shot:snap,shots,walk:keys,graphics,ask}){
  const phone=is('touch'),device=phone?await p.context().newCDPSession(p):null;
  let safe;
  const save=()=>p.evaluate(()=>{const b=JSON.parse(localStorage.getItem('porto-miao-clay-c5'));return b.slots[b.active]});
@@ -61,6 +63,14 @@ export async function visit({p,tick,shot:snap,walk:keys,graphics,ask}){
   await tick(Math.round(Math.max(20,ms-60)*43/37+60));await touch('touchEnd')
  }
  await layout();
+ const stats={},measure=is('measure');
+ const probe=async label=>{
+  stats[label]=await sampleScene(p);
+  if(shots)writeFileSync(shots+'/island.json',JSON.stringify(stats,null,2)+'\n');
+  await shot(label)
+ };
+ const audio=is('sounds')?await observeSounds(p):null;
+ const notes=async f=>(await audio()).notes.filter(n=>Math.abs(n-f)<.00001).length;
  const wait=async(ms)=>{for(let j=0;j<ms;j+=200)await tick(Math.min(200,ms-j))};
  const fixture=async options=>(await import('./homecoming.mjs')).sunsetStory(p,tick,{bond:0,friends:[],quality:'Auto',...options});
  const square=async()=>{await hit('Escape');await click('home');await wait(420)};
@@ -90,6 +100,18 @@ export async function visit({p,tick,shot:snap,walk:keys,graphics,ask}){
  }
  if(is('gift')){
   await fixture({hour:17,memories:{mouth:'lemon',found:['lemon']}})
+ }
+ if(is('bat')){
+  await walk('s',565);await walk('a',772);await wait(415);await shot('mint');
+  const sniff=async()=>{await press('h',644);return p.locator('#toast').innerText()};
+  const first=await sniff();await shot('first-scent');const second=await sniff();await shot('next-scent');
+  assert.notEqual(first,second,'Sniff cycles nearby scents');await press('g',831);
+  assert.equal(await mouth(),'mint');await action('wash');await wait(238);
+  assert.match(await p.locator('#toast').innerText(),/Put down/);
+  await press('y',260);await shot('bat');await wait(957);await shot('chase');
+  assert.equal(await mouth(),'');assert.ok((await save()).memories.found.includes('mint'));
+  await hit('j');await click('memories');await click('treasures');await shot('found');
+  assert.match(await p.locator('.album').innerText(),/Mint wool/);return
  }
  if(is('luna')){
   await walk('w',865);await use('Greet Luna');await square();await walk('s',565);await walk('a',772);await wait(415);
@@ -183,6 +205,7 @@ export async function visit({p,tick,shot:snap,walk:keys,graphics,ask}){
   await hit('Escape');await click('eastPier')
  }
  await wait(660);await shot('pier');
+ if(measure)await probe('east');
  if(is('fishing')){
   await walk('w',811);await wait(500);await shot('sardines');await use('Watch the fish');
   await walk('s',693);await wait(410);await shot('quay')
@@ -190,6 +213,18 @@ export async function visit({p,tick,shot:snap,walk:keys,graphics,ask}){
  await use('Call La Lucciola',1400);await shot('called');
  await use('Sail to Isola',1720);await wait(500);await shot('launch');
  assert.match(await loc(),/Lucciola/);assert.ok(!await p.locator('#ask').isVisible());
+ if(measure){
+  await wait(5910);await probe('channel');await wait(9570);
+  assert.match(await loc(),/Faro/);await probe('landing');
+  await walk('w',2250);await wait(506);await probe('fork');
+  await walk('d',1610);await wait(605);await probe('terraces');
+  await walk('w',2850);await wait(555);await use('Climb',1510);await wait(1810);
+  await probe('lantern');await walk('ArrowLeft',1490);await wait(520);await probe('panorama');
+  await press('r',500);await walk('a',640);await walk('w',646);await wait(550);await use('bell',650);await wait(1640);
+  await walk('w',632);await walk('d',604);await wait(500);await use('Curl up',1250);
+  await wait(1470);await probe('cushion');
+  console.log(is('eco')?'Eco':'High',stats);return
+ }
  if(is('switch')){
   await hit('Escape');await click('reset');await shot('slots');
   const saved=p.waitForEvent('download',{timeout:9000});await click('backup');
@@ -322,14 +357,22 @@ export async function visit({p,tick,shot:snap,walk:keys,graphics,ask}){
   await shot('climbing');await wait(1810);await shot('balcony');
   await walk('ArrowLeft',1490);await wait(520);await shot('town-view');
   await press('r',500);await walk('a',640);await walk('w',646);await wait(550);await shot('bell');
+  const replies=audio?await notes(141):0;
   await use('bell',586);await shot('reach');await wait(361);await shot('ring');await wait(1140);
+  if(audio){
+   assert.equal(await notes(493),2);assert.equal(await notes(1273),2);
+   await wait(587);assert.ok(await notes(141)>replies,'The boat answers the bell');
+   assert.ok((await audio()).top<=1)
+  }
   if(is('dusk')||is('master')||is('olive'))assert.ok((await marks()).includes('bell'));
   if(is('master'))assert.equal((await save()).bonds[6],2,'Faro heard the bell');
   await walk('w',632);await walk('d',604);await wait(500);await shot('pillow');
   await use('Curl up',1250);await wait(920);await shot('above');assert.ok((await marks()).includes('cushion'));
   if(is('olive')){
    await wait(3230);await shot('shared');assert.match(await p.locator('#buddyTitle').innerText(),/Olive/);
-   await walk('ArrowLeft',1490);await wait(742);await shot('view-from-above')
+   await walk('ArrowLeft',208);await wait(400);await shot('friends');
+   await walk('ArrowLeft',459);await wait(448);await shot('sunset');
+   await walk('ArrowLeft',593);await wait(742);await shot('view-from-above')
   }
   if(is('master')){
    await wait(3220);await shot('nap-with-faro');const saved=await save();
@@ -353,11 +396,20 @@ export async function visit({p,tick,shot:snap,walk:keys,graphics,ask}){
   await walk('a',1530);await wait(500);await shot('arch');
   await walk('w',1340);await wait(550);await shot('pools');assert.equal(await loc(),'Echo Cave');
   if(process.argv.includes('--sniff')){
-   await press('q',680);await wait(554);await shot('echo');await wait(430)
+   const count=audio?await notes(491*.812):0;
+   await press('q',680);await wait(554);await shot('echo');await wait(430);
+   if(audio)assert.equal(await notes(491*.812)-count,3,'Meow and two cave echoes')
   }
   await use('Pick up blue mouse',840);if(!is('rescue'))await press('v',580);
   await wait(740);await shot('mouse');
   await press('q',480);await shot('mrrph');
+  if(audio){
+   await wait(920);assert.equal(await notes(288),3,'Muffled call and echoes');
+   await hit('Escape');await click('sound');await click('resume');await wait(521);
+   const silent=await audio();await press('q',430);await wait(1280);
+   assert.equal(silent.loops,0);assert.deepEqual(await audio(),silent);
+   await hit('Escape');await click('sound');await click('resume');await wait(420)
+  }
   if(!is('rescue'))await press('r');await press('g',860);await wait(660);await shot('dropped');
   await press('g',860);await shot('caught');assert.equal(await mouth(),'mouse');
   if(is('sniff'))assert.ok((await marks()).includes('cave'));

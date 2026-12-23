@@ -2,6 +2,29 @@ import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import {sampleScene} from './scenery.mjs';
 
+export async function observeSounds(p){
+ // Run the actual Web Audio graph, with one observer for scheduled
+ // oscillator pitches and a count of the looping noise sources.
+ await p.evaluate(()=>{
+  const proto=AudioBufferSourceNode.prototype,start=proto.start,end=proto.stop;
+  const active=new Set(),log=window.audioProbe={loops:0,top:0,notes:[]};
+  proto.start=function(...a){
+   const result=start.apply(this,a);
+   if(this.loop){active.add(this);log.loops=active.size;log.top=Math.max(log.top,log.loops)}
+   return result
+  };
+  proto.stop=function(...a){
+   const result=end.apply(this,a);active.delete(this);log.loops=active.size;return result
+  };
+  const set=AudioParam.prototype.setValueAtTime;
+  AudioParam.prototype.setValueAtTime=function(value,...rest){
+   if(value>1)log.notes.push(value);
+   return set.call(this,value,...rest)
+  }
+ });
+ return ()=>p.evaluate(()=>window.audioProbe);
+}
+
 // Navigate the shipping HTML through the same swipes and prompts as the
 // player. The shared test clock makes each crossing independent of FPS.
 export async function pescatori({p,tick,shot:snap,shots,walk,graphics,ask}){
@@ -194,26 +217,7 @@ export async function pescatori({p,tick,shot:snap,shots,walk,graphics,ask}){
   console.log('Landing, alley, lights and two portraits passed.');return
  }
  if(args.includes('--sounds')){
-  // Run the actual Web Audio graph, with one observer for scheduled
-  // oscillator pitches and a count of the looping noise sources.
-  await p.evaluate(()=>{
-   const proto=AudioBufferSourceNode.prototype,start=proto.start,end=proto.stop;
-   const active=new Set(),log=window.audioProbe={loops:0,top:0,notes:[]};
-   proto.start=function(...a){
-    const result=start.apply(this,a);
-    if(this.loop){active.add(this);log.loops=active.size;log.top=Math.max(log.top,log.loops)}
-    return result
-   };
-   proto.stop=function(...a){
-    const result=end.apply(this,a);active.delete(this);log.loops=active.size;return result
-   };
-   const set=AudioParam.prototype.setValueAtTime;
-   AudioParam.prototype.setValueAtTime=function(value,...rest){
-    if(value>1)log.notes.push(value);
-    return set.call(this,value,...rest)
-   }
-  });
-  const sound=()=>p.evaluate(()=>window.audioProbe);
+  const sound=await observeSounds(p);
   await port();await coast(2078,128);
   assert.equal((await sound()).loops,1);
   assert.ok((await sound()).notes.includes(199),'Creak at the landing');

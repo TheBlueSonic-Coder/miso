@@ -35,7 +35,7 @@ export function album(S,p,menu){
    mouse:has('mouse')?'Olive and the blue mouse are together again.':m.mouth==='mouse'?'Find Olive on the map and give her the mouse.':m.thread?'Follow the blue thread across the bay. Sniff near the cave.':'Who is searching the baskets at East Pier in the morning?',
    wool:has('wool')?'The runaway ball made it back to the basket.':m.mouth==='wine'?'Return it to the little basket in Market Lane.':m.wool?'Catch the berry wool or give it another bat.':'Something is unravelling in Market Lane…',
    pearl:has('pearl')?(m.shell==='Home'?'A little piece of the sea to keep at home.':'A little piece of the sea for '+m.shell+'.'):m.mouth==='pearl'?'Give the shell to someone special or take it to your basket.':'Look for a shiny spiral by the pools in Echo Cave.',
-   bell:has('bell')?'The launch answered the evening bell.':m.examined?'Climb the lighthouse. Pull the cord between 18:00 and 21:30.':'Visit Ada at the cottage just before sunset. Follow her up the hill.'
+   bell:has('bell')?'The launch answered the evening bell.':m.examined?'Climb the lighthouse. Pull the cord between 18:00 and 21:30.':'Meet Ada near Faro Jetty around 18:30. Follow her up the hill.'
   };
   p.innerHTML+='<div class="stripe">Little adventures <b>'+Object.keys(clues).filter(has).length+' / 4</b></div>'+
    Object.entries(clues).map(([id,s])=>'<div class="entry">'+badge(id,has(id))+'<div><strong>'+stamps[id]+'</strong><div class="clue">'+s+'</div></div></div>').join('')+

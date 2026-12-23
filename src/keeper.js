@@ -2,7 +2,7 @@ import {clamp,sin,cos,lerp,PI,group,orb,cyl,line,ring,wall} from './engine.js';
 import {islandPaths,walkPath} from './streets.js';
 import {startRoute} from './roofs.js';
 import {stamp} from './memories.js';
-import {islandHeight,onFaro,bridgeX,gallery,cushion,rope,cordEnd} from './faro.js';
+import {pillowGap,islandHeight,onFaro,bridgeX,gallery,cushion,rope,cordEnd} from './faro.js';
 import {slab} from './mould.js';
 import {lantern} from './summer.js';
 
@@ -115,7 +115,7 @@ export function keeperLife(S,{sound,toast,say,share,together,save,burst}){
  }
  function use(a){
   if(a.action==='highNap'){
-   startRoute(cat,{kind:'leap',point:{x:cat.x,z:cat.z,y:cat.y},target:{...cushion,x:cushion.x+.6},lighthouse:true});
+   startRoute(cat,{kind:'leap',point:{x:cat.x,z:cat.z,y:cat.y},target:{...cushion,x:cushion.x+(S.companion?pillowGap:0)},lighthouse:true});
    cat.route.arc=.378;cat.route.duration=.438;sound('jump');return true
   }
   if(!['keeper','towerBell','winch'].includes(a.action))return false;

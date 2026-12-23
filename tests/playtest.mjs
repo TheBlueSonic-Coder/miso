@@ -17,13 +17,14 @@ function run(group,name,args='',file='cafe.mjs',capture=group==='port'){
 // Travel via actual controls. Imported day-and-friend fixtures use the
 // normal save picker and a fresh offline browser profile for each walk.
 for(const [name,args] of [
- ['pier','--fishing --high --large'],['ferry','--touch --insets --rotate --stop-motion'],
+ ['high','--measure --views --high'],['eco','--measure --views --eco'],
+ ['toys','--bat --touch --insets'],['pier','--fishing --high --large'],['ferry','--touch --insets --rotate --stop-motion'],
  ['compact','--touch --landscape --insets --rotate --eco'],['interrupted','--interrupt --touch --insets --rotate'],
  ['backups','--switch'],['keepsake','--shell --touch --insets'],['give','--gift-shell --large'],
  ['friend','--friend --large --high'],['treat','--gift --touch --stop-motion'],
- ['keeper','--keeper --large'],['night','--tower --dusk --eco'],['lantern','--master --large --high'],
+ ['keeper','--keeper --large'],['night','--tower --dusk --eco'],['lantern','--master --large --high --sounds'],
  ['lamp-touch','--master --touch --insets --rotate --stop-motion'],['olive','--olive --large'],
- ['cave','--cave --views --sniff --high --large'],['rescue','--rescue --sniff --large --high'],
+ ['cave','--cave --views --sniff --high --large --sounds'],['rescue','--rescue --sniff --large --high'],
  ['mouse','--rescue --sniff --touch --rotate --insets'],['market','--market --large'],
  ['wool','--market --touch --stop-motion'],['luna','--luna --touch --insets'],['pip','--pip --large'],
  ['fig','--fig --large'],['shortcut','--fig --touch --stop-motion --insets'],

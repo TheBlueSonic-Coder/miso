@@ -1,5 +1,5 @@
 import {T,scene,camera,overheadGroup,PI,TAU,sin,cos,clamp,group,orb,cyl,box,mesh,geo,line,wall,ring,plane,painted} from './engine.js';
-import {lamp,gallery,cushion,cordEnd,islandHeight} from './faro.js';
+import {lamp,gallery,cushion,cordEnd,islandHeight,bow} from './faro.js';
 import {halo,lantern,beacon} from './summer.js';
 import {moving} from './motion.js';
 import {trellises} from './roofs.js';
@@ -47,6 +47,17 @@ function lens(){
  },112);
  beacon.map=beacon.emissiveMap=map;beacon.color.setHex(0xffffff)
 }
+function balcony(m,trim=false){
+ // Clone the cached primitive once. A torus is in XY before rotation.
+ const geo=m.geometry=m.geometry.clone(),a=geo.attributes.position;
+ for(let i=0;i<a.count;i++){
+  const x=a.getX(i),z=trim?a.getY(i):a.getZ(i);
+  if(Math.hypot(x,z)<.001)continue;
+  const scale=1+bow(Math.atan2(x,z))/3.15;
+  a.setX(i,x*scale);if(trim)a.setY(i,z*scale);else a.setZ(i,z*scale)
+ }
+ geo.computeVertexNormals()
+}
 function model(p,distant){
  const {x,y,z}=lamp,g=group(p,x,y,z,0,'plaster'),h=gallery-y;
  for(let j=0;j<4;j++){
@@ -55,8 +66,8 @@ function model(p,distant){
   if(!distant)ring(g,j%2?coral:cream,0,.047+j*1.801,0,r-.043,.056)
  }
  cyl(g,0xcf4935,0,.188,0,2.138,2.25,.421,24);
- cyl(g,iron,0,h-.303,0,2.97,1.674,.489,28);
- cyl(g,cream,0,h-.113,0,3.213,3.211,.226,32);
+ balcony(cyl(g,iron,0,h-.303,0,2.97,1.674,.489,28));
+ balcony(cyl(g,cream,0,h-.113,0,3.213,3.211,.226,28));
  const glass=distant?g:overheadGroup(g,.053);
  cyl(glass,iron,0,h+.341,0,1.394,1.537,.688,24);
  cyl(glass,beacon,0,h+1.615,0,1.29,1.277,1.93,24);
@@ -67,7 +78,7 @@ function model(p,distant){
  orb(glass,gold,0,h+4.749,0,.137);
  if(distant)return;
  ring(glass,coral,0,h+2.615,0,1.625,.094,32);
- ring(g,iron,0,h-.219,0,3.176,.074,36);
+ balcony(ring(g,iron,0,h-.219,0,3.176,.074,28),true);
  ring(glass,sea,0,h+.613,0,1.42,.092,24);
  ring(glass,gold,0,h+.738,0,1.31,.041,24);
  ring(glass,iron,0,h+2.383,0,1.319,.056,24);
@@ -78,9 +89,9 @@ function model(p,distant){
   orb(glass,gold,1.461*sin(bolt),h+.361,1.461*cos(bolt),.069,.072,.065,8)
  }
  for(let k=0;k<28;k++){
-  const a=TAU*k/28,t=group(g,0,h,0,a);
-  if(k>0)cyl(t,iron,0,.388,3.113,.038,.056,.857,8);
-  for(const b of [.384,.791])if(k&&k<27)line(t,iron,[0,b,3.113],[.694,b,3.036],.044)
+  const step=TAU/28,a=step*k,t=group(g,0,h,0,a),r=3.113+bow(a),next=3.113+bow(a+step);
+  if(k>0)cyl(t,iron,0,.388,r,.038,.056,.857,8);
+  for(const b of [.384,.791])if(k&&k<27)line(t,iron,[0,b,r],[sin(step)*next,b,cos(step)*next],.044)
  }
  for(const [a,v] of [[1.57,1.42],[-1.56,3.79],[.57,5.533],[3.09,4.4],[-2.8,1.9]]){
   const r=2.124-.101*v,t=group(g,0,v,0,a);
@@ -115,9 +126,9 @@ function model(p,distant){
   }
  }
  const bed=group(p,cushion.x,gallery,cushion.z,0,'fabric');
- slab(bed,coral,0,.074,0,2.46,.161,1.036,.078,1);
- for(let i=-4;i<=4;i++)slab(bed,cream,i*.257,.113,0,.108,.12,1.04,.048);
- wall(cushion.x,cushion.z,2.44,1.074,cushion.y,gallery,'gallery').clearsView=true;
+ slab(bed,coral,0,.088,0,2.974,.195,1.587,.095,1);
+ for(let i=-5;i<=5;i++)slab(bed,cream,i*.266,.138,0,.115,.124,1.589,.051);
+ wall(cushion.x,cushion.z,2.94,1.58,cushion.y,gallery,'gallery').clearsView=true;
  const bell=group(p,cordEnd.x,gallery,cordEnd.z,0,'wood');
  line(bell,iron,[.124,0,-.965],[.124,2.618,-.965],.096);
  line(bell,sea,[.124,2.022,-.965],[.027,2.506,-.381],.063);
@@ -148,8 +159,12 @@ export function buildLight(p,simple){
   const dark=h>=20||h<5.8?1:h>18.48?(h-18.48)/1.52:h<6.41?(6.41-h)/.61:0;
   const k=clamp(Math.max(dark,flare*.947),0,1);
   rotor.visible=k>.003&&!sight.hidden;rotor.rotation.y=t*.528;
-  const near=clamp((camera.position.distanceTo(rotor.position)-3.7)/8,0,1);
-  haze.opacity=k*(.111+.25*near+.021*sin(t*.63));
+  const range=camera.position.distanceTo(rotor.position);
+  const near=clamp((range-3.7)/8,0,1);
+  // Keep the passing beam from washing out the cats when the camera
+  // looks down over the balcony. The lit glass stays just as bright.
+  const above=clamp(camera.position.y-gallery+.62,0,1)*clamp((13.84-range)*.31,0,1);
+  haze.opacity=k*(.111+.25*near+.021*sin(t*.63))*(1-.834*above);
   beacon.emissive.setHex(0xffeaa2).multiplyScalar(k*(.743+.285*flare))
  }}
 }
