@@ -70,7 +70,7 @@ try{
  await p.getByText('Imported Miso into save 2.').waitFor();
  await p.locator('#slots .slot:nth-child(2)').click();
  if(diagnose)observeCPU();
- const required=island?['East Pier','La Lucciola','Faro Jetty','Isola del Faro']:port?['Borgo dei Pescatori','Pescatori Rooftops','Market Lane']:beach?['Windmill Park','Cala dei Limoni']:scenery?['Windmill Park','Sunset Terrace','Porto Miao','Lemon Grove']:['Caffè Sole','Piazza del Sole'];
+ const required=island?['East Pier','La Lucciola','Faro Jetty','Isola del Faro','The Lantern']:port?['Borgo dei Pescatori','Pescatori Rooftops','Market Lane']:beach?['Windmill Park','Cala dei Limoni']:scenery?['Windmill Park','Sunset Terrace','Porto Miao','Lemon Grove']:['Caffè Sole','Piazza del Sole'];
  await p.evaluate(({minutes,scenery,beach,port,island,diagnose,required})=>{
   let tasks=[];
   if(diagnose)new PerformanceObserver(records=>{
@@ -249,7 +249,10 @@ try{
   try{
    assert.deepEqual(errors,[]);
    for(const place of required)assert.ok(places.includes(place),'Missed '+place+' on lap '+(i+1)+'. Saw '+places.join(', '));
-   if(island)assert.deepEqual(tried.filter(s=>s.startsWith('Sail')),['Sail to Isola del Faro','Sail to Isola del Faro','Sail to Porto Miao']);
+   if(island){
+    assert.deepEqual(tried.filter(s=>s.startsWith('Sail')),['Sail to Isola del Faro','Sail to Isola del Faro','Sail to Porto Miao']);
+    assert.ok(tried.includes('Climb the lighthouse'),'Faro lap '+(i+1)+' reached '+tried.join(', '))
+   }
    assert.equal(focusChecks.length,island?2:scenery||beach||port?4:6);
    if(port)assert.ok(tried[0]==='Ride the Sardine Express'&&tried.includes('Climb the net'),'Port lap '+(i+1)+' reached '+tried.join(', '));
    if(beach)assert.ok(tried.includes('Test the water')&&tried.length>=3,'Beach lap '+(i+1)+' reached '+tried.join(', '));

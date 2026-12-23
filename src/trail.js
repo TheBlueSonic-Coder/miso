@@ -1,9 +1,10 @@
 import {T,painted,sin,cos,PI,clamp,lerp,floorAt} from './engine.js';
-import {onFaro,eastPier,cushion,gallery} from './faro.js';
+import {onFaro,eastPier,cushion} from './faro.js';
 import {terrain} from './shore.js';
 import {walkingMap,islandPaths,outdoorPaths} from './streets.js';
 import {trellises} from './roofs.js';
 import {centre,roomSpots} from './cafe.js';
+import {bowlFull,cafeBowl} from './neighbours.js';
 import {souvenirs} from './memories.js';
 import {dist,woolReturn,windowDisplay,piazzaDisplay} from './finds.js';
 
@@ -38,6 +39,7 @@ function trails(S,fish){
  if(insideCafe){
   for(const a of roomSpots)if(a.action==='sniff')add(a.label,a,'meal',a.label,16);
  }else{
+  if(bowlFull(S))add('bowl',cafeBowl,'meal','Sofia’s snack',14,.75);
   for(const a of fish)if(!S.fish.has(a.i))add('fish'+a.i,a,'meal','Something fishy',13,1.134);
   for(const a of trellises){
    const p=high?a.top:a.bottom;

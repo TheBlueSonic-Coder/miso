@@ -1,11 +1,9 @@
-import {T,move,floorAt,PI,sin,cos,clamp,lerp,group,shade,scene,v,wall,orb,box,ring,geo,overheadGroup} from './engine.js';
+import {T,move,floorAt,PI,sin,cos,clamp,lerp,group,shade,scene,v,orb} from './engine.js';
 import {poseTime} from './animation.js';
-import {terrain} from './shore.js';
 import {startTrail} from './friends.js';
 import {outdoorPaths,islandPaths,walkPath,walkingMap} from './streets.js';
 import {seat,basket,centre} from './cafe.js';
-import {sill} from './neighbours.js';
-import {mouseHole,shellPool,inCave} from './faro.js';
+import {mouseHole,inCave} from './faro.js';
 import {souvenirs,stamp} from './memories.js';
 import {toyModel,displayModel,threadPieces,radius,wool} from './pocket-art.js';
 import {acquire,arrange,belongs,finds,findState,putDown,kickOff,rollFind,dist,close,piazzaDisplay,windowDisplay,woolReturn} from './finds.js';
@@ -87,7 +85,7 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
  function gift(to){
   const m=S.memories,id=m.mouth;
   if(!id||!to)return;
-  const pal=!to.role,a=release(id);
+  const pal=!to.role,a=release(id,to);
   cat.yaw=Math.atan2(cat.x-to.x,cat.z-to.z);cat.pat=.545;
   if(pal){
    to.yaw=Math.atan2(to.x-cat.x,to.z-cat.z);
@@ -304,13 +302,25 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
    if(!g.visible)continue;
    if(blob.visible)blob.position.set(x,y-r+.022,z);
    if(held||gripping){
+    // Hand the shell to the recipient here, even if their keepsake
+    // will live at a different end of the bay.
+    if(gripping&&!grip.picking&&id==='pearl'&&m.shell&&m.shell!=='Home'){
+     const to=grip.target;
+     x=to.x;z=to.z;y=to.y+(to.role?1.39:.48);scale=clamp01((1-grip.t)*4.2)
+    }
     const weight=gripping?clamp01(grip.picking?(grip.t-.16)/.628:1-(grip.t-.131)/.654):1;
     const pinch=weight*weight*(3-2*weight);
     mouth.set(.023*sin(phase*3.238),-.194-r*.618,-.594-r*.427).applyMatrix4(carrier.head.matrixWorld);
     x=lerp(x,mouth.x,pinch);y=lerp(y,mouth.y,pinch);z=lerp(z,mouth.z,pinch);
     const bob=.148*sin(phase*4.344)+.031*carrier.speed*cos(phase*8.51);
     angle=lerp(angle,carrier.yaw+.117*cos(phase*2.701),pinch);
-    spin=lerp(spin,.1+bob,pinch);roll=lerp(roll,.133+bob,pinch);scale=lerp(scale,.867*carrier.bodySize,pinch)
+    if(id==='plume'){
+     // Hold the shaft between the lips with the vane out to one side.
+     const w=.237*pinch;
+     x+=w*cos(carrier.yaw);z-=w*sin(carrier.yaw);spin=1.119*pinch;roll=.34*pinch
+    }
+    if(id!=='plume'){spin=lerp(spin,.1+bob,pinch);roll=lerp(roll,.133+bob,pinch)}
+    scale=lerp(scale,.867*carrier.bodySize,pinch)
    }
    g.position.set(x,y,z);g.scale.setScalar(scale);g.rotation.set(spin,angle,roll,'YXZ')
   }

@@ -1,4 +1,4 @@
-import {PI,TAU,sin,cos,lerp,clamp,renderer,group,mainland,islet,headland,skyline} from './engine.js';
+import {PI,sin,cos,lerp,clamp,renderer,group,mainland,islet,headland,skyline} from './engine.js';
 import {stamp} from './memories.js';
 import {moving} from './motion.js';
 import {startTrail} from './friends.js';

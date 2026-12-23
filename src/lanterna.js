@@ -1,9 +1,9 @@
-import {T,scene,camera,overheadGroup,PI,TAU,sin,cos,clamp,group,orb,cyl,box,mesh,geo,line,wall,ring,shade,plane,painted} from './engine.js';
+import {T,scene,camera,overheadGroup,PI,TAU,sin,cos,clamp,group,orb,cyl,box,mesh,geo,line,wall,ring,plane,painted} from './engine.js';
 import {lamp,gallery,cushion,cordEnd,islandHeight} from './faro.js';
 import {halo,lantern,beacon} from './summer.js';
 import {moving} from './motion.js';
 import {trellises} from './roofs.js';
-import {thrown,cord} from './sculpt.js';
+import {thrown} from './sculpt.js';
 import {slab} from './mould.js';
 const coral=0xeb4933,cream=0xffedc6,iron=0x204957,sea=0x137880,gold=0xffa334;
 export function brassBell(p,x,y,z,s=1,pull=false){

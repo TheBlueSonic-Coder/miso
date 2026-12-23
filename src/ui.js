@@ -396,7 +396,12 @@ function faceCard(p){
  </svg>`
 }
 function townLife(S,p,menu,save){
- const phase=period(S.hour);
+ const phase=period(S.hour),across=S.sailing||S.cat.z< -54;
+ const news=S.sailing?'Watch for dolphins in the wake. Drag the view to look around.':
+  S.hour>=18&&S.hour<21.5?'Ada tends the light at sunset. Climb up to the bell on the balcony.':
+  S.hour>=7.83&&S.hour<10&&!S.memories.marks.includes('mouse')?'Olive is looking under the baskets on East Pier. Follow the blue thread.':
+  S.hour>=10&&S.hour<16?'Faro likes a cool patch of shade. Try a meow inside Echo Cave.':
+  'Ring the bell on East Pier and sail to the lighthouse with a friend.';
  p.innerHTML+=`<h1>Town life</h1>
  <div class="dayview ${phase}">
  <svg viewBox="0 0 470 106" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="376" cy="49" r="28" fill="#fff3b3"/><path d="M0 74Q66 88 130 80T264 80T396 80T529 80V110H0" fill="#167d9c" opacity=".68"/>
@@ -414,6 +419,8 @@ function townLife(S,p,menu,save){
  <div class="piazza" id="coastLife"><strong>Cala dei Limoni</strong> · ${S.shellCount()} of 5 shells
  <small>${S.shellCount()===5?'Your garland hangs under the blue boat until tomorrow.':S.hour>=5.48&&S.hour<9.73?'Follow the boardwalk to the fisherman mending his nets.':S.hour>=10.8&&S.hour<17.7?'Look for little mounds by the sandcastle and along the shore.':S.hour>=18.56&&S.hour<20.94?'Watch the crabs scuttle home as the lanterns come on.':'Walk through Windmill Park and follow the steps down to the beach.'}</small>
  <div class="flow"><span>Shells reset at midnight or on reload.</span><button id="beachGate">Visit beach</button></div></div>
+ <div class="piazza" id="islandLife"><strong>Isola del Faro</strong>
+ <div class="flow"><span>${news}</span><button id="bayGate">${across?'Island map':'East pier'}</button></div></div>
  ${S.people.map(a=>`<div class="neighbour">${faceCard(a)}<div><b>${a.name}</b> ${S.met[a.id]?'♥':''} · ${a.role}<small>${a.wharf?(a.pathTo?.length?'West quay':'Pescatori'):a.place} · ${timeText(a.hours[0])} – ${timeText(a.hours[1])}</small><span class="duty">${a.active?a.duty?.label:'Off duty'}</span></div></div>`).join('')}
  <div class="row"><button class="action" id="neighbourMap">Find people</button>${S.bond===4?'<button class="action" id="visitCafe">Caffè Sole</button>':''}<button class="action main" id="resume">Resume</button></div>`;
  p.querySelectorAll('[data-hour]').forEach(b=>b.onclick=()=>S.nextTime(Number(b.dataset.hour)));
@@ -421,6 +428,7 @@ function townLife(S,p,menu,save){
  $('#neighbourMap').onclick=()=>menu('locals');
  $('#beachGate').onclick=S.visitBeach;
  $('#portGate').onclick=S.visitPort;
+ $('#bayGate').onclick=across?()=>menu('island'):S.visitPier;
  if($('#visitCafe'))$('#visitCafe').onclick=S.visitCafe
 }
 function adoption(S,p,menu){
@@ -502,12 +510,13 @@ export function showMenu(S,menu,save,home,reset){
   p.innerHTML+='<h1>Porto Miao</h1><p>Meet six cats and collect twelve golden fish. Walk with a friend or stop for a nap. Hearts refill when Miso slows down.</p><div class="guide">'+guide.map((a,i)=>i%2?'<b>'+a+'</b>':'<span>'+a+'</span>').join('')+'</div><div class="row"><button class="action" id="showMap">Town map</button><button class="action" id="sound">'+sound()+'</button></div><div class="row"><button class="action" id="home">Go to square</button><button class="action main" id="resume">Resume</button></div><div class="row"><button class="action" id="editKitty">Edit your cat</button><button class="action" id="reset">Your cats &amp; saves</button></div><div style="font-size:12px;color:#647466;margin-top:10px">'+(S.save?'Friends and fish save in this browser.':'Progress lasts until this tab closes.')+'</div>';
   p.querySelector('p').textContent=touch?'Tap Jump for a hop or hold and release for a long pounce. Tap the prompt to climb trellises and leap from teal arrows.':'Tap Space for a hop or hold and release to pounce. Press E at a trellis or teal arrows. Press X to say goodbye.';
   if(S.insideCafe)p.querySelector('p').textContent='Find the spoon on the checked table, sniff the pastries or hide in the lemon box. The blue Piazza door leads outside.';
+  else if(S.sailing)p.querySelector('p').textContent='Drag the view to look around. After the first voyage you can skip a crossing.';
   else if(S.cat.z< -54)p.querySelector('p').textContent='Try Sniff under Actions. Follow the scent to a treasure or the striped cushion above the bay.';
   else if(inPort(S.cat.x,S.cat.z))p.querySelector('p').textContent='Follow the boats to the landing, climb the net or walk under the Pescatori arch to Market Lane.';
   else if(inCove(S.cat.x,S.cat.z))p.querySelector('p').textContent=S.shellCount()===5?
    'You found all five shells! Curl up under the blue boat to see your garland.':
    'Look for shells in the sand. You’ve found '+S.shellCount()+' of 5 today. Visit the little pools or test the water by the foam.';
-  else p.querySelector('p').textContent+=' Try the lemon box to the left of your starting point.';
+  else p.querySelector('p').textContent+=' Ring the bell at East Pier to visit Isola del Faro.';
   const extra=document.createElement('div');extra.className='row';p.querySelector('.guide').after(extra);
   const btn=(label,fn)=>{const b=document.createElement('button');b.className='action';b.textContent=label;b.onclick=fn;extra.appendChild(b)};
   btn('Journal',()=>menu('journal'));btn('Town life',()=>menu('life'));btn('Rooftops',()=>menu('roofs'));

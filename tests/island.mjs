@@ -65,6 +65,32 @@ export async function visit({p,tick,shot:snap,walk:keys,graphics,ask}){
  const fixture=async options=>(await import('./homecoming.mjs')).sunsetStory(p,tick,{bond:0,friends:[],quality:'Auto',...options});
  const square=async()=>{await hit('Escape');await click('home');await wait(420)};
  const loc=async()=>p.locator('#place span').innerText();
+ if(is('high'))await graphics('Auto');
+ if(is('eco')){await graphics('Auto');await graphics('High')}
+ if(is('visitor')){
+  await fixture({hour:8.21,bond:4,friends:[1]});
+  await walk('w',986);await wait(281);await walk('d',640);await wait(613);await shot('coming');
+  await wait(1850);await shot('visitor');await wait(1120);await shot('visit-gift');
+  assert.ok(!await p.locator('#buddy').isVisible());await press('g',770);await shot('present');
+  assert.ok(['mint','daisy','peg','fish','boat'].includes(await mouth()));
+  await wait(7420);await shot('byebye');assert.ok(!await p.locator('#buddy').isVisible());return
+ }
+ if(is('olive')){
+  await fixture({hour:8.21,quality:'High'});
+  await hit('Escape');await click('eastPier');await wait(500);
+  await walk('d',450);await wait(380);await shot('blue-thread');await use('Greet Olive');
+  await hit('t');await clickOn(p.locator('[data-hour="20"]'));await tick();
+  assert.match(await p.locator('#buddyTitle').innerText(),/Olive/)
+ }
+ if(is('gift-shell'))await fixture({hour:20,memories:{mouth:'pearl',found:['pearl']}});
+ if(is('switch'))await fixture({hour:16.54});
+ if(is('interrupt')||is('switch')){
+  await walk('w',865);await use('Greet Luna');await square();await walk('d',680);await wait(350);
+  await press('g',813);assert.equal(await mouth(),'daisy')
+ }
+ if(is('gift')){
+  await fixture({hour:17,memories:{mouth:'lemon',found:['lemon']}})
+ }
  if(is('luna')){
   await walk('w',865);await use('Greet Luna');await square();await walk('s',565);await walk('a',772);await wait(415);
   await shot('wool');await press('g',850);assert.equal(await mouth(),'mint');await shot('wool-carried');
@@ -148,17 +174,74 @@ export async function visit({p,tick,shot:snap,walk:keys,graphics,ask}){
  if(is('rescue')||is('shell')){
   await hit('t');await click('hold');await clickOn(p.locator('[data-hour="8"]'));await tick()
  }
- await hit('Escape');await click('eastPier');await wait(660);
- await shot('pier');
+ if(is('keeper')){
+  await fixture({hour:20,quality:'High'});await hit('t');await p.locator('#islandLife').scrollIntoViewIfNeeded();
+  await shot('town-life');assert.match(await p.locator('#islandLife').innerText(),/balcony/);
+  await click('bayGate')
+ }else{
+  if(is('views')){await hit('t');await click('hold');await clickOn(p.locator('[data-hour="20"]'));await tick()}
+  await hit('Escape');await click('eastPier')
+ }
+ await wait(660);await shot('pier');
+ if(is('fishing')){
+  await walk('w',811);await wait(500);await shot('sardines');await use('Watch the fish');
+  await walk('s',693);await wait(410);await shot('quay')
+ }
  await use('Call La Lucciola',1400);await shot('called');
  await use('Sail to Isola',1720);await wait(500);await shot('launch');
  assert.match(await loc(),/Lucciola/);assert.ok(!await p.locator('#ask').isVisible());
+ if(is('switch')){
+  await hit('Escape');await click('reset');await shot('slots');
+  const saved=p.waitForEvent('download',{timeout:9000});await click('backup');
+  const download=await saved,bytes=[];
+  for await(const data of await download.createReadStream())bytes.push(data);
+  const buffer=Buffer.concat(bytes),file=JSON.parse(buffer);
+  assert.equal(file.cat.memories.mouth,'daisy');assert.ok(!('sailing' in file.cat));
+  assert.equal(file.cat.bonds[1],1);
+  const choose=async n=>{await clickOn(p.locator('#slots .slot:nth-child('+n+')'));await wait(710)};
+  await choose(1);await shot('original');
+  assert.equal(await mouth(),'');assert.ok(!await p.locator('#buddy').isVisible());
+  assert.equal(await loc(),'Piazza del Sole');
+  await hit('Escape');await click('reset');
+  await p.locator('#incoming').setInputFiles({name:download.suggestedFilename(),mimeType:'application/json',buffer});
+  await p.getByText('Imported Miso into save 3.').waitFor();
+  await choose(3);await shot('restored');assert.equal(await mouth(),'daisy');
+  assert.equal((await save()).day,24);assert.equal(await loc(),'Piazza del Sole');
+  await hit('Escape');await click('reset');await choose(2);await shot('second');
+  assert.equal(await mouth(),'daisy');assert.ok(!(await marks()).includes('sail'));
+  assert.equal((await save()).bonds[1],1);assert.ok(!await p.locator('#buddy').isVisible());return
+ }
+ if(is('interrupt')){
+  await press('g');await press('q');await press('v');await wait(360);await shot('postcard');
+  await walk('ArrowLeft',1610);await wait(1173);await shot('across');
+  await hit('Escape');await shot('pause');await click('home');await wait(727);
+  assert.equal(await loc(),'Piazza del Sole');await shot('safe-return');
+  assert.equal(await mouth(),'daisy');assert.ok(!(await marks()).includes('sail'));
+  assert.ok(await p.locator('#buddy').isVisible());
+  await hit('Escape');await click('eastPier');await wait(702);await use('Call La Lucciola',1307);
+  await use('Sail to Isola',1460);await wait(1582);
+  assert.ok(!await p.locator('#ask').isVisible());await hit('m');await shot('aboard-map');await click('resume');
+  await hit('t');await clickOn(p.locator('[data-hour="8"]'));await wait(460);await shot('new-day');
+  assert.match(await loc(),/Faro/);assert.equal(await mouth(),'daisy');assert.ok((await marks()).includes('sail'));
+  assert.equal((await save()).crossings,1);
+  await use('Call La Lucciola',1460);await use('Sail to Porto',1030);await use('Skip crossing',760);await shot('safe-back');
+  assert.equal(await loc(),'East Pier');assert.equal(await mouth(),'daisy');
+  assert.ok(await p.locator('#buddy').isVisible());return
+ }
  await tick(2910);await shot('shoal');await layout(true);await tick(4560);await shot('porpoise');
  await tick(4090);await wait(810);await shot('nap');await tick(2940);await wait(810);await shot('arrival');await layout(true);
  assert.match(await loc(),/Faro/);
  if(is('pip')){
   assert.ok((await marks()).includes('pip'));assert.equal((await save()).bonds[3],2);
   await hit('j');await click('memories');await shot('fins');return
+ }
+ if(is('gift')){
+  await walk('w',1730);await wait(439);await shot('new-friend');
+  await use('Give honey wool to Faro',911);await shot('offering');
+  assert.equal(await mouth(),'');assert.equal((await save()).memories.trust,3);
+  assert.ok((await marks()).includes('faro'));assert.ok(!await p.locator('#buddy').isVisible());
+  await use('Greet Faro',790);assert.match(await p.locator('#buddyTitle').innerText(),/Faro/);await shot('buds');
+  return
  }
  if(is('bridge')||is('cottage')){
   await walk('w',2250);await wait(483);
@@ -191,6 +274,13 @@ export async function visit({p,tick,shot:snap,walk:keys,graphics,ask}){
   await wait(2245);await shot('leading');await wait(1842);await shot('playmates');
   assert.ok((await marks()).includes(fig?'fig':'sunny'));
   if(!fig)assert.equal((await save()).bonds[5],2);
+  else{
+   for(const name of ['stones','next-1','next-2','overlook','meadow']){
+    await use('Leap',1067);await wait(489);await shot(name)
+   }
+   assert.equal(await loc(),phone?'Lavanda':'Lavender Steps');
+   assert.equal((await save()).bonds[4],2)
+  }
   return
  }
  if(is('master')){
@@ -211,17 +301,36 @@ export async function visit({p,tick,shot:snap,walk:keys,graphics,ask}){
   await use('Skip crossing',1100);await shot('together');assert.match(await loc(),/East Pier/);
   assert.match(await p.locator('#buddyTitle').innerText(),/Faro/);return
  }
- if(is('tower')||is('master')){
+ if(is('keeper')||is('gift-shell')){
+  await hit('t');await click('bayGate');await shot('chart');await click('resume');
+  await walk('w',2250);await walk('d',1610);await wait(505);await walk('w',3430);await wait(360);
+  await walk('a',580);await wait(511);await shot('gears');
+  if(is('gift-shell')){
+   await hit('g');await shot('offer');await click('cancel');await tick();assert.equal(await mouth(),'pearl');
+   await hit('g');await click('agree');await wait(295);await shot('hands');await wait(1490);await shot('thanks');
+   assert.equal((await save()).memories.shell,'Ada');assert.equal(await mouth(),'');await p.reload();await tick();
+   assert.equal((await save()).memories.shell,'Ada');return
+  }
+  await use('Inspect the brass gears',1230);
+  await wait(1380);await shot('works');assert.equal((await save()).memories.examined,true);
+  await walk('s',340);await walk('a',400);await wait(521);await shot('ada');await use('Greet Ada',640);
+  await wait(515);await shot('keeper');return
+ }
+ if(is('tower')||is('master')||is('olive')){
   await walk('w',is('master')?633:2250);await walk('d',1610);await wait(605);await shot('steps');
   await walk('w',2850);await wait(555);await shot('ladder');await use('Climb',1510);
   await shot('climbing');await wait(1810);await shot('balcony');
   await walk('ArrowLeft',1490);await wait(520);await shot('town-view');
   await press('r',500);await walk('a',640);await walk('w',646);await wait(550);await shot('bell');
   await use('bell',586);await shot('reach');await wait(361);await shot('ring');await wait(1140);
-  if(is('dusk')||is('master'))assert.ok((await marks()).includes('bell'));
+  if(is('dusk')||is('master')||is('olive'))assert.ok((await marks()).includes('bell'));
   if(is('master'))assert.equal((await save()).bonds[6],2,'Faro heard the bell');
   await walk('w',632);await walk('d',604);await wait(500);await shot('pillow');
   await use('Curl up',1250);await wait(920);await shot('above');assert.ok((await marks()).includes('cushion'));
+  if(is('olive')){
+   await wait(3230);await shot('shared');assert.match(await p.locator('#buddyTitle').innerText(),/Olive/);
+   await walk('ArrowLeft',1490);await wait(742);await shot('view-from-above')
+  }
   if(is('master')){
    await wait(3220);await shot('nap-with-faro');const saved=await save();
    assert.equal(saved.bonds[6],3);assert.equal(saved.look.trim,10);await hit('j');await shot('sailor');
@@ -258,7 +367,7 @@ export async function visit({p,tick,shot:snap,walk:keys,graphics,ask}){
   await use('Call La Lucciola');await use('Sail to Porto',2200);await shot('mouse-boat');
   await use('Skip crossing');await wait(670);await shot('homeward');
   await walk('w',684);await wait(450);await shot('olive');
-  await press('g',680);await wait(511);await shot('present');
+  await use('Give blue mouse to Olive',680);await wait(511);await shot('present');
   assert.equal(await mouth(),'');assert.ok((await marks()).includes('mouse'));
   await wait(2570);await shot('cuddle');
   await hit('j');await click('memories');await shot('souvenirs');assert.match(await p.locator('.album').innerText(),/together again/);return

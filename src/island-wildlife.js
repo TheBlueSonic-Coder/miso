@@ -1,4 +1,4 @@
-import {PI,TAU,sin,cos,group,orb,line,clamp,lerp} from './engine.js';
+import {PI,TAU,sin,cos,group,orb,clamp,lerp} from './engine.js';
 import {gallery,islandHeight} from './faro.js';
 import {poseTime} from './animation.js';
 import {dist} from './finds.js';

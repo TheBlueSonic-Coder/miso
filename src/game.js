@@ -8,7 +8,7 @@ import {watchFaro} from './faro-friend.js';
 import {stamp} from './memories.js';
 import {createKeeper,keeperLife} from './keeper.js';
 import {passage} from './passage.js';
-import {eastPier,inCave,lamp,gallery} from './faro.js';
+import {inCave,lamp,gallery} from './faro.js';
 import {beachGuests,visitBeach} from './beach-day.js';
 import {inPort,portName,portGate} from './quayside.js';
 import {harbourArt,hamper,brass,feeding,lookout,portSpots} from './port-props.js';
@@ -165,7 +165,7 @@ const beach=beachPlay(S,{sound:playSound,tracks,toast,say,burst,together,rest:po
 S.shellCount=()=>beach.count;
 const orange=orangeGame(S,say,playSound);
 const launch=passage(S,{toast,say,sound:playSound,save,share,together,land(){
- grounded=.123;airSpeed=0;edgeDelay=.24;cameraY=cat.y;near=null;actionDelay=.49;stopCharge()
+ grounded=.123;airSpeed=0;edgeDelay=.24;cameraY=cat.y;near=null;actionDelay=.28;stopCharge()
 }});
 const skipper=watchFaro(S,{say,sound:playSound,save,burst,toast});
 let echo=0,wetPaws=0;
@@ -511,6 +511,11 @@ function interact(){
    toast(a.target.name+' is your favourite spot.','feather');share('rest');save();return
   }
   stopCharge();startRoute(cat,a);grounded=0;airSpeed=0;
+  if(a.ridge){
+   S.pitch=.348;
+   cat.route.arc=a.ridge===5?1.12:.849;
+   if(a.ridge===5)cat.route.duration=.953
+  }
   if(a.kind==='up'||a.kind==='down'){
    S.yaw=Math.atan2(a.info.dx,a.info.dz);S.pitch=.162;camDist=5.5
   }
@@ -600,6 +605,8 @@ S.visitBeach=()=>{
  if(S.companion){S.companion.yaw=PI;S.companion.z-=1.63;startTrail(S.companion,cat)}
 };
 function restoreCat(slot,data){
+ // Unseat both passengers while the outgoing companion is still known.
+ if(S.sailing)launch.leave(false);
  if(S.established)farewell(true);
  Object.assign(S,data);book.active=slot;delete book.legacy;S.established=true;
  S.port=newPort();
@@ -742,9 +749,10 @@ S.action=key=>{
  if(key==='wave'){cat.call=.55;playSound('meow');if(friend===S.companion)together()}
 };
 function routeStep(dt){
- const {kind,cosy,target,carton,quay,lighthouse}=cat.route;
+ const {kind,cosy,target,carton,quay,lighthouse,ridge}=cat.route;
  if(updateRoute(cat,dt)){
   edgeDelay=.28;grounded=.12;playSound('land');
+  if(ridge===4)share('up');
   if(lighthouse){
    cat.restPoint={x:target.x-1.193,z:target.z,y:target.y};
    nap=13;cat.yaw=.098;S.yaw=3.047;S.pitch=.46;S.energy=5;
@@ -1043,6 +1051,7 @@ function view(dt){
  const snuggle=cat.gesture?.bump||0,pal=S.companion;
  const cx=(pal?lerp(cat.x,pal.x,.5*snuggle):cat.x)-.406*tug,cz=pal?lerp(cat.z,pal.z,.5*snuggle):cat.z;
  const base=(S.portrait?S.framing.lift-.384*lower:tucked?.97:1.27)+cameraY-.287*tug;
+ const gable=!S.insideCafe&&cat.z< -67&&cat.z> -76&&cat.x>36.67&&cat.x<45.3&&cat.y<4;
  const grotto=!S.portrait&&inCave(cat)?clamp((-.1-66.43-cz)*1.47,0,1):0;
  const elevation=lerp(pitch+.08,Math.min(.103,pitch),grotto);
  const dy=sin(elevation),flat=cos(elevation);
@@ -1059,7 +1068,7 @@ function view(dt){
  // Rise above the cat on the café mat as the door cuts the orbit short.
  const stepView=camDist<3&&cat.y<1.6?clamp(3-dist(entrance),0,1)*clamp((3-camDist)/1.56,0,1)*clamp(1.6-cat.y,0,1):0;
  const nearWall=Math.max(closePort,closeSand,stepView,clamp(1-camDist/3,0,1));
- const h=base+dy*camDist+nearWall*(sitting?1.12:1.967)+stepView*(camera.aspect<1?2.66:1.21);
+ const h=base+dy*camDist+nearWall*(sitting?1.12:gable?3.11:1.967)+stepView*(camera.aspect<1?2.66:1.21);
  camera.position.set(cx+sx*camDist*flat,S.insideCafe?Math.min(h,ceiling-.57):h,cz+sz*camDist*flat);
  const compose=S.portrait&&cat.trick==='sit'?S.framing.offset*(1-nearWall):0;
  const framing=closePort&&!tucked?1.34:.718;
@@ -1117,7 +1126,7 @@ function hud(dt,t){
  $('#acts').classList.toggle('inUse',status!=='Actions');
  message-=dt;speech-=dt;meowDelay-=dt;
  if(message<=0)hide($('#toast'));
- if(speech>0)bubble($('#speech'),who,who.guest?2.99-.29*who.sit:who.role?3.21:1.975);else hide($('#speech'));
+ if(speech>0&&dist(who)<11.2)bubble($('#speech'),who,who.guest?2.99-.29*who.sit:who.role?3.21:1.975);else hide($('#speech'));
  for(let c of pals){
   if(dist(c)>12.3||S.companion===c||c.leavingCafe||speech>0&&who===c||nap>0&&c.sleeping)hide(c.tag);
   else{
@@ -1189,14 +1198,16 @@ function hud(dt,t){
   const special=tower.prompt();
   if(special&&(!action||special.action!=='keeper'&&action.score>.53||special.action==='towerBell'||special.action==='highNap'))near=special;
   const pier=launch.prompt();
-  if(pier&&(!near?.name||dist(near)>1.483||!pier.label.startsWith('Call')))near=pier
+  const fishing=near?.action==='fish'&&x>11.83&&z< -23.52&&pier?.label.startsWith('Call');
+  if(pier&&!fishing&&(!near?.name||dist(near)>1.483||!pier.label.startsWith('Call')))near=pier
  }
  if(!near&&cat.speed<.3&&S.companion&&dist(S.companion)<2.73&&Math.abs(S.companion.y-cat.y)<1.2)near=S.companion;
  if(!S.insideCafe&&cat.y<.35&&canRide(S)&&dist(S.port.cart)<2.32&&
     (near?.action!=='ring'||dist(S.port.cart)<dist(brass)+.08))near={action:'ride',label:'Ride the Sardine Express'};
  if(!S.insideCafe&&cat.y<.35&&orange.prompt&&(near?.action!=='ride'||dist(orange.prompt)<1.16))near=orange.prompt;
  const item=pocket.prompt();
- if(item&&(!near||item.choice==='return'||near===S.companion||near.action==='sniff'&&(item.choice==='store'||item.choice==='basket'&&(S.memories.found.length||dist(item.target)<.61)&&dist(item.target)<dist(near))||near.name&&item.choice==='give'||near.action==='keeper'&&item.choice==='give'||
+ const rescue=item?.choice==='give'&&item.target===pals[1]&&S.memories.mouth==='mouse'&&near?.action==='sail'&&near.label.startsWith('Call')&&dist(pals[1])<2.24;
+ if(item&&(!near||item.choice==='return'||rescue||near===S.companion||near.action==='sniff'&&(item.choice==='store'||item.choice==='basket'&&(S.memories.found.length||dist(item.target)<.61)&&dist(item.target)<dist(near))||near.name&&item.choice==='give'||near.action==='keeper'&&item.choice==='give'||
    ['person','sill'].includes(near.action)&&item.choice==='give'||item.choice==='take'&&dist(item.target)<1.144&&!['exit','enter','sail','ride'].includes(near.action)))near=item;
  if(beach.active||cat.pull||cat.route||arrival||nap>0||eat>0||holding||grounded<=0||cat.trick==='scratch'||cat.trick==='bump'||
     cat.trick==='sit'&&S.port.scatter>0&&inPort(x,z))near=null;

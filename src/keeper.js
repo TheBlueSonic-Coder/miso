@@ -1,8 +1,8 @@
-import {clamp,sin,cos,lerp,PI,group,orb,box,cyl,line,ring,wall,overheadGroup} from './engine.js';
+import {clamp,sin,cos,lerp,PI,group,orb,cyl,line,ring,wall} from './engine.js';
 import {islandPaths,walkPath} from './streets.js';
-import {trellises,startRoute} from './roofs.js';
+import {startRoute} from './roofs.js';
 import {stamp} from './memories.js';
-import {lamp,islandHeight,inCave,onFaro,bridgeX,gallery,cushion,rope,cordEnd} from './faro.js';
+import {islandHeight,onFaro,bridgeX,gallery,cushion,rope,cordEnd} from './faro.js';
 import {slab} from './mould.js';
 import {lantern} from './summer.js';
 

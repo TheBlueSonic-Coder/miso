@@ -1,8 +1,7 @@
-import {T,PI,TAU,sin,cos,geo,box,orb,cyl,ring,line,group,mesh,scene,batch,shade} from './engine.js';
+import {T,PI,sin,cos,geo,box,orb,cyl,ring,line,group,mesh,batch} from './engine.js';
 import {bloom,leaf,slab} from './mould.js';
 import {cord} from './sculpt.js';
 import {fishBasket} from './port-props.js';
-import {souvenirs} from './memories.js';
 const blue=0x2b82d0,ink=0x342443,cream=0xffeecb,coral=0xf56a61;
 const thread={wine:0xe34067,mint:0x21b395,lemon:0xffb21f};
 export const wool=id=>!!thread[id];

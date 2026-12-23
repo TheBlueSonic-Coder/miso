@@ -14,6 +14,25 @@ const checks=[];
 function run(group,name,args='',file='cafe.mjs',capture=group==='port'){
  checks.push({group,name,file,args:['--native',...args.split(' ').filter(Boolean)],capture})
 }
+// Travel via actual controls. Imported day-and-friend fixtures use the
+// normal save picker and a fresh offline browser profile for each walk.
+for(const [name,args] of [
+ ['pier','--fishing --high --large'],['ferry','--touch --insets --rotate --stop-motion'],
+ ['compact','--touch --landscape --insets --rotate --eco'],['interrupted','--interrupt --touch --insets --rotate'],
+ ['backups','--switch'],['keepsake','--shell --touch --insets'],['give','--gift-shell --large'],
+ ['friend','--friend --large --high'],['treat','--gift --touch --stop-motion'],
+ ['keeper','--keeper --large'],['night','--tower --dusk --eco'],['lantern','--master --large --high'],
+ ['lamp-touch','--master --touch --insets --rotate --stop-motion'],['olive','--olive --large'],
+ ['cave','--cave --views --sniff --high --large'],['rescue','--rescue --sniff --large --high'],
+ ['mouse','--rescue --sniff --touch --rotate --insets'],['market','--market --large'],
+ ['wool','--market --touch --stop-motion'],['luna','--luna --touch --insets'],['pip','--pip --large'],
+ ['fig','--fig --large'],['shortcut','--fig --touch --stop-motion --insets'],
+ ['sunny','--sunny --touch --insets'],['home','--visitor --large'],['window','--storage --touch --insets'],
+ ['album','--album --large'],['journal','--album --touch --insets'],['garden','--cottage --views --large --high'],
+ ['arch','--bridge --large --high'],['trellis','--cottage --touch --landscape --insets --eco'],
+ ['cliffs','--bridge --touch --insets --rotate'],['play','--gestures --large --high'],
+ ['poses','--gestures --touch --insets --stop-motion']
+])run('island','isle-'+name,'--island '+args,'cafe.mjs',true);
 run('port','first','--port --large');
 run('port','together','--port --friends --large');
 run('port','story','--port --large --story');
@@ -62,7 +81,7 @@ for(const [name,args] of [
  ['dusk','--sunset --large'],['dusk-touch','--sunset --touch --eco --quick --stop-motion'],
  ['study','--study'],['harbour','--harbour'],['sculpt','--sculpt']
 ])run('scenery',name,'--clay '+args);
-for(const suffix of ['c81','c8','c78','c7','c6','c51','c5']){
+for(const suffix of ['c9','c81','c8','c78','c7','c6','c51','c5']){
  const old='outputs/clay-'+suffix+'/Porto Miao.html';
  if(existsSync(old))checks.push({group:'archive',name:'from-'+suffix,file:'upgrade.mjs',args:['--native',old]})
 }
@@ -74,9 +93,9 @@ run('graphics','auto-1920','--desktop --trace','offline.mjs');
 checks.push({group:'graphics',name:'software',file:'offline.mjs',args:[]});
 assert.equal(new Set(checks.map(c=>c.name)).size,checks.length);
 const selected=process.argv.slice(2);
-if(!selected.length)selected.push('port','core');
+if(!selected.length)selected.push('island','port','core');
 const plan=checks.filter(c=>selected.includes(c.group)||selected.includes(c.name)||selected.includes('all'));
-assert.ok(plan.length,'Choose port, core, beach, coast, scenery, archive, graphics, all or a check name');
+assert.ok(plan.length,'Choose island, port, core, beach, coast, scenery, archive, graphics, all or a check name');
 mkdirSync(root,{recursive:true});
 const results=join(root,'checks.json');
 const report=existsSync(results)?JSON.parse(readFileSync(results)):{game,checks:{}};

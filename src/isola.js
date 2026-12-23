@@ -1,11 +1,12 @@
 import {T,PI,TAU,sin,cos,v,group,orb,cyl,line,ring,mesh,geo,shade,wall,box,batch,scene,mainland,islet,headland,skyline,buildings,overheadGroup} from './engine.js';
-import {height,islandHeight,shoreX,bridgeX,faroPier,eastPier,cottage,grotto} from './faro.js';
-import {bloom,leaf,bud,flowerpot,rolled,slab} from './mould.js';
-import {thrown} from './sculpt.js';
+import {height,islandHeight,shoreX,bridgeX,rockRun,faroPier,cottage,grotto} from './faro.js';
+import {bloom,leaf,rolled,slab} from './mould.js';
 import {fishBasket,sardine} from './port-props.js';
 import {trellises,jumps} from './roofs.js';
 import {halo,panes,lantern} from './summer.js';
+import {quay} from './quayside.js';
 import {lettering} from './lettering.js';
+import {meadow,banks,porch,olives} from './garden.js';
 import {fittings} from './keeper.js';
 import {buildLight,brassBell} from './lanterna.js';
 
@@ -50,7 +51,7 @@ function landform(p,simple){
  for(const [pos,idx,paint] of [[points,top,0xaab953],[lip,sides,0xcc8d70]]){
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));geometry.setIndex(idx);geometry.computeVertexNormals();
-  mesh(p,geometry,paint,33,0,-75).renderOrder=692
+  mesh(p,geometry,pos===points&&!simple?meadow(geometry):paint,33,0,-75).renderOrder=692
  }
 }
 const at=(p,x,z,finish='paving')=>group(p,x,islandHeight(x,z),z,0,finish);
@@ -122,8 +123,7 @@ function paving(p){
  }
 }
 function orchard(p,simple){
- for(const [x,z,s] of [[20.62,-65.58,.84],[36.492,-63.84,1.03],[40.04,-66.26,.8],[47.31,-73.51,1.17],
-  [29.63,-72.2,1.04],[22.48,-74.45,1.1],[19.86,-78.84,.95],[28.26,-84.02,1.09],[40.43,-85.4,.77],[34.06,-87.82,.64]]){
+ for(const [x,z,s] of olives){
   const g=at(p,x,z,'wood');g.scale.setScalar(s);
   if(!simple){
    oliveTrees.push({x,z,y:g.position.y});
@@ -131,6 +131,10 @@ function orchard(p,simple){
    onSlope(shade(g,0,0,2.67,2.15,.035),x,z)
   }
   const trunk=overheadGroup(g,.053);
+  if(!simple)for(let j=0;j<4;j++){
+   const a=Math.PI*j*.5+x;
+   line(trunk,0x885139,[.027,.52,0],[.636*sin(a),-.069,.636*cos(a)],.212,.079)
+  }
   line(trunk,0x855034,[0,-.22,0],[.095,1.35,0],.358,.203,11);
   for(let j=0;j<3;j++){
    const a=TAU*j/3+x,b=group(g,0,0,0,a,'leaf');
@@ -187,6 +191,12 @@ function terraces(p,simple,motion){
 function house(p,simple){
  const {x,y,z}=cottage,g=group(p,x,y,z,0,'plaster');
  slab(g,0xffe6bc,0,1.51,0,5.74,3.34,3.65,.19,1);
+ const gable=geo('faro-gable',()=>{
+  const shape=new T.Shape();
+  shape.moveTo(-1.733,3.013);shape.lineTo(1.733,3.013);shape.lineTo(1.733,3.344);shape.lineTo(0,4.154);shape.lineTo(-1.733,3.344);shape.closePath();
+  return new T.ExtrudeGeometry(shape,{depth:5.583,bevelThickness:.079,bevelSize:.067,bevelSegments:2})
+ });
+ mesh(g,gable,0xffe6bc,-2.792,0,0).rotation.y=PI/2;
  for(const s of [-1,1]){
   const part=group(g,0,3.758,s*1.126,0,'roof');
   part.rotation.x=s*.439;
@@ -224,13 +234,14 @@ function house(p,simple){
  // East gable leads to the ridge and a cat-sized lookout in the vines.
  const base=wall(x,z,5.74,3.65,y+4.33);
  base.surface=(u,v)=>y+4.33-.468*Math.abs(z-v);
- const a=x+2.93;
- for(let s of [-1,1])line(g,0xaf633c,[2.937,0,s*.56],[2.937,4.19,s*.56],.069);
+ porch(g);
+ const trellis=overheadGroup(g,.037),a=x+2.93;
+ for(let s of [-1,1])line(trellis,0xaf633c,[2.937,0,s*.56],[2.937,4.19,s*.56],.069);
  for(let j=0;j<=10;j++){
   const h=.25+j*.365;
-  line(g,0xd28943,[2.967,h,-.637],[2.967,h,.637],.056);
+  line(trellis,0xd28943,[2.967,h,-.637],[2.967,h,.637],.056);
   for(const s of [-1,1]){
-   const f=group(g,3.046,h,s*(.753+.173*sin(j*5)),PI/2,'leaf');
+   const f=group(trellis,3.046,h,s*(.753+.173*sin(j*5)),PI/2,'leaf');
    leaf(f,greens[j%5],0,0,0,.295,j);bloom(f,j%3?0xe92955:0xff7157,0,0,.101,.195,j)
   }
  }
@@ -256,8 +267,8 @@ function cave(p,simple){
  const roof=overheadGroup(g,.085),back=overheadGroup(g,.146);
  for(let j=0;j<7;j++){
   const u=(j-3)*1.14;
-  orb(roof,boulder[j%5],u,4.047+.324*cos(j*5),-.28,1.741,1.004,3.206,12);
-  orb(roof,greens[j%5],u,4.822+.324*cos(j*5),-.5,1.58,.406,2.489,10);
+  orb(roof,boulder[j%5],u,3.878+.043*cos(j*5),-.28,1.741,1.004,3.206,12);
+  orb(roof,greens[j%5],u,4.501+.038*cos(j*5),-.5,1.58,.406,2.489,10);
   const h=2.92+.466*sin(j*.97);
   orb(back,boulder[(j+1)%5],u,1.42,-2.587,1.251,h,.867,12)
  }
@@ -310,7 +321,7 @@ function cave(p,simple){
   orb(back,j%3?0xffdc9a:0xff9a6d,r*sin(a),2.211+r*.732*cos(a),-1.713,.093,.118,.11,8)
  }
 }
-function jetty(p,simple){
+function jetty(p,simple,nearTown){
  const g=group(p,faroPier.x,0,-59.6,0,'wood');
  if(simple){box(g,0xc27742,0,-.192,0,3.24,.385,6.8,.108);return}
  for(let j=0;j<14;j++){
@@ -323,7 +334,7 @@ function jetty(p,simple){
   for(let k=0;k<3;k++)ring(t,k===1?blue:cream,0,.674+.073*k,0,.126,.049,12)
  }
  for(const [x,z] of [[26.49,-62.47],[25.45,-62.84],[31.53,-62.6],[13.22,-20.6]]){
-  const a=fishBasket(p,x,0,z,.52,.665);
+  const a=fishBasket(z> -54?nearTown:p,x,0,z,.52,.665);
   for(let j=0;j<4;j++)sardine(a,.18*sin(4*j),.638+.02*j,.13*cos(4*j),j*.533,.715)
  }
 }
@@ -343,19 +354,51 @@ function sign(p,point,dir){
 // is on the far side. Keep the original roof heights and open sea lanes.
 function townView(p){
  box(p,0xe1b78e,0,-1.018,12,68,2,56);
+ const shore=new T.Shape(quay.map(([x,z])=>new T.Vector2(x,-z)));
+ const wharf=new T.ExtrudeGeometry(shore,{depth:1.49,bevelEnabled:false});
+ mesh(p,wharf,stone,0,-1.511,0).rotation.x=-PI/2;
  for(const h of buildings){
-  const g=group(p,h.x,0,h.z);
-  const paint=[0xffc284,0xffecbf,0xffb497][Math.abs(Math.floor(h.x))%3];
+  const g=group(p,h.x,0,h.z),paint=h.c||cream;
+  const tile=[0xcd4631,0xc84428,0xf27a38][h.id%3]||rust;
   box(g,paint,0,h.h*.5,0,h.w,h.h,h.d);
-  for(let s of [-1,1])box(g,0xd25031,0,h.h+.51,h.d*.252*s,h.w+.322,.34,h.d*.565).rotation.x=s*.313;
-  for(let k=0;k<3;k++)for(let j=0;j<2;j++)box(g,0x2a7980,(k-1)*h.w*.277,h.h-1.711-j*2.71,-h.d*.504,1.071,1.596,.157)
+  for(const s of [-1,1]){
+   box(g,tile,0,h.h+.51,h.d*.252*s,h.w+.322,.34,h.d*.565).rotation.x=s*.313;
+   box(g,cream,0,h.h-.08,h.d*.5*s,h.w+.287,.203,.16)
+  }
+  box(g,paint,-.266*h.w,h.h+.941,-h.d*.249,.69,1.452,.713);
+  box(g,tile,-.266*h.w,h.h+1.651,-h.d*.249,.853,.219,.842);
+  const front=-h.d*.5;
+  for(let k=-1;k<=1;k++)for(let j=0;j<2;j++){
+   const u=k*h.w*.277,v=h.h-1.711-j*2.71;
+   box(g,h.z<0&&j===0?panes[(k+1)%3]:night,u,v,front-.024,.884,1.522,.163);
+   if(h.z>1)continue;
+   box(g,cream,u,v-.786,front-.122,1.472,.167,.422);
+   for(const s of [-1,1])box(g,h.id%2?0x0c7f7e:0x347eac,u+.611*s,v,front-.128,.346,1.615,.121)
+  }
+  if(h.z<0)for(let j=0;j<5;j++)orb(g,j%2?0xcf2852:0x628c35,.443*j-1,3.121,front-.229,.373,.409,.285,7)
  }
- for(const [x,z] of [[-22,-21],[12,-20.5]])box(p,0xbe7646,x,-.179,z,4,.358,10);
- for(let i=0;i<35;i++){
-  const x=i*1.877-32;
+ for(const [x,z] of [[-22,-21],[12,-20.5]]){
+  box(p,0xbe7646,x,-.179,z,4,.358,10);
+  for(const s of [-1,1])for(let i=0;i<4;i++){
+   box(p,0x924527,x+s*1.76,-.118,z+4-2.848*i,.21,1.74,.212);
+   box(p,cream,x+s*1.76,.549,z+4-2.848*i,.23,.279,.23)
+  }
+ }
+ for(let i=0;i<45;i++){
+  const x=i*1.52-33.71;
   if(Math.abs(x-12)<3||Math.abs(x+22)<2.8)continue;
-  orb(p,greens[i%5],x,1,-12.33+cos(i*7),1.239,1.893+.75*sin(i),1.35,7)
+  if(x<10&&x>-12)box(p,cream,x,.263,-15.554,1.516,.59,.549);
+  if(Math.abs(x)<5||i%5===2)continue;
+  orb(p,greens[i%5],x,1,-12.33+cos(i*7),1.239,1.893+.75*sin(i),1.35,7);
+  if(i%6===1)orb(p,0x367445,x+.11,2.869,-11.595,.717,3.23,.771,7)
  }
+ const mill=group(p,3.686,0,35.938);
+ cyl(mill,cream,0,4.55,0,2.04,2.785,9.1,10);cyl(mill,rust,0,10.35,0,.09,2.41,2.87,10);
+ for(let i=0;i<6;i++){
+  const blade=group(mill,0,7.39,-2.5);blade.rotation.z=i*PI/3+.317;
+  box(blade,night,0,2.76,0,.18,5.51,.168);box(blade,cream,.517,3.62,.029,1.014,3.513,.162)
+ }
+ p.traverse(m=>{m.castShadow=m.receiveShadow=false})
 }
 export function buildIsland(motion){
  scene.add(mainland,islet,headland,skyline);
@@ -364,20 +407,22 @@ export function buildIsland(motion){
  for(const root of [p,simple]){
   const distant=root===simple;
   landform(root,distant);strata(root,distant);orchard(root,distant);terraces(root,distant,motion);
-  house(root,distant);cave(root,distant);jetty(root,distant)
+  house(root,distant);cave(root,distant);jetty(root,distant,far)
  }
- paving(p);fittings(p);
+ paving(p);banks(p);fittings(p);
  const bells=landingBells.map((point,i)=>sign(i?p:far,point,i?PI:0));
  // The visiting cat follows a chain of flat ledges to the cave roof.
- let previous;
- for(const [x,z,y] of [[25.58,-66.21,.86],[27.49,-66.55,1.94],[27.58,-67.75,3.12],[26.22,-69.42,4.87]]){
-  if(y<4.8){
+ for(let i=0;i<rockRun.length-1;i++){
+  const point=rockRun[i],{x,z,y}=point,b=rockRun[i+1];
+  if(i>0&&y<4.8){
    orb(p,boulder[2],x,y-1.01,z,1.037,1.03,.939,12);
    wall(x,z,1.51,1.39,y)
   }
-  const point={x,z,y};
-  if(previous)jumps.push({a:previous,b:point});
-  previous=point
+  // Fired turquoise inlays, like the rooftop jump markers in town.
+  const pad=group(p,x,y+.021,z,Math.atan2(x-b.x,z-b.z),'glaze');
+  orb(pad,blue,0,0,0,.335,.059,.338,12);
+  for(const s of [-1,1])line(pad,cream,[s*.152,.067,.081],[0,.067,-.119],.041);
+  jumps.push({a:point,b,ridge:i+1})
  }
  const light=buildLight(p,simple,motion);
  for(const proxy of [simple])proxy.traverse(m=>{m.castShadow=m.receiveShadow=false});

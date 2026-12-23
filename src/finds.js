@@ -1,7 +1,7 @@
 import {move,floorAt,sin,cos} from './engine.js';
 import {mouseHole,shellPool} from './faro.js';
 import {terrain} from './shore.js';
-import {stamp,souvenirs} from './memories.js';
+import {souvenirs} from './memories.js';
 
 export const piazzaDisplay={x:3.891,y:0,z:8.62},windowDisplay={x:85.42,y:1.01,z:2.233};
 export const tailor={x:-20.36,y:0,z:5.372};

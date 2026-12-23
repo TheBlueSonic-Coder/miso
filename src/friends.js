@@ -1,5 +1,5 @@
 import {memories} from './memories.js';
-import {lamp,gallery} from './faro.js';
+import {lamp,gallery,rockRun} from './faro.js';
 import {terrain} from './shore.js';
 import {lerp,clamp,sin,cos,PI,floorAt,inside,blocks,onLand} from './engine.js';
 import {lookOf} from './looks.js';
@@ -42,7 +42,7 @@ export function restore(data){
 const blank=JSON.stringify(memories());
 export const serialize=S=>JSON.stringify({...saveTown(S),memories:JSON.stringify(S.memories)===blank?undefined:S.memories,crossings:S.crossings||undefined,look:S.look,fish:[...S.fish],friends:[...S.friends],feathers:[...S.feathers],bonds:S.bonds[6]?S.bonds:S.bonds.slice(0,6),home:S.home,scarf:S.scarf,sound:S.sound,quality:S.quality});
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,a.y-b.y);
-const record=c=>({x:c.x,y:c.y,z:c.z,vy:c.vy,yaw:c.yaw,climb:c.climb||0,air:!!c.route});
+const record=c=>({x:c.x,y:c.y,z:c.z,vy:c.vy,yaw:c.yaw,climb:c.climb||0,air:!!c.route,ridge:c.route?.ridge||0});
 export const followGap=3.12,standingGap=2.48;
 export function startTrail(c,cat){
  c.track=null;c.offsetX=c.offsetZ=0;c.wasResting=false;
@@ -103,8 +103,12 @@ function trace(c,cat,dt,rest,restPoint){
  const resting=!cat.route&&Math.abs(cat.vy)<.04&&cat.speed<.25;
  if(!resting||c.wasResting!==rest)c.beside=null;
  c.wasResting=rest;
+ // A rock holds one cat. Keep the last jump queued until the next
+ // takeoff, then allow the friend to repeat that arc and wait again.
+ const reserved=cat.route?.ridge||(cat.z< -64&&cat.x<30?rockRun.findIndex((p,i)=>
+  i>0&&i<rockRun.length-1&&Math.abs(cat.y-p.y)<.2&&Math.hypot(cat.x-p.x,cat.z-p.z)<1.01):-1);
  const finishRoute=resting&&list.some(p=>p.air||p.climb||Math.abs(p.vy)>.2);
- if(resting&&gap<3.42&&!c.climb&&Math.abs(c.vy)<.04&&list.length<60&&!finishRoute){
+ if(reserved<1&&resting&&gap<3.42&&!c.climb&&Math.abs(c.vy)<.04&&list.length<60&&!finishRoute){
   // Start settling from the actual walking position, not the centre line.
   if(!c.beside&&c.track){c.x+=c.offsetX;c.z+=c.offsetZ;c.offsetX=c.offsetZ=0}
   if(rest&&restPoint)c.beside=restPoint;
@@ -153,10 +157,11 @@ function trace(c,cat,dt,rest,restPoint){
  let trailLength=0;
  // Wait for the leader to clear a climb. Once committed, finish the crossing
  // instead of stopping halfway up the trellis or in the air.
- const spacing=finishRoute?0:resting?standingGap:cat.cart?3.51:followGap;
+ const spacing=finishRoute||reserved>0?0:resting?standingGap:cat.cart?3.51:followGap;
  for(let i=1;i<list.length&&trailLength<spacing+1;i++)trailLength+=dist(list[i-1],list[i]);
  while(list.length>1&&budget>0){
   const a=list[1],d=dist(c,a);
+  if(reserved>0&&a.ridge>=reserved)break;
   const traversing=!!c.climb||Math.abs(c.vy)>.1||list[0].air;
   if(!traversing&&trailLength<=spacing)break;
   if(!traversing)budget=Math.min(budget,trailLength-spacing);

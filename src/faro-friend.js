@@ -1,6 +1,5 @@
 import {stamp} from './memories.js';
 import {islandPaths,walkPath} from './streets.js';
-import {placeForHour} from './routines.js';
 
 // A cat is allowed to choose its company. Faro watches visitors, takes a
 // short step back from a sprint and gets nearer after a few quiet seconds.

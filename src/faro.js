@@ -39,6 +39,12 @@ export function islandHeight(x,z){
  return 4.32
 }
 export const height=(u,v)=>islandHeight(u+33,v-75);
+// Each landing leads forward, including a long, gentle hop off the back
+// onto the lavender path. The ordinary free jump still works at any point.
+export const rockRun=[
+ [25.61,-64.87,0],[25.58,-66.21,.86],[27.49,-66.55,1.94],[27.58,-67.75,3.12],
+ [26.22,-69.42,4.87],[26.11,-74.67,islandHeight(26.11,-74.67)]
+].map(([x,z,y])=>({x,y,z}));
 export function faroName(p,small=false){
  if(inCave(p))return 'Echo Cave';
  if(p.z> -62.37)return 'Faro Jetty';

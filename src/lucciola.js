@@ -1,4 +1,4 @@
-import {T,PI,TAU,sin,cos,group,mesh,geo,box,orb,line,cyl,ring,shade} from './engine.js';
+import {PI,sin,cos,group,mesh,geo,box,orb,line,cyl} from './engine.js';
 import {sardine} from './port-props.js';
 import {hull,wing} from './harbour.js';
 import {slab} from './mould.js';

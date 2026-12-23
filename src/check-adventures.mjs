@@ -157,6 +157,27 @@ function balcony(G){
  }
  console.log('Companions settled within the rail and clear of the lamp at 24 positions.')
 }
+function steppingStones(G){
+ const {rockRun:r}=G;
+ for(const hz of [30,60,120]){
+  const cat={...r[0],yaw:0,vy:0,climb:0,speed:0};
+  const c={...cat,x:cat.x-1.87,z:cat.z+.21};G.startTrail(c,cat);
+  const frame=()=>G.walkTrail(c,cat,1/hz,false);
+  for(let i=1;i<r.length;i++){
+   const offer=G.roofChoices(cat);assert.equal(offer?.ridge,i);
+   G.startRoute(cat,offer);
+   while(cat.route){G.updateRoute(cat,1/hz);frame()}
+   for(let j=0;j<hz*2;j++)frame();
+   assert.ok(Math.abs(cat.y-G.floorAt(cat.x,cat.z,cat.y+.12,.324))<.05);
+   assert.ok(Math.hypot(gap(cat,c),cat.y-c.y)>1.42,'Friend on the same landing at '+i+' '+[c.x,c.y,c.z]);
+   if(i!==r.length-1){
+    assert.ok(gap(c,r[i-1])<.101);assert.ok(Math.abs(c.y-r[i-1].y)<.151)
+   }
+  }
+  assert.ok(gap(cat,c)<3.32)
+ }
+ console.log('Five consecutive leaps with the last rock reserved passed at three rates.')
+}
 export function checkAdventures(G){
- rescues(G);trails(G);friends(G);balcony(G)
+ rescues(G);trails(G);friends(G);balcony(G);steppingStones(G)
 }

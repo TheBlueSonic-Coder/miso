@@ -156,7 +156,15 @@ export function roofChoices(cat){
   offer(t.bottom,1.89,'up',t.lighthouse?'Climb the lighthouse':t.net?'Climb the net':'Climb the trellis',t.top,t);
   offer(t.top,1.26,'down',t.net?'Climb down the net':'Climb down',t.bottom,t)
  }
- for(const {a,b} of jumps){
+ for(const {a,b,ridge} of jumps){
+  if(ridge){
+   const d=Math.hypot(a.x-cat.x,a.z-cat.z);
+   if(d<1.514&&Math.abs(cat.y-a.y)<.478){
+    const label=ridge===1?'Leap onto the stones':ridge===4?'Leap over Echo Cave':ridge===5?'Leap to the lavender':'Leap to the next stone';
+    list.push({point:a,kind:'leap',label,target:b,score:d/1.514,ridge})
+   }
+   continue
+  }
   offer(a,1.69,'leap','Leap across',b);offer(b,1.69,'leap','Leap across',a)
  }
  for(const p of perches)offer(p,1.52,'rest','Nap at '+p.name,p);
