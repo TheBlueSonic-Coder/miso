@@ -1,12 +1,18 @@
-# Porto Miao · Cats About Town 4.3
+# Porto Miao · Clay Edition C11 · A Light Across the Bay
 
 [Play Porto Miao](https://thebluesonic-coder.github.io/miso/)
 
-Create a cat and explore a Mediterranean island town. Make friends in the square, find a route across 18 rooftops, watch the fishing boats and settle into a second home at Caffè Sole.
+Create a cat and explore a Mediterranean harbour town. Make friends in the square, find a route across the rooftops, watch the fishing boats and settle into a second home at Caffè Sole.
+
+## A Light Across the Bay
+
+Choose **Pause → East pier**, call La Lucciola and board for Isola del Faro. Invite a friend first if you like. At the other end, head left for Echo Cave or follow the steps to the lighthouse. Look out for Faro, the cream cat with a blue scarf.
+
+For Olive’s adventure, choose **Morning** on the clock and look for her by the baskets on East Pier. Try **Sniff** after the crossing. Open **Journal → Memories** for clues and discoveries.
 
 ## Cats About Town
 
-Luna, Olive, Pip, Fig and Sunny each have a daily routine. Open **J → Around town** or tap the friendship counter and choose **Around town** to see their plans. The **Town map** shows where they are now. Look for Luna and Pip at the market in the morning, or Fig and Sunny in Windmill Park at sunset.
+Luna, Olive, Pip, Fig, Sunny and Faro each have a daily routine. Open **J → Around town** or tap the friendship counter and choose **Around town** to see their plans. Check the map and its Island tab to find them. Look for Luna and Pip at the market in the morning, or Fig and Sunny in Windmill Park at sunset.
 
 Walk up to a cat and press **E** or tap the greeting to invite them along. After two and a half minutes without an interaction your friend will ask for another stroll. Tap **Stay together**, meow nearby with **Q**, nuzzle with **E** or share an activity to renew the walk.
 
@@ -26,7 +32,7 @@ The café is open day and night. Sofia still meets you outside between 07:00 and
 
 ## Play offline
 
-Download [Porto Miao.html](https://github.com/TheBlueSonic-Coder/miso/raw/refs/heads/main/Porto%20Miao.html) and open it in a WebGL 2 browser. The game includes its graphics, sound code and fonts in one file.
+Download [Porto Miao.html](https://github.com/TheBlueSonic-Coder/miso/raw/refs/heads/gh-pages/Porto%20Miao.html) and open it in a WebGL 2 browser. The game includes its graphics, sound code and fonts in one file.
 
 ## Getting started
 
@@ -38,6 +44,7 @@ Choose a look, name your cat and enter the square. Look for Luna in the square i
 | Look and zoom | Drag or arrow keys, scroll wheel |
 | Hop or pounce | Tap or hold Space |
 | Interact and meow | E and Q |
+| Sniff, carry or give, bat a toy | H, G and Y |
 | Prowl and dash | C and F |
 | Actions and appearance | B and K |
 | Camera close-up and reset | V and R |
@@ -48,7 +55,7 @@ On touchscreens, use the left stick to move, swipe to look around and tap the ac
 
 ## Keep your progress
 
-Each of the three slots stores a separate cat and story in your browser. Open **Esc → Your cats & saves → Save file** to back up each cat. Use **Import file** to restore a backup from versions 4.0 to 4.3. Browser profiles, local files and the hosted game may use separate storage.
+Each of the three slots stores a separate cat and story in your browser. Open **Esc → Your cats & saves → Save file** to back up each cat. Use **Import file** to restore a backup. Browser profiles, local files and the hosted game may use separate storage.
 
 ## Credits
 
