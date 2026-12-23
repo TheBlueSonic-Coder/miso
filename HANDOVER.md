@@ -1,10 +1,45 @@
 # Porto Miao · Development handover
 
-**Clay Edition C10 · When the Boats Come In** · Local playtest on `experiment/clay-piazza` based on the 4.4 work at `98b6c23`. The clay branch is local. The 4.3 release and separate 4.4 playtest are unchanged.
+**Clay Edition C11 · A Light Across the Bay** · Local playtest on `experiment/clay-piazza` based on the 4.4 work at `98b6c23`. The clay branch is local. The 4.3 release and separate 4.4 playtest are unchanged.
+
+## A Light Across the Bay · 23 December 2026
+
+[Play C11](outputs/clay/Porto%20Miao.html) · [Island postcards](work/qa-clay-c11/Postcards.html) · [Player guide](README.md#a-first-trip-to-isola-del-faro) · [Repeat the checks](docs/DEVELOPMENT.md#repeat-the-island-checks) · [N95 results](docs/DEVELOPMENT.md#c11-performance-on-the-n95)
+
+**Start here.** From the square choose **Pause → East pier**. The bell calls La Lucciola. Press **E** or tap the prompt again to board. Invite a companion first if you like. Turn the camera on the crossing. The first complete voyage unlocks skipping on later trips. Call the launch at the island jetty to return. The boat is a passenger launch with a fixed route. You can also use a pause-menu destination. The lighthouse keeper’s cottage has a playable garden, washing line, trellis and roof. The building itself is closed.
+
+**The blue thread.** Set the clock to **Morning**. Olive is at the baskets until 10:00. Try **H** or **Actions → Sniff** on the island jetty, then follow the blue trail towards the cave on the left. Sniff again as the trail runs out. Meow in the cave, carry the toy home and look for Olive on the map. **G** or the named action picks up, gives, drops or stores an item. **Y** bats it. Use **Actions → Drop here** if you want to put something down beside a friend. The **Memories** page in the journal also tracks the Market Lane wool, dawn shell, evening bell and ten postmarks.
+
+**A quiet hello.** Look for the cream cat with ginger ears past the jetty in the afternoon, in Echo Cave at midday or near the tower at sunset. Sit still, nap or offer a toy until Faro trusts you. Invite him along. Give him a toy or pull the lighthouse bell together. Walk round to the striped cushion behind the lantern and nap there as close friends to unlock the Sailor scarf. Try a trip with Fig to the stepping stones or follow Sunny into the lavender. The circled teal arrows take the cat across five leaps. The stairs offer a gentler route.
+
+| Stage | Git commit | What changed |
+| --- | --- | --- |
+| C10 rollback | `2e393a7` | Last harbour source. Its documentation was recorded at `a94ca3a`. |
+| C11.1 | `952b5a8` | New shore, fixed-route crossing, companion boarding and a lower-detail distant view. |
+| C11.2 | `9df7180` | Faro, Ada, the light, the mouse, toys and gifts. |
+| C11.3 | `67d81bd` | Sniff trails, map, basket and Memories journal. |
+| C11.4 | `3058f5e` | Wildlife, poses, companion walks and house visits. |
+| C11.5 | `4d1c115` | Amber lens, animated cord, interrupted crossings, adventures and saves. |
+| C11.6 | `a657d47` | Garden and skyline, Fig’s five leaps, pier fishing, Olive’s prompt and island tests. |
+| C11.7 | `ed0b309` | Wider balcony cushion, clearance tests for sleeping faces, closer camera, audio tests and touch checks. |
+| C11.8 | `de2a6d8` | Separate landings for Fig, live crossing position on the island chart and a full summer with one cat. |
+| Transfer check | `acb94db` | Download the completed desktop story and import it into a fresh touch profile using the other HTML filename. |
+
+**Build and recovery.** Source `de2a6d8` builds the identical **1,308,369-byte** pair in `outputs/clay/` with SHA-256 `e5b7b16332614c80ab8c245431e460a9c18a0da32996a32bba74a483592669d9`. A clean Git archive with both lockfiles installed from the offline npm cache passed the simulation and the release checksum test, and reproduced the same digest. This adds 104,264 bytes to C10 (8.66%). Only copy the single game HTML to play elsewhere. The separate album, timings, checks and clean build live in `work/qa-clay-c11/`. The GitHub Pages version, release folders and regular 4.4 playtest were left alone.
+
+**One summer.** Run `node tests/playtest.mjs isle-summer` to start from a new cat. The walk finds the mainland toys, brings the mouse back to Olive, gives Pip the shell, races Sunny, gets to know Faro, earns Sailor and takes Fig’s shortcut. It finishes with all six friends, four adventures, ten postmarks and eleven discoveries. Two reloads check the basket and the lasting choices. The final step saves that cat, moves the 1,492-byte file to another offline profile and reloads it in `index.html`. Both slots matched their saved contents. The entire walk uses disposable browser profiles.
+
+**Verified.** A clean offline build, both file names, 15 archived files and the simulation passed. All 125 browser cases passed, including 39 island cases and upgrades from nine earlier copies. The [18 postcards](work/qa-clay-c11/Postcards.html) come from this build. Rotating touch checks use Chrome emulation. Performance on an actual iPhone in Safari still needs a device check.
+
+**N95.** The island averaged 47.64 fps over 30 minutes with Auto and Smooth. The slowest minute averaged 41.15 fps. The two completed Stop motion minutes averaged 45.92 and 48.67 fps. The longer run was stopped. Use focused checks and a brief timing sample for routine work. The [performance report](work/qa-clay-c11/Performance.html) compares the finished island run with historical C10 recordings.
+
+**Progress.** The save envelope stays at edition 4. Keep the browser profile, file URL, three slots and `porto-miao-clay-c5` key. The C11 fields hold completed crossings, Faro’s trust, memories, discoveries, a carried object, three display places and a permanent dawn-shell choice. The Sailor scarf uses accessory 10. Loading a cat starts in the square. A fresh outing clears the passenger state, the visiting cat, the temporary path of a loose toy and active tricks. The little basket moves to the inside of Caffè Sole when Sofia adopts Miso. The original outside window seat and the favourite rooftop still work.
+
+**Rollback.** Before stepping back, open **Your cats & saves → Save file** for each cat worth keeping. Older games can drop C11-only progress on save. Keep the JSON backups until you are back on C11. Close the game and copy both HTML files from [the C10 folder](outputs/clay-c10/) into `outputs/clay/` to keep the same URL. The rollback HTML is 1,204,105 bytes with SHA-256 `3aba5aa74194ad7812cd5524ff594ebf66a8144772e31b0a404649fea3e5f37a`. Run `node src/build.mjs` from this branch to restore C11. Web addresses and different file URLs can have separate browser storage. Reimport each saved JSON if needed.
 
 ## When the Boats Come In · 22 December 2026
 
-[Play C10](outputs/clay/Porto%20Miao.html) · [15 harbour postcards](work/qa-clay-c10/Postcards.html) · [Repeat the checks](docs/DEVELOPMENT.md#repeat-the-port-checks) · [N95 results](docs/DEVELOPMENT.md#c10-performance-on-the-n95)
+[Play C10](outputs/clay-c10/Porto%20Miao.html) · [15 harbour postcards](work/qa-clay-c10/Postcards.html) · [Repeat the checks](docs/DEVELOPMENT.md#repeat-the-port-checks) · [N95 results](docs/DEVELOPMENT.md#c10-performance-on-the-n95)
 
 **First trip** · Tap the clock or press **T**, choose **Morning**, then **Pause → Visit port**. Walk forwards to the cart beside the bell. Tap **Ride the Sardine Express** or press **E**. Leave the camera alone to watch the bends or drag to take over. Stay in the basket all the way to Ines. Board again during the stop for a ride back. **Hop off** or **Jump** works on either journey. The other way home runs through the arch marked *Mercato*. Find the dotted cart route on the Streets map.
 

@@ -1,8 +1,103 @@
 # Developing Porto Miao
 
+## Clay Edition C11 · A Light Across the Bay · 23 December 2026
+
+[Play C11](../outputs/clay/Porto%20Miao.html) · [Island postcards](../work/qa-clay-c11/Postcards.html) · [N95 runs](../work/qa-clay-c11/Performance.html) · [C10 rollback](../outputs/clay-c10/Porto%20Miao.html)
+
+Open **Pause → East pier**, call La Lucciola and board. The Island map works from either shore. Open it during the crossing to see the boat’s current position, passenger and remaining time. **H** cycles nearby scents, **G** picks up, drops, gives or stores a discovery and **Y** bats it. Touch players can use the prompt or **Actions**. Check **J → Memories** for four adventures and ten postmarks. The [player guide](../README.md#a-first-trip-to-isola-del-faro) has the longer walk.
+
+### How the island works
+
+- **Coast and routes.** `faro.js` supplies both jetty locations, the cross-sections of the island, ground heights, the rock leap chain, the gallery and the 17-second passage. `shore.js` and `streets.js` keep separate walkable regions with a navigable boundary on each. The 0.25-unit land grid at a player radius of 0.324 gains 853.5625 square units over the C10 total of 4,544.5, or 18.78%. This measures accepted land samples. It includes the footprints under props and buildings and excludes the sea crossing. Wall collision and actual through-routes have separate checks.
+- **Two shores.** `isola.js` and `garden.js` assemble the jetty, cave, terrace paths, herbs, lavender, cottage exterior and landing details. `passage.js` switches the detailed land and moving sets at `z = −40.77`. From town the island has a simpler silhouette. From the island the town uses a smaller skyline. The change invalidates the cached sun map. The town clock keeps running. Add mainland motion before creating the passage or explicitly parent it to the correct group.
+- **Aboard La Lucciola.** The player and one invited companion have separate boarding and landing arcs. `lucciola.js` draws the launch, striped seats, skiffs, fish, gulls and dolphins. Camera input stays live. Only a finished trip awards the next skip. Selecting a time while aboard finishes the passage. A location shortcut cancels it. The current ride and companion are transient. The east bell and end of the pier retain distinct prompts for boarding and watching fish.
+- **The tower.** `keeper.js` directs Ada, the gear clue, the ring pull and the delayed horn. The bell rewards the player at the point of contact during the evening interval [18:00, 21:30). The beacon also works independently. `lanterna.js` uses glowing glass and three crossed, single-pass cards. The light weakens near the camera on the high balcony. `bow` in `faro.js` shapes the stone and rails around the shared cushion. Companions move around the lens in polar coordinates. The bell and pillow checks pose actual cat models.
+- **Carrying and gifts.** `finds.js` handles movement and rolling. `collection.js` owns context prompts, transfers, the running game with Luna, the mouse reunion, visitor deliveries and displays. `pocket-art.js` makes each object. During a transfer the model interpolates between the mouth and its local destination. A gifted dawn shell has one persistent owner. It cannot also be displayed in the basket. `trail.js` requests a path only on Sniff, then draws up to 22 prints and wisps using two instanced meshes. Repeating Sniff nearby cycles targets.
+- **Life in the set.** `routines.js` has six schedules. `faro-friend.js` tracks Faro’s trust and `outings.js` handles visits, guided walks and greetings. `island-breeze.js` and `island-wildlife.js` animate animals, leaves, laundry and chimes near the player. `gestures.js` and `cats.js` supply the new poses. The sound graph includes a surf loop, short local cues, two cave echoes and a muffled call when carrying a find.
+- **Map and book.** `chart.js` draws the north-up island chart. `diary.js` reads the four clues, ten postmarks and eleven finds. The basket keeps three display slots. It moves from the piazza to the indoor window at adoption. `memories.js` whitelists identifiers and recipients. `friends.js` serialises only additional fields that have been used. The edition 4 envelope, three slots, `porto-miao-clay-c5` key, earlier looks, workshop settings and local motion and camera preferences remain in place. Faro is friend 6. His earned trim is 10 so old trim 6 keeps its meaning. An import normalises invalid choices. A fresh load places Miso in the piazza with the carried item. Loose positions, current travel, visitors and follow paths are transient.
+
+### Repeat the island checks
+
+Use the repository root, Node 22 or 24 and local Chrome. Install the lockfiles in a fresh copy. For an empty npm cache, omit `--offline` during dependency installation. The built game needs neither Node nor network access. The `upgrade` case also needs the C10 HTML in `outputs/clay-c10/`. In a fresh checkout copy it from the preserved local rollback, or build the `2e393a7` sources in a separate folder first. Earlier copies for `archive` are optional.
+
+~~~powershell
+npm.cmd ci --offline --prefix src --no-audit --no-fund
+npm.cmd ci --offline --prefix tests --no-audit --no-fund
+node src/check.mjs
+node src/build.mjs
+node tests/verify.mjs
+node tests/playtest.mjs all
+$build = (Get-FileHash -LiteralPath 'outputs/clay/Porto Miao.html').Hash.Substring(0,10).ToLowerInvariant()
+node tests/beach-album.mjs "work/qa-clay-c11/$build" work/qa-clay-c11/Postcards.html --island
+~~~
+
+For a focused simulation use `node src/check.mjs --island`. For the C11 browser cases alone run `node tests/playtest.mjs island`. Pass individual names such as `isle-mouse isle-give isle-olive isle-lamp-touch` to repeat a subset. Without arguments the runner selects `island port core`. It launches cases one at a time, checks the game digest and stores logs and `checks.json` by hash. Repeating a case replaces its record. Keep a record of changes to the test itself. The runner stops if a rebuild changes the game digest.
+
+The `isle-summer` walk in `tests/journey.mjs` starts with an empty profile and uses the ordinary cat creator. It runs a complete Memories page without loading a fixture. It checks the three displayed items, the gift to Pip, the Sailor scarf and every entry after reloading. Other checks examine interrupted crossings, pauses, passenger changes, individual landings, aborted pulls, the clock and both paths up the hill.
+
+**Postcards.** The island gallery takes its list from `tests/island-postcards.mjs`. It uses the same offline viewer as the beach and port. The builder verifies the live game hash against `checks.json` and only accepts pictures from passing walks. The 18 original PNGs produce a separate 51,823,304-byte file. The keyboard, touch, swipe, hint, layout and download checks run automatically. Keep this album outside the playable folder.
+
+The browser cases use disposable profiles. Some import an edition 4 story through the normal picker for a specific time, visitor, gift or friendship. The walks then use keyboard, swipes, the virtual stick, taps and menus. Desktop shots use 1280 × 764 or 1670 × 942. Touch tests cover portrait and landscape at 3× scale, including rotated views and simulated cutouts. Chrome emulation checks layout and input. Physical iPhone Safari, heat and battery life remain unmeasured.
+
+**Results for `e5b7b16332`.** A clean checkout of `de2a6d8` from `git archive` and the two offline lockfile installs produced the same single HTML, including the alternate `index.html` filename. The simulation covered 264 rolls, 13 lasting shell choices, 360 balcony positions, both trips and island routes. Posed checks covered the sleeping faces, the bell pull, the reply and Fig’s five landings. The build verified all 15 archived release files.
+
+The full browser run passed **125 of 125** cases in one pass. The original result is in [suite.json](../work/qa-clay-c11/e5b7b16332/suite.json). [checks.json](../work/qa-clay-c11/e5b7b16332/checks.json) includes later reruns. The 39 island cases include 17 touch walks. The remaining cases cover Pescatori (17), core features (17), beach (18), coastal scenery (8), town scenery and poses (12), old copies (8) and rendering (6). The cases include 37 with `--touch`, 18 with simulated insets, 11 with rotation and 22 with stop motion. Some cases use more than one of these options.
+
+After the full run, `acb94db` extended `isle-summer` to download the finished game’s JSON and transfer it to `index.html` using the Import file button in a second offline profile. The first comparison detected elapsed time in the receiving profile’s original slot. Saving an import also saves the running cat. The repeat uses **Hold clock** before taking the initial reading. The test then compared every field of both slots successfully, including time, and read the completed journal after a reload in the 375 × 667 touch view. [Transfer log](../work/qa-clay-c11/e5b7b16332/isle-summer.log) · [Restored journal](../work/qa-clay-c11/e5b7b16332/isle-summer/imported.png)
+
+The core upgrade check switches the HTML in place from C10 to C11, back to C10 and forward again using a disposable copy. The archive checks start on C5, C5.1, C6, C7, C7.8, C8, C8.1 and C9. They cover slot data, settings, failed writes and recovery. Export each current story before using any older build. The standard edition 4 book and the clay book have separate storage keys.
+
+### C11 performance on the N95
+
+The timed route starts on East Pier, boards the launch, walks off Faro Jetty and climbs the lighthouse. It turns on the gallery, recalls to the pier, skips the next outward trip and sails back. Every lap must reach The Lantern and include the climb, two departures from East Pier and a departure from Faro Jetty. Other routes exercise the C10 port, promenade, beach, town and café. Use one graphics run at a time on the fanless PC. `--diagnose` records whole-machine CPU utilisation, which cannot establish game-only load or temperature.
+
+**Measured on the fanless Intel N95.** The [offline report](../work/qa-clay-c11/Performance.html) shows one C11 island run and seven historical C10 runs. Its 190 minutes comprise 30 new and 160 archived minutes. Chrome 159.0.8154.58 used Intel UHD Graphics through Direct3D 11 at a 1280 × 764 viewport with sound off. These are browser frame intervals. **Slow** counts gaps over 100.1 ms. **Focus** records how often the soft focus control was available.
+
+| Auto route | Minutes | Mean fps | First 5 min fps | Last 5 min fps | Lowest minute fps | p95 ms | Longest ms | Slow | Over 250 ms | Focus |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Island · Smooth | 30 | 47.64 | 45.89 | 47.60 | 41.15 | 33.6 | 166.6 | 4 | 0 | 60/60 |
+
+All 30 laps reached the lantern and took La Lucciola home. Of 85,753 measured frames, 83,357 were drawn at 1157 × 691 and 2,396 at 1280 × 764. The outward crossing averaged 51.33 fps, the walk off the jetty 37.14, the terraces 43.78, the gallery 53.48 and the trip home 46.86. The final five minutes averaged 47.60 fps. These measurements describe one run under changing load.
+
+**Short Stop motion sample.** Two validated minutes averaged 45.92 and 48.67 fps before the longer run was stopped. [The partial log](../work/qa-clay-c11/e5b7b16332/island-stepped/endurance.json) stays separate from the completed run and the report. The earlier areas passed their functional checks. Their comparison timings come from C10.
+
+**For routine changes**, use the affected browser walks and a short timing sample if the change affects rendering. Save long tests for a suspected heat or performance problem. The first 50 frames warm up the renderer. A lap that misses a location stays in `failedLap` with its reason. To repeat a two-minute check in a fresh folder after building, run the following in PowerShell.
+
+~~~powershell
+$review = "work/qa-clay-c11/repeat-$(Get-Date -Format yyyyMMdd-HHmmss)"
+$previousShots = $env:PORTO_SHOTS
+try {
+    $env:PORTO_SHOTS = "$review/island"
+    node tests/endurance.mjs --minutes=2 --island --diagnose
+    if ($LASTEXITCODE) { throw "Island walk failed" }
+    node tests/endurance-report.mjs $review island
+} finally {
+    $env:PORTO_SHOTS = $previousShots
+}
+~~~
+
+Add `--stop-motion` for stepped poses. Omit `--island` for the town or substitute `--port`, `--beach` or `--scenery` for the fishing quarter, cove or park. Pass each run directory relative to the review folder to `endurance-report.mjs`. The report checks the game digest, renderer, browser, lap counts, timing totals and drawing resolutions.
+
+#### Fixed island views
+
+Each number is the median of three separate 25-frame medians on the N95 at 1280 × 764. The order was High and Eco, Eco and High, then High and Eco. Each view starts with three warm-up frames. The test waits for a pixel read after every drawn frame, so these times include the wait. Use the Auto runs for real-time motion.
+
+| View | High ms | Eco ms | High draws | Eco draws | High triangles | Eco triangles |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| East Pier | 32.2 | 19.4 | 146 | 144 | 189,096 | 186,806 |
+| Crossing | 31.7 | 23.6 | 167 | 165 | 262,022 | 244,486 |
+| Faro Jetty | 37.5 | 24.0 | 205 | 203 | 319,092 | 288,510 |
+| Fork in the path | 40.8 | 24.1 | 170 | 164 | 294,178 | 264,634 |
+| Lavender Steps | 40.8 | 21.8 | 181 | 175 | 285,502 | 254,286 |
+| Lantern | 31.2 | 15.3 | 107 | 106 | 139,832 | 127,854 |
+| View across the bay | 33.8 | 19.6 | 237 | 231 | 286,624 | 260,300 |
+| Striped cushion | 36.8 | 21.8 | 237 | 228 | 309,084 | 284,822 |
+
+High took the longest at the path fork and the terraces. The three High passes at the fork were 40.4, 40.8 and 54.4 ms. The Eco passes there were 38.8, 24.1 and 21.3 ms. Per-view details are in `island.json` under `isle-high`, `isle-eco` and their `-2` and `-3` repeat folders. For a repeat, point `PORTO_SHOTS` to a fresh directory and run `node tests/cafe.mjs --native --island --views --measure --high` or replace `--high` with `--eco`.
+
 ## Clay Edition C10 · When the Boats Come In · 22 December 2026
 
-[Play C10](../outputs/clay/Porto%20Miao.html) · [Harbour postcards](../work/qa-clay-c10/Postcards.html) · [Restore C9](../HANDOVER.md#when-the-boats-come-in--22-december-2026)
+[Play C10](../outputs/clay-c10/Porto%20Miao.html) · [Harbour postcards](../work/qa-clay-c10/Postcards.html) · [Restore C9](../HANDOVER.md#when-the-boats-come-in--22-december-2026)
 
 From the west pier follow the quay towards the lights and the two boats. Take the lane around the inlet, past the cork float and the basket. Turn left by the rope coil and walk under the arch into Market Lane. For a shortcut choose **Morning** on the clock, then **Pause → Visit port**. There is no loading screen at either end of the quarter.
 
@@ -21,6 +116,8 @@ From the west pier follow the quay towards the lights and the two boats. Take th
 **Café doorway** · The collision below the brass paw in `world.js` lets a walking cat stop with its paws on the mat. It leaves the camera free to reach the actual wall. Keep the prompt and the outside arrival point together in `cafe.js`. When the wall shortens the camera arm, `game.js` raises the view, with extra height in portrait. On leaving the café the camera looks along the terrace and the companion has room beside the player. Flowering vines share the camera clearance used on the turn into Pescatori. To check both approaches, use `node tests/playtest.mjs door door-touch` and inspect the mat, side, top, reverse, interior and exit views.
 
 ### Repeat the port checks
+
+These commands describe the C10 checkout at `2e393a7`. The C11 runner above includes all port cases and uses its own output folder.
 
 From the project root, install the locked dependencies in `src/` and `tests/` if needed. The commands below assume npm’s package cache is populated. On a new machine with registry access omit `--offline` for the two installs. The browser walks use a local installation of Chrome with disposable profiles and network access disabled during play.
 
