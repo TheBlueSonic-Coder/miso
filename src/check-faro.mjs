@@ -58,7 +58,7 @@ export function checkFaro(G){
    console.log('Walk to',p,JSON.stringify(G.islandPaths().path(faroPier,p)))
   }
  }
- checkAdventures(G);verifyBell(G,noop);verifyPillow(G);
+ checkAdventures(G);verifyBell(G,noop);verifyPillow(G);verifyGulls(G,noop);
  const saved=G.restore({friends:[1,4,6],bonds:[0,3,0,0,2,0,1],look:{trim:10}});
  assert.equal(saved.look.trim,0);
  assert.ok(G.activity(saved,6,'bell'));assert.ok(G.activity(saved,6,'rest'));
@@ -114,6 +114,26 @@ export function checkFaro(G){
 
 // A cat can have its centre inside the balcony and still put its head
 // through a rail. Check the posed vertices against the actual chords.
+function verifyGulls(G,sound){
+ const wildlife=G.animals(G.group());
+ assert.equal(wildlife.flock.length,3);
+ for(const stopMotion of [false,true])for(const b of wildlife.flock){
+  const S={cat:{x:b.x,y:b.y,z:b.z},hour:20,stopMotion};
+  const width=b.eyes[0].scale.x;
+  wildlife.startle(S.cat,sound);
+  let peak=0;
+  for(let i=0;i<210;i++){
+   wildlife.draw(S,i/24,1/24,true,sound);
+   const [left,right]=b.eyes.map(eye=>eye.scale.y);
+   assert.equal(left,right);
+   assert.ok(left>0&&left<width*1.5,'Gull eye extends beyond its face at frame '+i);
+   peak=Math.max(peak,left)
+  }
+  assert.ok(peak>width&&b.eyes[0].scale.y<width*.25&&b.trip===0,'Gull opens its eyes and dozes on return')
+ }
+ console.log('Jetty and lighthouse gull eyes stay on the face from takeoff to rest in both modes.')
+}
+
 function verifyPillow(G){
  const {Cat,defaults,T,lamp,cushion,gallery,bow,pillowGap,napYaw}=G;
  const point=new T.Vector3(),step=Math.PI/14;

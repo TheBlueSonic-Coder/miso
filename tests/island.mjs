@@ -205,7 +205,7 @@ export async function visit({p,tick,shot:snap,shots,walk:keys,graphics,ask}){
   await shot('town-life');assert.match(await p.locator('#islandLife').innerText(),/balcony/);
   await click('bayGate')
  }else{
-  if(is('views')){await hit('t');await click('hold');await clickOn(p.locator('[data-hour="20"]'));await tick()}
+  if(is('views')||is('gull')){await hit('t');await click('hold');await clickOn(p.locator('[data-hour="20"]'));await tick()}
   await hit('Escape');await click('eastPier')
  }
  await wait(660);await shot('pier');
@@ -269,6 +269,16 @@ export async function visit({p,tick,shot:snap,shots,walk:keys,graphics,ask}){
   await use('Call La Lucciola',1460);await use('Sail to Porto',1030);await use('Skip crossing',760);await shot('safe-back');
   assert.equal(await loc(),'East Pier');assert.equal(await mouth(),'daisy');
   assert.ok(await p.locator('#buddy').isVisible());return
+ }
+ if(is('gull')){
+  // Face the bay at sunset and catch the returning bird over the jetty.
+  await tick(14600);await tick(210);assert.equal(await loc(),'Faro Jetty');
+  await press('q',120);await walk('ArrowLeft',1280);
+  for(let i=1;i<=84;i++){
+   await tick(100);
+   if([52,57,62,66,84].includes(i))await shot('gull-'+i)
+  }
+  return
  }
  await tick(2910);await shot('shoal');await layout(true);await tick(4560);await shot('porpoise');
  await tick(4090);await wait(810);await shot('nap');await tick(2940);await wait(810);await shot('arrival');await layout(true);

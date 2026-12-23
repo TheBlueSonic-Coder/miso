@@ -70,6 +70,7 @@ function hermit(root,x,z,i){
  }
  return {x,z,i,body,face,pincers,retreat:0}
 }
+const gullEyeHeight=.047;
 function seabird(root,x,y,z,yaw){
  const bird=group(root,x,y,z,yaw,'coat'),head=group(bird,0,.39,-.242),pair=[],eyes=[];
  orb(bird,cream,0,.284,0,.207,.204,.381,10);
@@ -81,7 +82,7 @@ function seabird(root,x,y,z,yaw){
   orb(w,0x9daec2,.212*s,0,0,.254,.069,.192,9);
   orb(w,0x333952,.485*s,0,.104,.178,.053,.108,8).rotation.y=-s*.387;
   orb(bird,0xff9631,.086*s,.084,-.069,.047,.112,.051,8);
-  eyes.push(orb(head,pupil,s*.132,.078,-.125,.035,.047,.033,8))
+  eyes.push(orb(head,pupil,s*.132,.078,-.125,.035,gullEyeHeight,.033,8))
  }
  return {bird,head,pair,eyes,x,y,z,yaw,trip:0}
 }
@@ -158,9 +159,9 @@ export function animals(parent){
    pair.forEach((w,i)=>{
     w.rotation.y=(i?-1:1)*1.395*doze;
     w.rotation.z=(i?1:-1)*(.167+(.493*sin(t*8.441)+.183)*wing);
-    eyes[i].scale.y=.118+.912*wing
+    eyes[i].scale.y=gullEyeHeight*lerp(.118,1,wing)
    })
   }
  }
- return {draw,startle}
+ return {draw,startle,flock}
 }
