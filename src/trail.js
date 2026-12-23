@@ -1,20 +1,20 @@
 import {T,painted,sin,cos,PI,clamp,lerp,floorAt} from './engine.js';
 import {onFaro,eastPier,cushion} from './faro.js';
 import {terrain} from './shore.js';
-import {walkingMap,islandPaths,outdoorPaths} from './streets.js';
+import {indoorPaths,islandPaths,outdoorPaths} from './streets.js';
 import {trellises} from './roofs.js';
-import {centre,roomSpots} from './cafe.js';
+import {roomSpots} from './cafe.js';
+import {roomsNear} from './addresses.js';
 import {bowlFull,cafeBowl} from './neighbours.js';
 import {souvenirs} from './memories.js';
 import {dist,woolReturn,windowDisplay,piazzaDisplay} from './finds.js';
 
 const inks={mouse:0x4bbfff,toy:0xff70ab,meal:0xffbc48,fur:0x53f1c2,route:0xcb99ff};
-let insideMap;
 function trails(S,fish){
- const {cat,memories:m,pocket,insideCafe}=S,isle=onFaro(cat.x,cat.z);
+ const {cat,memories:m,pocket,indoors}=S,isle=onFaro(cat.x,cat.z);
  const here=[],high=cat.y>terrain(cat.x,cat.z)+1.78;
  const add=(key,target,ink,title,limit=14,bias=1)=>{
-  if(!target||!!(target.x>63)!==insideCafe||isle!==onFaro(target.x,target.z)||Math.abs(target.y-cat.y)>5.12)return;
+  if(!target||!roomsNear(cat.x,target.x)||isle!==onFaro(target.x,target.z)||Math.abs(target.y-cat.y)>5.12)return;
   const d=dist(cat,target);
   if(d<.254||d>limit)return;
   const dx=(target.x-cat.x)/d,dz=(target.z-cat.z)/d;
@@ -36,8 +36,8 @@ function trails(S,fish){
   const blue=a.id==='mouse';
   add('find-'+a.id,a,blue?'mouse':'toy',blue?'Blue thread · Olive’s mouse':souvenirs[a.id],blue?24:13.61,blue?.094:m.found.includes(a.id)?1.12:.62)
  }
- if(insideCafe){
-  for(const a of roomSpots)if(a.action==='sniff')add(a.label,a,'meal',a.label,16);
+ if(indoors){
+  for(const a of S.room?.spots||roomSpots)if(a.action==='sniff')add(a.label,a,'meal',a.label,16);
  }else{
   if(bowlFull(S))add('bowl',cafeBowl,'meal','Sofia’s snack',14,.75);
   for(const a of fish)if(!S.fish.has(a.i))add('fish'+a.i,a,'meal','Something fishy',13,1.134);
@@ -46,7 +46,7 @@ function trails(S,fish){
    add('vine'+a.x+','+a.z,p,'route',a.lighthouse?'Claw marks up the tower':'Little scratches by the climb',14,1.4)
   }
  }
- for(const c of S.pals)if(c!==S.companion&&!c.route&&(!insideCafe||c.leavingCafe)){
+ for(const c of S.pals)if(c!==S.companion&&!c.route&&(!indoors||c.leavingCafe)){
   if(c.id===2&&m.mouth==='mouse')continue;
   add(c.name,c,'fur',c.name+'’s pawprints',14,1.25)
  }
@@ -56,7 +56,7 @@ function trails(S,fish){
 // is deliberately short so the player still has to follow their nose.
 export function nosePath(cat,target){
  const high=cat.y>terrain(cat.x,cat.z)+1.78;
- const grid=cat.x>63?(insideMap??=walkingMap(centre-8,-8,16,16)):cat.z< -54?islandPaths():outdoorPaths();
+ const grid=cat.x>63?indoorPaths(cat.x):cat.z< -54?islandPaths():outdoorPaths();
  const guide=high?[target]:grid.path(cat,target);
  if(cat.y>10&&cat.z< -54&&target===cushion){
   const a=Math.atan2(cat.x-35,cat.z+82),dir=a>=0?1:-1;
@@ -118,7 +118,7 @@ export function senses(S,{toast,sound,fish}){
   trail=nosePath(cat,target);
   if(!trail.length&&dist(cat,target)<.7)trail=[{x:target.x,z:target.z,y:cat.y+.08,bearing:cat.yaw}];
   if(!trail.length){toast('The wind lost the trail.','paw',1.64);return}
-  art??=tracks();room=S.insideCafe;origin={x:cat.x,z:cat.z};age=0;key=clue.key;
+  art??=tracks();room=S.indoors;origin={x:cat.x,z:cat.z};age=0;key=clue.key;
   if(!S.portrait)cat.yaw=trail[0].bearing;
   cat.noseFocus=trail[0];
   for(const obj of [art.paws,art.mist])obj.material.color.setHex(inks[ink]);
@@ -126,7 +126,7 @@ export function senses(S,{toast,sound,fish}){
  }
  function draw(stage,camera,dt){
   if(age>=8)return;
-  if(S.sailing||S.insideCafe!==room||S.port.ride||dist(cat,origin)>16.98){clear();return}
+  if(S.sailing||S.indoors!==room||S.port.ride||dist(cat,origin)>16.98){clear();return}
   age+=dt;if(age>=8){clear();return}
   const n=Math.min(trail.length,Math.ceil(age*13.84)),fade=clamp((8-age)*.84,0,1);
   for(const o of [art.paws,art.mist]){

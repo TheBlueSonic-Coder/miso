@@ -50,7 +50,7 @@ function leafKicks(p){
  let wait=0;
  return function step(cat,S,t,dt,sound){
   if(wait>0)wait-=dt;
-  if(cat.speed>5.94&&wait<=0&&!S.insideCafe&&!S.sailing&&Math.abs(cat.y-terrain(cat.x,cat.z))<.29){
+  if(cat.speed>5.94&&wait<=0&&!S.indoors&&!S.sailing&&Math.abs(cat.y-terrain(cat.x,cat.z))<.29){
    const island=cat.z< -54,near=tree=>dist(cat,tree)<2.63;
    if(island?oliveTrees.some(near)||lavender.some(near):
       cat.z>24&&cat.z<40&&cat.x<24||cat.x>14&&cat.x<32&&cat.z> -13&&cat.z<6){

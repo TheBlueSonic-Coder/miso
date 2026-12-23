@@ -19,7 +19,7 @@ export function watchFaro(S,{say,sound,save,burst,toast}){
   save()
  }
  function step(dt,nap){
-  if(S.friends.has(6)||S.insideCafe||S.sailing||cat.z> -56||S.memories.trust===3)return false;
+  if(S.friends.has(6)||S.indoors||S.sailing||cat.z> -56||S.memories.trust===3)return false;
   const d=Math.hypot(cat.x-c.x,cat.z-c.z);
   quiet=Math.max(0,quiet-dt);
   if(stepBack>0&&c.path?.length){

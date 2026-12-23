@@ -38,7 +38,7 @@ function along(p,d,reverse){
  p.y=terrain(p.x,p.z)
 }
 export function visitBeach(guests,S,dt){
- const cat=S.cat,near=!S.insideCafe&&((cat.x> -4&&cat.z>18)||(cat.z>12&&cat.x>22));
+ const cat=S.cat,near=!S.indoors&&((cat.x> -4&&cat.z>18)||(cat.z>12&&cat.x>22));
  for(const p of guests){
   p.active=near&&S.hour>=p.from&&S.hour<p.until;
   if(!p.active)continue;

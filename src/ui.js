@@ -1,3 +1,4 @@
+import {hints} from './addresses.js';
 import {buildings,clamp,cos,sin,TAU,PI,zones} from './engine.js';
 import {shoreDistance,inCove} from './shore.js';
 import {quay,inPort,landing} from './quayside.js';
@@ -241,7 +242,7 @@ function drawMap(S,high,local=false){
  for(const [x,z] of [[12.4,40],[34,26.4]]){
   dot(u(x),k(z),6,'#d49758');dot(u(x),k(z),4,'#fff2cb')
  }
- const here=S.insideCafe?entrance:S.cat;
+ const here=S.room?.anchor||S.cat;
  if(!high){
  const reserved=[];
  function reserve(x,y,w,h){reserved.push({x,y,w,h})}
@@ -275,7 +276,7 @@ function drawMap(S,high,local=false){
   for(const j of [-1,1])dot(cx+j*5,cy+5,2.3,'#71472e');
   dot(cx,cy-.65,2.07,'#ffd64d');
   fishData.forEach(([x,z],i)=>{if(!S.fish.has(i))reserve(u(x),k(z),9,7)});
-  const marks=S.pals.map(a=>S.insideCafe&&(a===S.companion||a.leavingCafe)?entrance:a);
+  const marks=S.pals.map(a=>S.indoors&&(a===S.companion||a.leavingCafe)?S.room.anchor:a);
   for(const a of marks)if(!a.sailing&&a.z> -54)reserve(u(a.x),k(a.z),10,10);
   marks.forEach(({x,z},i)=>{
    if(S.pals[i].sailing||z< -54)return;
@@ -316,7 +317,7 @@ function drawMap(S,high,local=false){
  });
  for(let a of S.pals){
   if(a.sailing||a.z< -54)continue;
-  const mark=S.insideCafe&&(a===S.companion||a.leavingCafe)?entrance:a;
+  const mark=S.indoors&&(a===S.companion||a.leavingCafe)?S.room.anchor:a;
   const x=u(mark.x),y=k(mark.z),met=S.friends.has(a.id);
   dot(x,y,10,'#fff9e7');dot(x,y,8,met?'#2c9a7c':'#ef7060');
   g.textAlign='center';g.font='bold 12px Nunito';g.fillStyle='white';g.fillText(met?'✓':'?',x,y+4);
@@ -343,7 +344,7 @@ function drawMap(S,high,local=false){
   g.font='600 15px Fredoka, sans-serif';g.fillStyle='#225065';g.fillText('Porto Miao',308,81);g.fillText('Net loft',u(-41),k(-19))
  }
  if(S.sailing||here.z< -54)return;
- g.save();g.translate(u(here.x),k(here.z));g.rotate(-S.yaw-(S.insideCafe?PI/2:0));g.beginPath();g.moveTo(0,-13);g.lineTo(-8,8);g.lineTo(0,5);g.lineTo(8,8);g.closePath();g.strokeStyle='#ffffff';g.lineWidth=4;g.stroke();g.fillStyle='#1c4677';g.fill();g.restore()
+ g.save();g.translate(u(here.x),k(here.z));g.rotate(-S.yaw-(S.indoors?PI/2:0));g.beginPath();g.moveTo(0,-13);g.lineTo(-8,8);g.lineTo(0,5);g.lineTo(8,8);g.closePath();g.strokeStyle='#ffffff';g.lineWidth=4;g.stroke();g.fillStyle='#1c4677';g.fill();g.restore()
 }
 const hex=n=>'#'+n.toString(16).padStart(6,'0');
 function journal(S,p,menu){
@@ -416,7 +417,7 @@ function townLife(S,p,menu,save){
  <div><b>Day ${S.day} · ${phase}</b><strong>${timeText(S.hour)}</strong></div>
  </div><div class="times">${[[8,'Morning'],[12,'Noon'],[20,'Sunset'],[22.25,'Night']].map(([h,label])=>'<button data-hour="'+h+'">'+label+'</button>').join('')}</div>
  <div class="flow"><span>Skip ahead to the next chosen time.</span><button id="hold">${S.still?'Resume clock':'Hold clock'}</button></div>
- <div class="message"><div><strong>${S.bond===4?'Home at Caffè Sole':'Miso & Sofia'}</strong><span class="link">${[1,2,3,4].map(i=>'<svg style="color:'+(S.bond>=i?'#ed615c':'#dac4af')+'"><use href="#heart"/></svg>').join('')}</span></div>${hint(S)}<br>${S.insideCafe?"Use the Piazza door to reach the outdoor window seat.":"Look for the paw on the blue door under the striped awning to go inside."}</div>
+ <div class="message"><div><strong>${S.bond===4?'Home at Caffè Sole':'Miso & Sofia'}</strong><span class="link">${[1,2,3,4].map(i=>'<svg style="color:'+(S.bond>=i?'#ed615c':'#dac4af')+'"><use href="#heart"/></svg>').join('')}</span></div>${hint(S)}<br>${S.room?.id==='cafe'?"Use the Piazza door to reach the outdoor window seat.":"Look for the paw on the blue door under the striped awning to go inside."}</div>
  <div class="piazza"><strong>Caffè Sole</strong> · ${service(S)}
  <small>${birdHours(S.hour)?'Prowl to get closer to the pigeons. Try a meow by the tables.':'Look for fireflies near the fountain and in Windmill Park.'}</small></div>
  <div class="piazza" id="portLife"><strong>Borgo dei Pescatori</strong>
@@ -517,7 +518,8 @@ export function showMenu(S,menu,save,home,reset){
   const guide=touch?['Move & run','Drag the stick','Look around','Swipe the view','Greet or play','Tap the prompt','Jump or meow','Tap the buttons']:['Walk & run','W A S D  ·  Hold Shift','Look around','Drag or arrow keys','Zoom','Mouse wheel','Camera front · back','V  ·  R','Actions · Edit cat','B  ·  K','Prowl · Zoomies','C  ·  F','Sniff · Carry · Bat','H  ·  G  ·  Y','Jump','Space','Greet or play','E','Meow','Q','Map  ·  Pause','M  ·  Esc'];
   p.innerHTML+='<h1>Porto Miao</h1><p>Meet six cats and collect twelve golden fish. Walk with a friend or stop for a nap. Hearts refill when Miso slows down.</p><div class="guide">'+guide.map((a,i)=>i%2?'<b>'+a+'</b>':'<span>'+a+'</span>').join('')+'</div><div class="row"><button class="action" id="showMap">Town map</button><button class="action" id="sound">'+sound()+'</button></div><div class="row"><button class="action" id="home">Go to square</button><button class="action main" id="resume">Resume</button></div><div class="row"><button class="action" id="editKitty">Edit your cat</button><button class="action" id="reset">Your cats &amp; saves</button></div><div style="font-size:12px;color:#647466;margin-top:10px">'+(S.save?'Friends and fish save in this browser.':'Progress lasts until this tab closes.')+'</div>';
   p.querySelector('p').textContent=touch?'Tap Jump for a hop or hold and release for a long pounce. Tap the prompt to climb trellises and leap from teal arrows.':'Tap Space for a hop or hold and release to pounce. Press E at a trellis or teal arrows. Press X to say goodbye.';
-  if(S.insideCafe)p.querySelector('p').textContent='Find the spoon on the checked table, sniff the pastries or hide in the lemon box. The blue Piazza door leads outside.';
+  if(hints[S.room?.id])p.querySelector('p').textContent=hints[S.room.id];
+  else if(S.indoors)p.querySelector('p').textContent='Find the spoon on the checked table, sniff the pastries or hide in the lemon box. The blue Piazza door leads outside.';
   else if(S.sailing)p.querySelector('p').textContent='Drag the view to look around. After the first voyage you can skip a crossing.';
   else if(S.cat.z< -54)p.querySelector('p').textContent='Try Sniff under Actions. Follow the scent to a treasure or the striped cushion above the bay.';
   else if(inPort(S.cat.x,S.cat.z))p.querySelector('p').textContent='Follow the boats to the landing, climb the net or walk under the Pescatori arch to Market Lane.';
@@ -533,6 +535,7 @@ export function showMenu(S,menu,save,home,reset){
    houses.innerHTML='<button id="port" class="action">Visit port</button><button id="beach" class="action">Visit beach</button>'+(S.home!=null?'<button id="roofHome" class="action">Rooftop home</button>':'')+(S.bond===4?'<button class="action" id="visitCafe">Caffè Sole</button>':'');
    const pier=document.createElement('button');pier.className='action';pier.id='eastPier';pier.textContent='East pier';pier.onclick=S.visitPier;
    houses.appendChild(pier);
+   const court=document.createElement('button');court.className='action';court.id='court';court.textContent='Courtyard';court.onclick=S.visitCourt;houses.appendChild(court);
    houses.querySelector('#port').onclick=S.visitPort;
    extra.after(houses);$('#beach').onclick=S.visitBeach;if($('#visitCafe'))$('#visitCafe').onclick=S.visitCafe;if($('#roofHome'))$('#roofHome').onclick=S.recall
   }

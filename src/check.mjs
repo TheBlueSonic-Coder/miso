@@ -437,7 +437,7 @@ console.log('Each legacy key, fallback order, malformed slots, three active slot
 {
  const {days,plan,nextStop,placeForHour,resumeDay,updateRoutine,walkTime,reconnect,
   walkingMap,walkPath,centre,arrivals,exit,quietLimit,warningAt}=mod.exports;
- const S={cat:{x:80,y:0,z:0},insideCafe:true,friends:new Set(),hour:0};
+ const S={cat:{x:80,y:0,z:0},indoors:true,friends:new Set(),hour:0};
  const dt=1/60;
  const safe=(c,label)=>{
   assert.ok(onLand(c.x,c.z,.32),label+' left dry land');
@@ -490,7 +490,7 @@ console.log('Each legacy key, fallback order, malformed slots, three active slot
   assert.ok(gap(c,exit)<.04,'Reach the door around furniture')
  }
  const c={id:1},cat={x:0,y:0,z:9,speed:0};
- Object.assign(S,{insideCafe:false,hour:16.5,cat});
+ Object.assign(S,{indoors:false,hour:16.5,cat});
  placeForHour(c,S.hour);const before=gap(c,cat);
  for(let i=0;i<180;i++)updateRoutine(c,S,dt);
  assert.equal(gap(c,cat),before);
@@ -534,7 +534,7 @@ console.log('Each legacy key, fallback order, malformed slots, three active slot
   }
  }
  console.log('Marco’s three cream stripes fit the torso.');
- const cat={x:0,y:0,z:39,speed:0},S={...restore({}),cat,people:walkers,customers:patrons,insideCafe:false};
+ const cat={x:0,y:0,z:39,speed:0},S={...restore({}),cat,people:walkers,customers:patrons,indoors:false};
  const seen=new Set(),seated=new Set(),dt=1/20;
  let transitions=0;
  const clean=serialize(S);
@@ -565,11 +565,11 @@ console.log('Each legacy key, fallback order, malformed slots, three active slot
    }
   }
   if(frame%75===0){
-   S.insideCafe=frame%150===0;S.stopMotion=frame%225===0;
-   animateResidents(S,frame*dt,S.insideCafe?cafeRoom().scene:scene);
+   S.indoors=frame%150===0;S.stopMotion=frame%225===0;
+   animateResidents(S,frame*dt,S.indoors?cafeRoom().scene:scene);
    for(const p of [...walkers,...patrons]){
     if(p.draw){
-     assert.equal(!!p.indoors,S.insideCafe);
+     assert.equal(!!p.indoors,S.indoors);
      for(const part of [p.head,p.waist,p.smile,p.limbs[1].elbow,p.tray])assert.ok(part.matrixWorld.elements.every(Number.isFinite))
     }
    }
@@ -578,11 +578,11 @@ console.log('Each legacy key, fallback order, malformed slots, three active slot
  assert.equal(seen.size,duties.flat().length);
  assert.equal(seated.size,patrons.flatMap(p=>p.visits).length);
  assert.ok(transitions>100);
- S.hour=16.5;S.insideCafe=true;cat.x=centre;cat.z=1.25;
+ S.hour=16.5;S.indoors=true;cat.x=centre;cat.z=1.25;
  moveCustomers(patrons,S,0);
  assert.match(service(S),/Two terrace guests.*Celia/);
  assert.equal(nearbyCustomer(S).name,'Celia');
- S.insideCafe=false;cat.x=3.1;cat.z=-2.1;
+ S.indoors=false;cat.x=3.1;cat.z=-2.1;
  assert.equal(nearbyCustomer(S).name,'Bea');
  S.hour=22.25;moveCustomers(patrons,S,0);
  assert.equal(nearbyCustomer(S),null);

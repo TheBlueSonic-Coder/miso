@@ -269,7 +269,7 @@ function checkFruit(m){
 }
 function checkSound(m){
  const cat={x:1,y:0,z:0},walk={x:2,y:0,z:0,active:true,speed:.9};
- const S={cat,hour:11.99,port:m.newPort(),sound:true,time:0,cast:[walk,walk],customers:[{active:true,sit:1}],insideCafe:false};
+ const S={cat,hour:11.99,port:m.newPort(),sound:true,time:0,cast:[walk,walk],customers:[{active:true,sit:1}],indoors:false};
  const heard=[],step=()=>m.townSound(S,1/60,s=>heard.push(s));
  step();S.hour=12;step();step();
  assert.deepEqual(heard,['foot','church']);

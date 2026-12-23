@@ -155,7 +155,7 @@ export function updateRoutine(c,S,dt){
  }
  if(c.path===null){
   streets??=outdoorPaths();
-  c.path=(c.id===6?islandPaths():streets).path(c,spot,S.insideCafe?null:cat)
+  c.path=(c.id===6?islandPaths():streets).path(c,spot,S.indoors?null:cat)
  }
  if(c.path.length){
   const keen=spot.place==='Pescatori'&&(c.id===3||c.id===4);
@@ -180,11 +180,11 @@ const beachLookout={x:14.17,z:46.25};
 export function guideToCove(c,S,dt,call){
  if(c.id!==5)return false;
  const hero=S.cat;
- if(c.tour&&(S.insideCafe||S.companion||S.hour>20.64||distance(hero,c)>18)){
+ if(c.tour&&(S.indoors||S.companion||S.hour>20.64||distance(hero,c)>18)){
   c.tour=0;resumeDay(c);return false
  }
  if(!c.tour){
-  if(S.guided||S.insideCafe||S.companion||c.parked||c.departing>0||c.leavingCafe||
+  if(S.guided||S.indoors||S.companion||c.parked||c.departing>0||c.leavingCafe||
     S.hour<7.4||S.hour>=20.25||hero.x<10.25||hero.x>14.5||hero.z<33.886||hero.z>38.72||
     Math.abs(hero.y)>.22||c.z>38||distance(hero,c)>9.8)return false;
   streets??=outdoorPaths();
@@ -214,7 +214,7 @@ export function guideToCove(c,S,dt,call){
 // Short, unscripted-looking encounters within the regular walking day. A
 // greeting or invitation can always take over once a cat is on solid ground.
 export function portFriends(c,S,dt,call){
- const hero=S.cat,p=S.port,nearby=!S.insideCafe&&distance(hero,c)<7.7;
+ const hero=S.cat,p=S.port,nearby=!S.indoors&&distance(hero,c)<7.7;
  if(c.id===5){
   const snack=c.stop?.at===16.35&&S.hour<18&&distance(c,c.stop)<.14&&
     c.talk<=0&&S.time%13<4.1;

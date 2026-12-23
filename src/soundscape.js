@@ -4,7 +4,7 @@ import {sin,clamp} from './engine.js';
 // in view. Timers run in play seconds, so pausing never queues a chorus.
 export function townSound(S,dt,play){
  const a=S.port.ear??={hour:S.hour,foot:0,china:2.1,wood:1.6,axle:.51};
- const {cat,hour,insideCafe:room,port}=S;
+ const {cat,hour,indoors:room,port}=S;
  const previous=a.hour;a.hour=hour;
  if(!S.sound)return;
  if(hour-previous<.08&&[8,12,18].some(h=>previous<h&&h<=hour))play('church');

@@ -70,7 +70,7 @@ export function shoreWildlife(sound,port=false){
  function step(S,dt,t){
   const {cat,hour}=S;
   cool=Math.max(0,cool-dt);
-  root.visible=!S.insideCafe&&(port?cat.x< -17&&cat.z<12:cat.x>1&&cat.z>16);
+  root.visible=!S.indoors&&(port?cat.x< -17&&cat.z<12:cat.x>1&&cat.z>16);
   if(!root.visible)return;
   for(const b of gulls){
    b.awake=b.body.visible=b.shadow.visible=hour>=5.58&&hour<20.71;

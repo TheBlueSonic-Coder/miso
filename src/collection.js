@@ -1,8 +1,8 @@
 import {T,move,floorAt,PI,sin,cos,clamp,lerp,group,shade,scene,v,orb} from './engine.js';
 import {poseTime} from './animation.js';
 import {startTrail} from './friends.js';
-import {outdoorPaths,islandPaths,walkPath,walkingMap} from './streets.js';
-import {seat,basket,centre} from './cafe.js';
+import {outdoorPaths,islandPaths,walkPath,indoorPaths} from './streets.js';
+import {roomsNear} from './addresses.js';
 import {mouseHole,inCave} from './faro.js';
 import {souvenirs,stamp} from './memories.js';
 import {toyModel,displayModel,threadPieces,radius,wool} from './pocket-art.js';
@@ -30,11 +30,11 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
  const laid=group(layer,woolReturn.x,.398,woolReturn.z);
  for(let j=0;j<3;j++)orb(laid,[0x217e8c,0xffb321,0xdd5178][j],.329*(j-1),.074,.137*sin(j),.181,.21,.174);
  const mouth=v(),up=new T.Vector3(0,1,0);
- let visitToy=null,cafePath;
+ let visitToy=null;
  let firstLook=false,grip=null,pass=null,basketIsHere=false,olivePlay=0,proposal=null;
  const home=()=>S.bond===4?windowDisplay:piazzaDisplay;
- const storage=()=>S.insideCafe===(S.bond===4)&&close(cat,home(),2.179,1.51);
- const available=a=>a!==visitToy&&a.room===S.insideCafe&&!a.away&&!belongs(S.memories,a.id)&&a.id!==S.memories.mouth&&!S.memories.shelf.includes(a.id);
+ const storage=()=>S.indoors===(S.bond===4)&&close(cat,home(),2.179,1.51);
+ const available=a=>a!==visitToy&&a.room===S.indoors&&roomsNear(cat.x,a.x)&&!a.away&&!belongs(S.memories,a.id)&&a.id!==S.memories.mouth&&!S.memories.shelf.includes(a.id);
  const nearest=()=>{
   let best,d=1.885;
   for(const a of list){
@@ -73,7 +73,7 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
   sound('rustle');save();return a
  }
  function recipient(){
-  if(S.insideCafe)return S.companion&&close(cat,S.companion,2.81)?S.companion:null;
+  if(S.indoors)return S.companion&&close(cat,S.companion,2.81)?S.companion:null;
   let best,d=2.824;
   for(const a of [...S.pals,...S.people,S.keeper]){
    if(a.role&&!a.active||a.route||a.leavingCafe||a.departing>3||Math.abs(cat.y-a.y)>1.286)continue;
@@ -201,7 +201,7 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
    }
   }
   for(const a of list)if((a.play||a.delay)&&a.id!==m.mouth)rollFind(a,dt);
-  if(S.sailing||cat.route||cat.hiding||S.insideCafe)return;
+  if(S.sailing||cat.route||cat.hiding||S.indoors)return;
   if(!m.thread&&!m.marks.includes('mouse')&&S.hour>=7.83&&S.hour<10&&dist(cat,olive)<4.139&&cat.z< -16.4){
    m.thread=true;save();olive.talk=3.44;say(olive,'My blue mouse went out to sea…',3.32)
   }
@@ -235,7 +235,7 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
   luna.sleeping=false;luna.routinePose='';luna.speed=0;
   const reach=dist(luna,a);
   if(reach>1.136){
-   const grid=S.insideCafe?(cafePath??=walkingMap(centre-8,-8,16,16)):a.z< -54?islandPaths():outdoorPaths();
+   const grid=S.indoors?indoorPaths(cat.x):a.z< -54?islandPaths():outdoorPaths();
    if(!pass.path?.length||!pass.then||dist(pass.then,a)>.486){
     pass.then={x:a.x,z:a.z};pass.path=grid.path(luna,pass.then)
    }
@@ -247,7 +247,7 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
   sound('boop');stamp(S,'luna');together();finishPass();return true
  }
  function bring(c){
-  if(visitToy||c.carrying||S.insideCafe)return false;
+  if(visitToy||c.carrying||S.indoors)return false;
   const a=['mint','daisy','peg','fish','boat'].map(k=>byId[k]).find(a=>
    available(a)&&!a.play&&a!==pass?.a&&dist(cat,a)>6.34&&!S.memories.found.includes(a.id));
   if(!a)return false;
@@ -266,7 +266,7 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
  function draw(stage,t){
   if(layer.parent!==stage)stage.add(layer);
   const m=S.memories,h=home();
-  basketIsHere=S.insideCafe===(S.bond===4)&&dist(cat,h)<17.41;
+  basketIsHere=S.indoors===(S.bond===4)&&dist(cat,h)<17.41;
   display.visible=contact.visible=basketIsHere;
   if(basketIsHere){
    display.position.set(h.x,h.y,h.z);
@@ -274,7 +274,7 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
   }
   thread.visible=!m.marks.includes('mouse')&&dist(cat,{x:12,z:-21})<13;
   end.visible=!m.marks.includes('mouse')&&dist(cat,{x:28.4,z:-59})<12.108;
-  basketModel.visible=laid.visible=!S.insideCafe&&dist(cat,woolReturn)<16.981;
+  basketModel.visible=laid.visible=!S.indoors&&dist(cat,woolReturn)<16.981;
   const phase=poseTime(t,S.stopMotion,0);
   for(const a of list){
    const {id,model:g,blob}=a,r=radius(id);
@@ -290,14 +290,14 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
     const buddy=play||atTree;
     x=buddy?olive.x-.841*sin(olive.yaw)+.293*cos(olive.yaw):24.647;
     z=buddy?olive.z-.841*cos(olive.yaw)-.293*sin(olive.yaw):-2.557;
-    y=r+(buddy?olive.y:0);room=buddy&&S.insideCafe&&olive===S.companion;
+    y=r+(buddy?olive.y:0);room=buddy&&S.indoors&&olive===S.companion;
     if(olivePlay>2.2)roll=.279*sin(t*8.24);
     angle=buddy?olive.yaw:.32
    }else if(id==='pearl'&&m.shell){
     const pos=m.shell==='Home'&&S.bond!==4?[piazzaDisplay.x-.63,.524,piazzaDisplay.z+.32]:positions[m.shell];
     [x,y,z]=pos;room=x>63;y+=r;angle=.27
    }
-   g.visible=visitor?!S.insideCafe&&dist(visitor,cat)<16:held||gripping||room===S.insideCafe&&!a.away&&Math.hypot(cat.x-x,cat.z-z)<15.04;
+   g.visible=visitor?!S.indoors&&dist(visitor,cat)<16:held||gripping||room===S.indoors&&!a.away&&Math.hypot(cat.x-x,cat.z-z)<15.04;
    blob.visible=g.visible&&base&&!held&&!gripping;
    if(!g.visible)continue;
    if(blob.visible)blob.position.set(x,y-r+.022,z);
@@ -338,7 +338,7 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
   },
   fetch(id){
    if(!storage()||S.memories.mouth||!S.memories.found.includes(id)||belongs(S.memories,id))return;
-   const a=byId[id];Object.assign(a,home(),{room:S.insideCafe,play:0,away:false});
+   const a=byId[id];Object.assign(a,home(),{room:S.indoors,play:0,away:false});
    discover(a);menu('')
   }
  }

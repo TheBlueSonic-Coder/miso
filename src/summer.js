@@ -186,7 +186,7 @@ const glassMap=painted(384,(g,w,h)=>{
  g.putImageData(data,0,0)
 },96);
 export const amberGlass=new T.MeshLambertMaterial({map:glassMap,emissiveMap:glassMap,emissive:0x331c0a});
-const haze=painted(128,(g,n)=>{
+export const haze=painted(128,(g,n)=>{
  const r=g.createRadialGradient(64,64,0,64,64,64);
  for(const [at,a] of [[0,1],[.24,.63],[.66,.178],[1,0]])r.addColorStop(at,'rgba(255,219,136,'+a+')');
  g.fillStyle=r;g.fillRect(0,0,n,n)

@@ -88,6 +88,12 @@ export function walkingMap(left=-52,back=-27,width=98,depth=82){
 // walkers. Searches are synchronous. Each caller receives its own waypoint list.
 let outdoor;
 let faroGrid;
+const rooms=new Map();
+export function indoorPaths(x){
+ const centre=80+24*Math.round((x-80)/24);
+ if(!rooms.has(centre))rooms.set(centre,walkingMap(centre-8,-8,16,16));
+ return rooms.get(centre)
+}
 export function islandPaths(){return faroGrid??=walkingMap(11,-92,44,38)}
 export function outdoorPaths(){return outdoor??=walkingMap()}
 

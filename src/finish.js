@@ -132,9 +132,9 @@ export function drawClay(renderer,stage,camera,quality,S,dt){
   const mat=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,depthTest:false,depthWrite:false});
   screen.add(new T.Mesh(new T.PlaneGeometry(2,2),mat))
  }
- const {cat,companion,insideCafe,portrait,focusEnabled}=S;
+ const {cat,companion,indoors,portrait,focusEnabled}=S;
  screen.children[0].material.uniforms.fast.value=fast;
- aperture=fast?0:focusStrength(aperture,cat,dt,portrait,insideCafe,focusEnabled);
+ aperture=fast?0:focusStrength(aperture,cat,dt,portrait,indoors,focusEnabled);
  const radius=aperture*Math.min(2.65,.00211*Math.min(h,w*1.16));
  depthOfField.set(radius/w,radius/h,focusPlane(camera,cat,companion));
  softness.value=look.shadow/100;

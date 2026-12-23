@@ -53,7 +53,7 @@ export function beachPlay(S,fx){
  function frame(dt,sleeping){
   if(!shot)return S;
   const a=shot;
-  if(S.insideCafe||S.portrait||!inCove(cat.x,cat.z)){
+  if(S.indoors||S.portrait||!inCove(cat.x,cat.z)){
    shot=null;return S
   }
   if(S.yaw!==a.start||S.pitch!==a.lift||S.zoom!==a.zoom)a.manual=true;

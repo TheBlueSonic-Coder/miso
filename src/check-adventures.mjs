@@ -4,7 +4,7 @@ const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),nothing=()=>{};
 const hooks={say:nothing,sound:nothing,menu:nothing,save:nothing,together:nothing,share:nothing,burst:nothing,toast:nothing};
 function example(G){
  const point=(id,x=0,z=9)=>({id,x,y:G.terrain(x,z),z,speed:0,yaw:0,vy:0,climb:0});
- const S={...G.restore({}),hour:13.15,day:24,cat:point(0),insideCafe:false,port:{},people:G.createPeople(),keeper:G.createKeeper()};
+ const S={...G.restore({}),hour:13.15,day:24,cat:point(0),indoors:false,port:{},people:G.createPeople(),keeper:G.createKeeper()};
  S.pals=G.catData.map(([name,x,z],i)=>({...point(i+1,x,z),name}));
  for(const c of S.pals)G.placeForHour(c,S.hour);
  S.skipper=G.watchFaro(S,hooks);
@@ -59,9 +59,9 @@ function rescues(G){
  p.fetch('mint');assert.equal(m.mouth,'fish');p.handle('carry');step(.74);
  assert.deepEqual(m.shelf,['daisy','mint','fish']);assert.equal(m.mouth,'');
  S.bond=4;assert.ok(!p.storage());Object.assign(cat,G.windowDisplay);
- S.insideCafe=true;assert.ok(p.storage());
+ S.indoors=true;assert.ok(p.storage());
  p.fetch('fish');step(.8);p.handle('drop');step(4.7);
- assert.ok(p.byId.fish.room);assert.ok(p.available(p.byId.fish));S.insideCafe=false;
+ assert.ok(p.byId.fish.room);assert.ok(p.available(p.byId.fish));S.indoors=false;
  assert.ok(!p.available(p.byId.fish));assert.equal(p.byId.fish.play,0);
  console.log('All eleven finds, personal basket, café, legacy data and '+(G.recipients.length-1)+' shell choices passed.')
 }

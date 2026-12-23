@@ -35,14 +35,16 @@ import {installWorkshop} from './workshop.js';
 import {buildTown,worldTick,catData,fishData} from './world.js';
 import {boxExit,piazzaBox,scents,interest} from './curiosity.js';
 import {Cat,prepareCats,drawCats,setCatStage} from './cats.js';
-import {arrive,arrivals,basket,besideBasket,besideSeat,entrance,exit,centre,roomSpots,cafeRoom,ceiling} from './cafe.js';
+import {arrive,arrivals,basket,besideBasket,besideSeat,entrance,ceiling} from './cafe.js';
+import {openRoom,goodbyeAt,locationFor} from './rooms.js';
+import {courtyard,inCourt,doorways} from './addresses.js';
 import {showMenu,bindControls,playSound,beachSound} from './ui.js';
 import {support,heightAt,ring,viewDistance} from './engine.js';
 import {perches,roofChoices,startRoute,updateRoute,tickRoofs} from './roofs.js';
 import {profiles,goal,activity,startTrail,walkTrail,leaveTrail,restore,serialize} from './friends.js';
 import {advanceClock,skipTo,timeText,period,updateSky,drawLights} from './summer.js';
 import {plan,placeForHour,guideToCove,portFriends,resumeDay,updateRoutine,reconnect,walkTime} from './routines.js';
-import {walkingMap,walkPath} from './streets.js';
+import {indoorPaths,walkPath} from './streets.js';
 import {createPeople,movePeople,cafeBowl,sill,offer,visit,meal,bowlFull,windowNap,adopt,invitation,hint} from './neighbours.js';
 import {animateResidents,signName} from './residents.js';
 import {createCustomers,moveCustomers,nearbyCustomer} from './piazza.js';
@@ -55,7 +57,7 @@ const book=openBook(k=>localStorage.getItem(k)),saved=book.slots[book.active];
 const state={...restore(saved||{}),book,established:!!saved&&!book.legacy,save:true,focusEnabled:readFocus(),stopMotion:readMotion(),energy:5,prowl:false,dash:0,cool:0,portrait:false,paused:'',yaw:0,pitch:.247,zoom:5.24,stepX:0,stepY:0,keys:new Set(),time:0,companion:null};
 const S=state,held=k=>state.keys.has(k);
 let stage=scene;
-S.insideCafe=false;
+S.indoors=false;S.room=null;
 function save(){
  if(!S.established)return;
  book.slots[book.active]=JSON.parse(serialize(S));
@@ -245,9 +247,8 @@ function share(what){
  toast(best?'Best friends! '+profiles[c.id].scarf+' scarf unlocked.':c.name+' is a close friend!','paw',3.65);
  say(c,best?'Prrrr…':c.id===6?'A striped pillow behind the light!':'Let’s find a rooftop rug!',2.85);progress()
 }
-let roomWalk;
 function backOutside(c){
- const p=arrivals[0];
+ const p=goodbyeAt(S.room);
  Object.assign(c,{x:p.friendX,z:p.friendZ,y:0,leavingCafe:false,parked:false});
  scene.add(c.blob,c.contact);resumeDay(c)
 }
@@ -255,14 +256,13 @@ function farewell(quiet=false,automatic=false){
  if(S.sailing&&!quiet){toast('Say goodbye back on shore.','paw');return}
  const c=S.companion;if(!c)return;
  walks.cancel(c);leaveTrail(c);S.companion=null;resumeDay(c);
- if(S.insideCafe){
+ if(S.indoors){
   if(automatic){
-   roomWalk??=walkingMap(centre-8,-8,16,16);
-   c.path=roomWalk.path(c,exit,cat);c.leavingCafe=true;c.doorTime=0
+   c.path=indoorPaths(c.x).path(c,S.room.exit,cat);c.leavingCafe=true;c.doorTime=0
   }else backOutside(c)
  }
  if(!quiet){
-  if(!S.insideCafe||automatic)say(c,'See you soon!');
+  if(!S.indoors||automatic)say(c,'See you soon!');
   toast(automatic?c.name+' is off to '+plan(c.id,S.hour).place+'.':c.name+' is taking a break.','paw',3.8)
  }
  progress()
@@ -410,26 +410,29 @@ function finishJump(){
  if(!holding)return;
  holding=false;power=clamp((charge-.13)/.52,0,1);charge=0;cat.crouch=0;jumpBuffer=.158
 }
-function switchStage(indoors){
- if(S.insideCafe===indoors)return;
+function switchStage(id){
+ if((S.room?.id||'')===(id||''))return;
  for(const a of pals)if(a.leavingCafe)backOutside(a);
- stage=indoors?cafeRoom().scene:scene;
- if(indoors)cafeRoom().cutlery.reset();
- S.insideCafe=indoors;
+ nose.clear();
+ S.room=openRoom(id);S.indoors=!!S.room;
+ stage=S.room?.scene||scene;
+ S.room?.cutlery?.reset();
  stage.add(aim);setCatStage(stage,S.companion);
  renderer.shadowMap.needsUpdate=true;
  for(const a of flecks)a.obj.removeFromParent();
  flecks.length=0;
  near=null;speech=message=0
 }
-function throughDoor(indoors){
- walks.reset();switchStage(indoors);
+function throughDoor(destination){
+ const p=locationFor(destination),indoors=!!p.id;
+ walks.reset();switchStage(p.id);
+ cat.hiding=false;cat.returnSpot=null;cat.autoTrick='';cat.idle=0;
  stopCharge();nap=eat=edgeDelay=airSpeed=0;grounded=.12;
  S.keys.clear();S.stepX=S.stepY=0;$('#stick').style.transform='';
- arrive(cat,S.companion,indoors);
+ arrive(cat,S.companion,indoors,p);
  // Look along the terrace on the way out, clear of Sofia's lunch tables.
- S.yaw=indoors?0:-.225;S.pitch=indoors?.154:.247;S.zoom=indoors?5.39:5.24;
- cameraY=0;camDist=indoors?4.6:4.5;
+ S.yaw=destination===false?-.225:p.yaw;S.pitch=indoors?.154:.247;S.zoom=indoors?5.39:5.24;
+ cameraY=cat.y;camDist=indoors?4.6:4.5;
  playSound('chime');
  $('#toast').hidden=true;
  save()
@@ -437,6 +440,7 @@ function throughDoor(indoors){
 function interact(){
  if(!near||S.paused||actionDelay>0||cat.route||cat.pull||nap>0)return;
  const a=near;actionDelay=.47;cat.trick='';S.dash=0;S.prowl=false;S.portrait=false;
+ if(a.action==='door'){throughDoor(a.target);return}
  if(a.action==='sail'){stopCharge();airSpeed=0;cat.petted=null;near=null;launch.board();return}
  if(a.action==='pocket'){pocket.take(a);near=null;return}
  if(tower.use(a)){stopCharge();near=null;return}
@@ -476,7 +480,7 @@ function interact(){
   const back=boxExit(a,cat);
   if(!back)return;
   cat.returnSpot=back;
-  if(S.insideCafe)S.yaw=face(arrivals[1],a);
+  if(S.indoors)S.yaw=face(arrivals[1],a);
   if(a===hamper){back.orbit={yaw:S.yaw,pitch:S.pitch};S.yaw=1.036}
   speech=0;
   S.keys.clear();S.stepX=S.stepY=0;$('#stick').style.transform='';
@@ -489,7 +493,7 @@ function interact(){
  }
  if(a.action==='bat'){
   cat.yaw=face(cat,a);cat.pat=.55;cat.trick='bat';cat.trickTime=0;
-  cafeRoom().cutlery.bat(cat);together();
+  S.room.cutlery.bat(cat);together();
   const guest=nearbyCustomer(S);
   if(guest&&guest.talk<=0){
    guest.greet=1.1;guest.talk=2.7;
@@ -555,7 +559,7 @@ function meow(){
  beach.cancel();if(inCove(cat.x,cat.z))beach.alarm();
  if(inPort(cat.x,cat.z)){gulls.alarm(cat);if(dist(brass)<5)S.port.scatter=1}
  if(inCove(cat.x,cat.z))for(const p of S.visitors)if(p.active&&dist(p)<4.41)p.greet=1.61;
- if(!S.insideCafe)for(const p of S.walkers)if(p.active&&dist(p)<5.68)p.greet=1.75;
+ if(!S.indoors)for(const p of S.walkers)if(p.active&&dist(p)<5.68)p.greet=1.75;
  meowDelay=.76;nap=0;cat.call=.576;cat.trick='';cat.happy=1.15;say(cat,cat.carrying?'Mrrrph!':'Mrrrow!',1.21);playSound(cat.carrying?'muffled':'meow');
  if(inCave(cat)){
   echo=1.478;
@@ -563,7 +567,7 @@ function meow(){
  }
  const guest=nearbyCustomer(S);
  const local=S.people.filter(p=>p.active&&dist(p)<6.6&&Math.abs(cat.y-p.y)<5.65).sort((a,b)=>dist(a)-dist(b))[0];
- if(!S.insideCafe&&birdHours(S.hour)&&scatter(flock.birds,cat,6.25))wingSound();
+ if(!S.indoors&&birdHours(S.hour)&&scatter(flock.birds,cat,6.25))wingSound();
  if(guest&&(!local||dist(guest)<dist(local))){
   guest.talk=2.85;guest.greet=1.52;say(guest,guest.line,2.85);
  }else if(local){
@@ -596,6 +600,10 @@ S.recall=()=>recall(perches[S.home]);
 S.visitPier=()=>{
  recall({x:11.18,z:-21.18});cat.yaw=S.yaw=-.294;S.pitch=.163;
  if(S.companion){S.companion.x=12.035;S.companion.z=-20.24;startTrail(S.companion,cat)}
+};
+S.visitCourt=()=>{
+ recall(courtyard);cat.yaw=S.yaw=.439;S.pitch=.133;
+ if(S.companion){S.companion.x=-38.52;S.companion.z=19.54;startTrail(S.companion,cat)}
 };
 S.visitPort=()=>{
  recall(portGate);cat.yaw=S.yaw=PI*.578;S.pitch=.214;
@@ -674,7 +682,7 @@ S.action=key=>{
   if(S.portrait)rearView();
   else{
    S.portrait=true;
-   const seated=cat.trick==='sit'&&!S.insideCafe;
+   const seated=cat.trick==='sit'&&!S.indoors;
    const frame=portraitFrame(camera.aspect,seated,cat.bodySize);
    S.portraitSeat=seated;S.framing=frame;
    S.yaw=cat.yaw+PI+frame.turn;S.zoom=frame.zoom;S.pitch=frame.pitch
@@ -715,7 +723,7 @@ S.action=key=>{
  }
  if(key==='pounce'&&underHull(cat.x,cat.z,cat.y)){say(cat,'Mind my ears!');return}
  if(key==='rub'){
-  const options=S.insideCafe?[basket,seat,exit]:[...S.people.filter(p=>p.active),...spots.filter(p=>p.action==='nap'||p.action==='scratch'),entrance,S.keeper];
+  const options=S.indoors?S.room.spots:[...S.people.filter(p=>p.active),...spots.filter(p=>p.action==='nap'||p.action==='scratch'),entrance,S.keeper];
   const post=options.filter(a=>a.active!==false&&Math.abs(cat.y-(a.y||0))<1.4&&dist(a)<2.26).sort((a,b)=>dist(a)-dist(b))[0];
   if(post){
    cat.yaw=face(cat,post)-.776;
@@ -724,7 +732,7 @@ S.action=key=>{
   playSound('purr');cat.trick=key;cat.trickTime=0;return
  }
  if(key==='chatter'){
-  const bird=!S.insideCafe&&flock.birds.filter(b=>dist(b)<9).sort((a,b)=>dist(a)-dist(b))[0];
+  const bird=!S.indoors&&flock.birds.filter(b=>dist(b)<9).sort((a,b)=>dist(a)-dist(b))[0];
   if(bird&&!S.portrait)cat.yaw=face(cat,bird);
   say(cat,'Ek-ek-ek!',1.55);playSound('chatter')
  }
@@ -883,7 +891,7 @@ function player(dt){
   let bx=cat.x,bz=cat.z;
   let mx=-sin(a)*Math.max(cat.speed,airSpeed)*dt,mz=-cos(a)*Math.max(cat.speed,airSpeed)*dt;
   const cart=S.port.cart;
-  if(!S.insideCafe&&cat.y<1.1&&!cart.moving&&dist(cart)<1.41){
+  if(!S.indoors&&cat.y<1.1&&!cart.moving&&dist(cart)<1.41){
    const u=cat.x-cart.x,w=cat.z-cart.z,d=u*u+w*w;
    if(d>.001&&u*mx+w*mz<0&&(u+mx)**2+(w+mz)**2<1.27**2){
     const f=(mx*u+mz*w)/d;mx-=u*f;mz-=w*f
@@ -949,7 +957,7 @@ function ai(dt){
    if(!c.path.length||c.doorTime>10)backOutside(c);
    continue
   }
-  if(c.reply>0&&(c.reply-=dt)<=0&&(!S.insideCafe||c===S.companion)){
+  if(c.reply>0&&(c.reply-=dt)<=0&&(!S.indoors||c===S.companion)){
    playSound('reply');c.call=.52;c.happy=1.37;
    if(c.greeting)say(c,c.phrase,2.7);
    else say(c,'Mew!',1.085)
@@ -975,7 +983,7 @@ function ai(dt){
   if(c.id===6&&skipper.step(dt,nap))continue;
   if(c.id===5&&guideToCove(c,S,dt,sunnyCall))continue;
   if(portFriends(c,S,dt,sunnyCall))continue;
-  const toy=!S.insideCafe&&!c.parked&&!c.departing&&c.ballWait<0&&c.talk<=0&&dist(c)>1.6&&
+  const toy=!S.indoors&&!c.parked&&!c.departing&&c.ballWait<0&&c.talk<=0&&dist(c)>1.6&&
    balls.find(b=>dist(c,b)<4.82&&Math.hypot(b.vx,b.vz)>.69);
   if(toy){
    c.path=null;c.sleeping=false;c.routinePose='';
@@ -1006,13 +1014,13 @@ function physics(dt,t){
  advanceClock(S,dt);movePeople(S.people,S,dt);moveCustomers(S.customers,S,dt);
  const trip=runExpress(S,dt);promenade(S,dt);
  if(trip.done)hopOff(true);
- if(!S.insideCafe&&trip.bell&&dist(brass)<25){
+ if(!S.indoors&&trip.bell&&dist(brass)<25){
   playSound('landing');gulls.alarm(brass);toast('Two bells · Nico’s catch is in!','fish')
  }
  player(dt);launch.move(dt);tower.step(dt);ai(dt);pocket.step(dt);visitBeach(S.visitors,S,dt);
  beach.step(dt,t);
- if(S.insideCafe){
-  if(cafeRoom().cutlery.step(dt))playSound('tink');
+ if(S.indoors){
+  if(S.room.cutlery?.step(dt))playSound('tink');
   return
  }
  flutterDelay-=dt;
@@ -1046,7 +1054,7 @@ function view(dt){
  const sx=sin(yaw),sz=cos(yaw);
  // Frame the adopted seat a little lower so the nameplate stays above
  // the controls. Ease back into the ordinary view when leaving it.
- const seat=S.insideCafe||S.portrait?0:clamp(1.44-dist(sill),0,1)*clamp(1-Math.abs(cat.y-sill.y)*2.2,0,1);
+ const seat=S.indoors||S.portrait?0:clamp(1.44-dist(sill),0,1)*clamp(1-Math.abs(cat.y-sill.y)*2.2,0,1);
  cameraY=lerp(cameraY,cat.y-.836*seat,1-Math.exp(-dt*(cat.route?.kind==='leap'?7:cat.climb?18:cat.vy?6.4:13)));
  cameraY=clamp(cameraY,cat.y-.88,cat.y+1.1);
  const lower=cat.gesture?Math.max(cat.gesture.belly,cat.gesture.loaf):0;
@@ -1054,11 +1062,11 @@ function view(dt){
  const above=nap>0&&cat.y>=gallery&&cat.z< -76?Math.min(1,cat.rest||0):0;
  const cx=(pal?lerp(cat.x,pal.x,.5*snuggle)-pillowGap*above:cat.x)-.406*tug,cz=pal?lerp(cat.z,pal.z,.5*snuggle):cat.z;
  const base=(S.portrait?S.framing.lift-.384*lower:tucked?.97:1.27)+cameraY-.287*tug-.34*above;
- const gable=!S.insideCafe&&cat.z< -67&&cat.z> -76&&cat.x>36.67&&cat.x<45.3&&cat.y<4;
+ const gable=!S.indoors&&cat.z< -67&&cat.z> -76&&cat.x>36.67&&cat.x<45.3&&cat.y<4;
  const grotto=!S.portrait&&inCave(cat)?clamp((-.1-66.43-cz)*1.47,0,1):0;
  const elevation=lerp(pitch+.08,Math.min(.103,pitch),grotto);
  const dy=sin(elevation),flat=cos(elevation);
- const zoom=((S.insideCafe?Math.min(S.zoom,5.45):S.zoom)+snuggle*(camera.aspect<1?1.82:.56))/Math.cos(.327);
+ const zoom=((S.indoors?Math.min(S.zoom,5.45):S.zoom)+snuggle*(camera.aspect<1?1.82:.56))/Math.cos(.327);
  const max=viewDistance(cat,base,sx*flat,dy,sz*flat,zoom*(1-.29*grotto-(camera.aspect<1?.155:.267)*tug),!!S.port.ride,tucked);
  camDist=max<camDist?max:lerp(camDist,max,1-Math.exp(-dt*9));
  // A seated portrait starts higher and farther back. When a bathing
@@ -1072,7 +1080,7 @@ function view(dt){
  const stepView=camDist<3&&cat.y<1.6?clamp(3-dist(entrance),0,1)*clamp((3-camDist)/1.56,0,1)*clamp(1.6-cat.y,0,1):0;
  const nearWall=Math.max(closePort,closeSand,stepView,clamp(1-camDist/3,0,1));
  const h=base+dy*camDist+nearWall*(sitting?1.12:gable?3.11:1.967)+stepView*(camera.aspect<1?2.66:1.21);
- camera.position.set(cx+sx*camDist*flat,S.insideCafe?Math.min(h,ceiling-.57):h,cz+sz*camDist*flat);
+ camera.position.set(cx+sx*camDist*flat,S.indoors?Math.min(h,ceiling-.57):h,cz+sz*camDist*flat);
  const compose=S.portrait&&cat.trick==='sit'?S.framing.offset*(1-nearWall):0;
  const framing=closePort&&!tucked?1.34:.718;
  camera.rotation.set(-lerp(pitch,Math.atan2(h-cat.y-framing,camDist*flat),tucked?1:Math.max(grotto,nearWall)),yaw+compose,0,'YXZ');
@@ -1154,18 +1162,19 @@ function hud(dt,t){
  if(heartNum!==n){heartNum=n;$('#hearts').innerHTML=Array.from({length:5},(_,i)=>'<svg style="color:'+(i<n?'#f3625c':'#decfbd')+'"><use href="#heart"/></svg>').join('')}
  const {x,z}=cat;
  const high=cat.y>5.75;
- const title=launch.title(viewW<237)||(S.insideCafe||cat.y<2.23&&dist(sill)<1.54?'Caffè Sole':
+ const title=S.room?.title||launch.title(viewW<237)||(inCourt(x,z)?(high?'Cortile Rooftops':viewW<237?'Il Cortile':z>25?'Giardino dei Fichi':'Cortile dei Gatti'):
+  cat.y<2.23&&dist(sill)<1.54?'Caffè Sole':
   inPort(x,z)?(high?'Pescatori Rooftops':viewW<237?'Pescatori':portName):
   high?(perches.find(p=>dist(p)<3.58)?.name||'The Rooftops'):inCove(x,z)?'Cala dei Limoni':z< -12?'Porto Miao':z>26?'Windmill Park':z>14?(x< -10?'Sunset Terrace':'Via del Vento'):x>15?'Lemon Grove':x< -14?'Market Lane':'Piazza del Sole');
  if($('#place span').textContent!==title)$('#place span').textContent=title;
  near=null;let score=1;
- for(let a of S.insideCafe?roomSpots:[...pals,...balls,...spots,...butterflies,piazzaBox,hamper,...scents]){
+ for(let a of S.indoors?S.room.spots:[...pals,...balls,...spots,...butterflies,piazzaBox,hamper,...scents]){
   if(a===S.companion||a.route||a.departing>3||a.fly>0||a.moving||a.action==='bat'&&Math.abs(cat.y-a.y)>.45)continue;
   let d=dist(a)/(a.r||2.644);
   if(a.name)d*=.863;
   if(d<score&&Math.abs(cat.y-(a.y||0))<1.51){near=a;score=d}
  }
- if(!S.insideCafe&&cat.y<1.45){
+ if(!S.indoors&&cat.y<1.45){
   if(cat.y<.25&&dist(entrance)<entrance.r&&cat.z<1.66){
    near=entrance;score=.32*dist(entrance)/entrance.r
   }
@@ -1180,11 +1189,11 @@ function hud(dt,t){
    if(d*weight<score){near=a;score=d*weight}
   }
  }
- if(inCove(x,z)&&!S.insideCafe){
+ if(inCove(x,z)&&!S.indoors){
   const a=beach.prompt();
   if(a&&score>.31)near=a
  }
- if(inPort(x,z)&&!S.insideCafe&&cat.y<.388){
+ if(inPort(x,z)&&!S.indoors&&cat.y<.388){
   for(const p of portSpots){
    const d=dist(p)/p.r;
    if(d<1&&d*.67<score){near=p;score=d*.67}
@@ -1197,17 +1206,21 @@ function hud(dt,t){
   const sunset=S.hour>=18&&S.hour<21.2;
   near={...lookout,action:'lookout',label:sunset?'Nap at sunset':'Nap on the blanket'}
  }
- if(!S.insideCafe){
+ if(!S.indoors){
   const special=tower.prompt();
   if(special&&(!action||special.action!=='keeper'&&action.score>.53||special.action==='towerBell'||special.action==='highNap'))near=special;
   const pier=launch.prompt();
   const fishing=near?.action==='fish'&&x>11.83&&z< -23.52&&pier?.label.startsWith('Call');
   if(pier&&!fishing&&(!near?.name||dist(near)>1.483||!pier.label.startsWith('Call')))near=pier
  }
+ if(!S.indoors)for(const a of doorways.outside){
+  const d=dist(a)/a.r;
+  if(d<1&&Math.abs(cat.y-a.y)<.73&&(d<score||a.target==='tailor'||a.target==='skylight'))near=a
+ }
  if(!near&&cat.speed<.3&&S.companion&&dist(S.companion)<2.73&&Math.abs(S.companion.y-cat.y)<1.2)near=S.companion;
- if(!S.insideCafe&&cat.y<.35&&canRide(S)&&dist(S.port.cart)<2.32&&
+ if(!S.indoors&&cat.y<.35&&canRide(S)&&dist(S.port.cart)<2.32&&
     (near?.action!=='ring'||dist(S.port.cart)<dist(brass)+.08))near={action:'ride',label:'Ride the Sardine Express'};
- if(!S.insideCafe&&cat.y<.35&&orange.prompt&&(near?.action!=='ride'||dist(orange.prompt)<1.16))near=orange.prompt;
+ if(!S.indoors&&cat.y<.35&&orange.prompt&&(near?.action!=='ride'||dist(orange.prompt)<1.16))near=orange.prompt;
  const item=pocket.prompt();
  const rescue=item?.choice==='give'&&item.target===pals[1]&&S.memories.mouth==='mouse'&&near?.action==='sail'&&near.label.startsWith('Call')&&dist(pals[1])<2.24;
  if(item&&(!near||item.choice==='return'||rescue||near===S.companion||near.action==='sniff'&&(item.choice==='store'||item.choice==='basket'&&(S.memories.found.length||dist(item.target)<.61)&&dist(item.target)<dist(near))||near.name&&item.choice==='give'||near.action==='keeper'&&item.choice==='give'||
@@ -1231,20 +1244,20 @@ function hud(dt,t){
  $('#ask').classList.toggle('route',!!near?.kind);
 }
 function animate(dt,t){
- if(!S.insideCafe){worldTick(t);tickRoofs(t,S.feathers);flutter(dt,t)}
+ if(!S.indoors){worldTick(t);tickRoofs(t,S.feathers);flutter(dt,t)}
  cat.sleeping=nap>0||!!cat.curl;
  cat.eating=lerp(cat.eating||0,eat>0?1:0,1-Math.exp(-dt*9));
  cat.charm.scale.setScalar(S.bond===4?1.17:0);
  for(let a of [cat,...pals]){
-  if(S.insideCafe&&a!==cat&&a!==S.companion&&!a.leavingCafe)continue;
+  if(S.indoors&&a!==cat&&a!==S.companion&&!a.leavingCafe)continue;
   a.idle=(a.inBasket||a.speed>.07||a.trick||a.seaside||a.stalk>.1||a.eating>.1||a.happy>0||a.sleeping||a.route||a.climb||a.crouch||Math.abs(a.vy)>.1)?0:(a.idle||0)+dt;
   const idleTime=a.idle%(24+a.id*.47),f=idleTime-6.26;
   if(!a.sailing)a.autoTrick=a.hiding?'':idleTime>12&&idleTime<14.4?'stretch':idleTime>17?'sit':'';
   if(a===cat){
-   const nearby=S.insideCafe?roomSpots:[...butterflies,...balls,...scents,piazzaBox];
-   if(!S.insideCafe&&birdHours(S.hour))nearby.push(...flock.birds);
+   const nearby=S.indoors?S.room.spots:[...butterflies,...balls,...scents,piazzaBox];
+   if(!S.indoors&&birdHours(S.hour))nearby.push(...flock.birds);
    const focus=interest(cat,[...nearby,near?.person||near,S.companion]);
-   a.petal=breeze.tick(a,dt,t,S.stopMotion,S.insideCafe);
+   a.petal=breeze.tick(a,dt,t,S.stopMotion,S.indoors);
    const w=breeze.wind;
    drift.visible=w.visible;
    if(w.visible){
@@ -1279,11 +1292,11 @@ function animate(dt,t){
   // The lead cat is first. Use this frame’s camera to cull the others.
   if(a===cat)view(dt)
  }
- if(!S.insideCafe){updateSky(S.hour,t,launch.sync());launch.draw(t);visibility(cat,graphics()==='Eco')}
- if(!S.insideCafe){cartArt(S,t);trade(S)}
+ if(!S.indoors){updateSky(S.hour,t,launch.sync());launch.draw(t);visibility(cat,graphics()==='Eco')}
+ if(!S.indoors){cartArt(S,t);trade(S)}
  townSound(S,dt,playSound);
  animateResidents(S,t,stage);
- if(S.insideCafe)cafeRoom().update(S.hour,camera,cat);
+ if(S.room)S.room.update(S.hour,camera,cat,t,S,dt);
  else{
   for(let a of fish)if(a.o.visible){
    a.o.position.y=a.y+.827+.113*sin(t*2.967+a.i);

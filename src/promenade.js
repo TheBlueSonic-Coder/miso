@@ -68,7 +68,7 @@ export function promenade(S,dt){
   }
   p.y=terrain(p.x,p.z);
   const dx=S.cat.x-p.x,dz=S.cat.z-p.z;
-  const passing=!S.insideCafe&&S.cat.y<2.4&&dx*dx+dz*dz<9;
+  const passing=!S.indoors&&S.cat.y<2.4&&dx*dx+dz*dz<9;
   if(passing&&!p.visiting)p.greet=1.26;
   p.visiting=passing;p.greet=Math.max(0,p.greet-dt);
   if(passing&&!p.speed)angle=Math.atan2(dx,dz);

@@ -43,7 +43,7 @@ export function outings(S,{say,toast,share,together,sound}){
  function guide(c,dt){
   if(lead&&lead.cat!==c)stop(lead.cat);
   const fig=c.id===4,area=fig?rocks:start;
-  if(lead&&(S.sailing||cat.route||cat.climb||cat.hiding||cat.trick==='bump'||S.insideCafe||cat.z> -56||
+  if(lead&&(S.sailing||cat.route||cat.climb||cat.hiding||cat.trick==='bump'||S.indoors||cat.z> -56||
      cat.y-terrain(cat.x,cat.z)>.32||cat.sleeping||dist(c,cat)>14||lead.elapsed>24)){
    stop(c);return false
   }
@@ -84,7 +84,7 @@ export function outings(S,{say,toast,share,together,sound}){
  function welcome(c,dt){
   if(visitor&&visitor.cat!==c)return false;
   if(!visitor){
-   if(called===S.day||S.bond!==4||S.insideCafe||S.companion||!S.friends.has(c.id)||c.id===6||S.hour<8||S.hour>=19.1||
+   if(called===S.day||S.bond!==4||S.indoors||S.companion||!S.friends.has(c.id)||c.id===6||S.hour<8||S.hour>=19.1||
       c.parked||c.z< -54||c.route||c.coast||c.leavingCafe||c.departing>0||c.y>.05||c.sleeping||c.talk>0||
       dist(cat,doorstep)>5.83||dist(c,doorstep)>16.1||dist(c,doorstep)<2.42)return false;
    const path=outdoorPaths().path(c,doorstep);
@@ -92,7 +92,7 @@ export function outings(S,{say,toast,share,together,sound}){
    visitor={cat:c,time:0,arrived:0};called=S.day;c.homeVisit=true;c.path=path;c.routinePose='';
    if(dist(c,cat)>5.43)S.pocket.bring(c)
   }
-  if(S.companion||S.insideCafe||S.bond!==4||S.sailing||dist(cat,doorstep)>9.06||c.parked||c.leavingCafe||(visitor.time+=dt)>23){
+  if(S.companion||S.indoors||S.bond!==4||S.sailing||dist(cat,doorstep)>9.06||c.parked||c.leavingCafe||(visitor.time+=dt)>23){
    endVisit();return false
   }
   if(!visitor.arrived&&c.path?.length&&dist(cat,c)>2.55)walkPath(c,dt,2.78);
@@ -121,7 +121,7 @@ export function outings(S,{say,toast,share,together,sound}){
    if(cat.trick==='wash'||idle%31>11&&idle%31<14.48)c.routinePose='wash';
    else if(cat.trick==='belly'||cat.trick==='loaf')c.routinePose='loaf';
    else if(idle%31>19.19)c.routinePose='sit';
-   if(idle>8.07&&idle-dt<=8.07&&!cat.trick&&!cat.carrying&&!S.insideCafe){
+   if(idle>8.07&&idle-dt<=8.07&&!cat.trick&&!cat.carrying&&!S.indoors){
     if(c.id===1&&S.pocket.available(S.pocket.byId.mint)&&dist(cat,S.pocket.byId.mint)<6.9){
      c.pat=.52;say(c,'Shall we play with the wool?',2.48)
     }else if(c.id===2&&S.hour<19.2&&S.hour>8.1)say(c,'A sunny nap? Bring a toy!',2.48);

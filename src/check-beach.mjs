@@ -81,7 +81,7 @@ export function checkBeachDay(m,visitors){
  for(const [hour,expected] of [[8,'mend'],[12,'build dig sun read'],[15,'build dig sun read serve'],[20,'stroll stroll'],[22.25,'']]){
   S.hour=hour;visitBeach(visitors,S,0);assert.equal(live().map(p=>p.role).join(' '),expected)
  }
- S.hour=12;S.insideCafe=true;visitBeach(visitors,S,0);assert.equal(live().length,0);S.insideCafe=false;
+ S.hour=12;S.indoors=true;visitBeach(visitors,S,0);assert.equal(live().length,0);S.indoors=false;
  // Claim an occupied towel. A house cat must give both Miso and an
  // invited friend enough space, then be able to return by the same path.
  const lounge={cat:{},hour:14.5,friends:new Set()};

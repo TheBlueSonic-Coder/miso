@@ -19,12 +19,11 @@ export const arrivals=[
  {x:entrance.x,z:entrance.z,yaw:.645,friendX:2.14,friendZ:1.61},
  {x:centre,z:1.25,yaw:0,friendX:centre+2.46,friendZ:1.46}
 ];
-export function arrive(cat,friend,indoors){
- const p=arrivals[+indoors];
- const place=(c,x,z)=>Object.assign(c,{x,z,y:0,yaw:p.yaw,speed:0,vy:0,climb:0,hop:0,
-  landing:0,sleeping:false,bed:null,petted:null,route:null,pat:0,reply:0});
- place(cat,p.x,p.z);
- if(friend){place(friend,p.friendX,p.friendZ);startTrail(friend,cat)}
+export function arrive(cat,friend,indoors,p=arrivals[+indoors]){
+ const place=(c,x,z,y=0)=>Object.assign(c,{x,z,y,yaw:p.yaw,speed:0,vy:0,climb:0,hop:0,
+  landing:0,sleeping:false,restPoint:null,bed:null,petted:null,route:null,pat:0,reply:0});
+ place(cat,p.x,p.z,p.y);
+ if(friend){place(friend,p.friendX,p.friendZ,p.friendY);startTrail(friend,cat)}
 }
 let room;
 export function cafeRoom(){

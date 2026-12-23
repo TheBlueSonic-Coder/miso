@@ -53,7 +53,7 @@ export function moveCustomers(guests,S,dt){
   }
   p.angle+=Math.atan2(sin(p.aim-p.angle),cos(p.aim-p.angle))*(dt?1-Math.exp(-dt*10):1);
   p.talk=Math.max(0,p.talk-dt);p.greet=Math.max(0,p.greet-dt);
-  const near=p.indoors===!!S.insideCafe&&Math.hypot(S.cat.x-p.x,S.cat.z-p.z)<3.8&&S.cat.y<2;
+  const near=p.indoors===!!S.indoors&&Math.hypot(S.cat.x-p.x,S.cat.z-p.z)<3.8&&S.cat.y<2;
   const looking=near||p.talk>0;
   if(looking&&!p.visiting)p.greet=1.23;
   p.visiting=looking;
@@ -64,7 +64,7 @@ export function moveCustomers(guests,S,dt){
 export function nearbyCustomer(S){
  let best=null,d=6.65;
  for(const p of S.customers){
-  if(!p.active||!!S.insideCafe!==p.indoors||S.cat.y>3)continue;
+  if(!p.active||!!S.indoors!==p.indoors||S.cat.y>3)continue;
   const gap=Math.hypot(S.cat.x-p.x,S.cat.z-p.z);
   if(gap<d){best=p;d=gap}
  }

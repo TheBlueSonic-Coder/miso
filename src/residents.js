@@ -409,7 +409,7 @@ export function animateResidents(S,clock,stage=scene){
   const {root,head,body,hips,eyes,limbs,tray,id}=p;
   root.position.set(p.x,p.y,p.z);root.rotation.y=p.angle;
   bounds.center.set(p.x,p.y+1.5,p.z);
-  p.draw=p.active&&!!p.indoors===!!S.insideCafe&&root.position.distanceToSquared(camera.position)<1460&&view.intersectsSphere(bounds)
+  p.draw=p.active&&!!p.indoors===!!S.indoors&&(!p.indoors||!S.room||S.room.id==='cafe')&&root.position.distanceToSquared(camera.position)<1460&&view.intersectsSphere(bounds)
    &&(stage!==scene||!screened(p.x,p.y+1.5,p.z,2.46));
   if(p.draw){
    // Hide a figure only while it cuts across the camera's line to the cat.
