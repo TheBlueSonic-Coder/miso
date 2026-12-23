@@ -2,7 +2,7 @@ import {PI,cos,sin,clamp,lerp,move,floorAt} from './engine.js';
 import {poseTime} from './animation.js';
 import {dist} from './finds.js';
 export const gestures={loaf:Infinity,belly:12,crab:2.491,pounce:1.079,rub:3.281,dab:2.63,shake:1.77,
- chatter:2.517,peek:3.291,bump:2.413};
+ chatter:2.517,peek:3.291,bump:2.413,bow:1.837};
 const ramp=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 const names=Object.keys(gestures);
 const breathe=t=>.72+.28*sin(3.174*t);
@@ -21,11 +21,12 @@ export function blendGestures(c,key,still,dt,t,stepped){
   let weight=+(a===k&&(still||k==='peek'&&!!c.hiding));
   if(k==='belly')weight*=ramp(u/.76)*ramp((12-u)/.73);
   if(k==='pounce')weight*=ramp(u/.39);
+  if(k==='bow')weight*=ramp(u/.319)*ramp((1.771-u)/.433)*(.921+.079*sin(11.854*u));
   g[k]=lerp(g[k]||0,weight,1-Math.exp(-dt*(k==='belly'?6:k==='bump'?7:10)));
   if(g[k]<.0002)g[k]=0
  }
  g.fluff=g.crab*ramp(u/.23)*ramp((2.463-u)/.26);
- g.wiggle=sin(u*18.29)*g.pounce;
+ g.wiggle=sin(u*18.29)*g.pounce+sin(u*12.634)*g.bow*.743;
  g.brush=g.rub*(.55+.45*sin(u*4.15-1.33));
  g.tuck=g.bump*ramp((u-.33)/.593)*ramp((2.331-u)/.727);
  g.bob=g.fluff*Math.abs(sin(u*6.323));
@@ -39,6 +40,8 @@ export function blendGestures(c,key,still,dt,t,stepped){
 }
 export function gestureBody(c,g,t){
  const p=c.torso;
+ p.rotation.x-=g.bow*.403;p.position.y-=g.bow*.108;
+ p.position.z-=g.bow*.164;
  p.position.x+=g.wiggle*.083-.103*g.brush+.163*g.tremor+.251*g.belly;
  p.position.y+=.106*g.bob+.055*g.fluff-.273*g.loaf-.237*g.belly-.128*g.pounce-.07*g.tap-.075*g.tuck+.067*g.glance;
  p.position.z+=.069*g.pounce-.064*g.tuck-.051*g.brush;
@@ -52,6 +55,7 @@ export function gestureBody(c,g,t){
 }
 export function gestureFace(c,g,t){
  const h=c.head,u=g.time;
+ h.rotation.x+=.448*g.bow;h.rotation.z+=.133*g.bow;
  h.rotation.x+=.265*g.chatter+.098*g.talk-.25*g.tuck-.144*g.loaf-.178*g.tap+.031*g.flap+.121*g.glance-.143*g.pounce;
  h.rotation.z+=-.267*g.brush+.177*g.belly+.297*g.tremor-.196*g.tuck+.207*g.glance*sin(u*2.94);
  h.rotation.y+=g.glance*.472*sin(u*2.497)+.241*g.brush-.154*g.tuck+g.tremor*.357+.222*g.fluff;

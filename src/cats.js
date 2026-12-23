@@ -14,13 +14,15 @@ export const coats=[
  [0xb8bbc9,0x616880,0xfff8eb,0xdad8d0,0xf5a627],
  [0x422f42,0x271e32,0x604255,0x695367,0xd765ae],
  [0xf2b779,0x88412e,0xffefdb,0xffcd8a,0x67b764],
- [0xffedc6,0xe37533,0xfffcdf,0xf1a668,0x5e92b9]
+ [0xffedc6,0xe37533,0xfffcdf,0xf1a668,0x5e92b9],
+ [0x37344a,0x191725,0xfff3da,0x504d69,0xffcd56]
 ];
 import {defaults,palette,eyes} from './looks.js';
 const ink=0x271e32,vanilla=0xfff5db,pink=0xffa39c;
 const glaze=(vertexColors=false)=>new T.MeshPhongMaterial({shininess:78,specular:0x322722,vertexColors});
 const others=[null,{fur:5,mark:6,eye:1,other:1},{pattern:4,fur:7,eye:3,other:3,fluff:1,tail:1},{pattern:0,fur:4,mark:5,eye:0,other:0,ear:1},{pattern:1,fur:6,eye:1,other:1,ear:2,tail:1},{pattern:3,fur:0,mark:8,eye:2,other:4},
- {faro:true,pattern:1,fur:3,mark:1,eye:2,other:2,ear:2,tail:1,fluff:1}];
+ {faro:true,pattern:1,fur:3,mark:1,eye:2,other:2,ear:2,tail:1,fluff:1},
+ {kitten:true,pattern:2,fur:6,mark:3,eye:1,other:1,wear:4,build:0}];
 const all=[],anim=[];
 const sat=n=>clamp(n,0,1),smooth=(a,b,u)=>{let t=sat((u-a)/(b-a));return t*t*(3-2*t)};
 const turn=(a,b,w)=>a+Math.atan2(sin(b-a),cos(b-a))*w;
@@ -93,7 +95,8 @@ function paint(g,head,a){
   if([0,2,3,5].includes(a.pattern)){
    const blaze=head?Math.max(-y-.197+.054*sin(4*x),.21-ax-y*.62-(a.pattern===2?0:.14))-.76*Math.max(0,z+.5):
     Math.max(-y-.39,.55-ax-.52*y-1.4*(z+1));
-   mix(chest,smooth(-.025,.075,blaze))
+   mix(chest,smooth(-.025,.075,blaze));
+   if(head&&a.kitten)mix(chest,smooth(.169,.094,ax+.55*Math.abs(y-.382)+Math.max(0,z+.76)))
   }
   const imprint=.009*sin(x*8+y*4+z)*cos(y*9-z*4)+.005*cos(10*z+7*x);
   const lift=1+imprint+(head?.039:.034)*relief;
@@ -465,7 +468,7 @@ export class Cat{
   this.rest=lerp(this.rest,this.sleeping?1:0,blend);
   const nap=this.rest,eat=this.eating||0;
   this.landing=Math.max(0,(this.landing||0)-dt);
-  const squash=Math.max(this.crouch||0,sin(PI*this.landing/.29)*.85,creep*.75);
+  const squash=Math.max(this.squeeze||0,this.crouch||0,sin(PI*this.landing/.29)*.85,creep*.75);
   this.step+=dt*speed*lerp(4.37,2.76,fast);
   const beat=this.step;
   this.happy=Math.max(0,this.happy-dt);this.pat=Math.max(0,this.pat-dt);
@@ -473,7 +476,7 @@ export class Cat{
   this.hop=Math.max(0,this.hop-dt);this.call=Math.max(0,(this.call||0)-dt);
   const lift=airborne?0:(.066+.056*fast)*Math.abs(sin(beat))*(1-.79*creep)*pace;
   const y0=.716-.091*dip+.052*shock-.09*sniff-peek*(.166+.126*cos(t*2.7))+lift+.013*sin(3.05*clock+this.id)-squash*.19+climb*.38-nap*.284-.135*stretch-.209*sit-.191*roll+claw*.141-.066*knead;
-  this.root.position.set(this.x,this.y+hop,this.z);this.root.rotation.y=this.yaw;
+  this.root.position.set(this.x,this.y+hop-(this.nestled||0),this.z);this.root.rotation.y=this.yaw;
   // All timers and paths have advanced. No need to solve hidden feet
   // or bend a hidden tail. Always draw a fresh pose on first return.
   if(cull&&!inShot(this)){
@@ -492,6 +495,10 @@ export class Cat{
   p.rotation.y=.041*pace*cos(beat)*(1-fast);
   p.rotation.z=this.bank+.029*pace*sin(beat)+(this.crouch||0)*.065*sin(t*24)+roll*(2.76+.26*sin(phase*6))+.08*knead*sin(t*8);
   gestureBody(this,g,t);
+  if(this.squeeze){
+   this.body.scale.x*=1-.122*this.squeeze;
+   p.position.z-=.135*this.squeeze
+  }
   if(reach){
    p.position.y+=.103*reach-.068*tug;
    p.rotation.x+=.307*reach-.149*tug;
@@ -524,6 +531,7 @@ export class Cat{
     z+=.035*knead*cos(t*8*a)-.027*sit+.157*nap;x-=a*.016*sit;
     // Shift weight onto the front toes when sitting quietly. Washing
     // and waving keep their own planted stance and wrist targets.
+    z-=.347*g.bow;x+=a*.076*g.bow;
     const settled=this.sit*(1-cleaning)*(1-wave);
     z-=settled*(.046+.012*a);x+=a*.028*settled;
    }else{
@@ -629,6 +637,9 @@ export class Cat{
   head.rotation.y=look*(this.lookYaw+(1-pace)*(.109*sin(t*1.61+this.id)+.049*sin(2*t)+.129*listen))+nap*.89+.316*roll;
   head.rotation.x=-.17*sniff+.055*breathe+look*this.lookPitch+.037*sin(beat*2)*pace+.047*sin(2.2*t)+this.happy*.067-.72*climb-.337*sit+.113*stretch-.89*claw-.132*nap-eat*(.747+.14*sin(t*11));
   head.rotation.z=.195*this.tilt+.103*listen-.56*this.bank+(this.happy>0?.173*sin(4*t):.042*sin(1.98*t))-.204*nap+wave*.184+.091*roll;
+  if(this.squeeze){
+   head.position.y-=.114*this.squeeze;head.rotation.x+=.131*this.squeeze
+  }
   if(reach){
    head.position.x+=.153*reach;
    head.rotation.y+=.461*reach;
@@ -691,6 +702,13 @@ export class Cat{
    const z=lerp(.565+(.662+.696*flat)*u+.235*sin(PI*u),.49+.31*sin(PI*u)-.714*u*u,fold);
    pos.set(x*(1-.63*roll)-this.bank*2.4*u*u+.295*g.wiggle*u*u+.105*g.flap*sin(23.24*g.time-u*6)*u,
     y+.327*g.fluff*u+.083*g.talk*sin(u*PI),z);
+   if(this.nestled)pos.y+=this.nestled*1.622*u;
+   if(g.bow)pos.y+=.405*u*g.bow;
+   if(nap&&this.onQuilt){
+    // Wrap the tip round the forepaws, clear of both sleeping neighbours.
+    const b=2.258*u;
+    pos.lerp(scratch.set(.643*sin(b),.027-.255*sin(2.486*u),.532*cos(b)-.314*u*u),nap)
+   }
    if(this.tailBuddy){
     pos.x=lerp(pos.x,this.tailBuddy*(.846*sin(1.58*u)+.039*sin(t*2.58)*u),nap);
     pos.z+=nap*.603*u*u
@@ -765,7 +783,7 @@ function pawShadows(a){
 export function drawCats(stage=scene,state){
  pads.count=0;
  for(const a of all){
-  if(a.blob.parent!==stage){a.visible=false;continue}
+  if(a.absent||a.blob.parent!==stage){a.visible=false;continue}
   a.visible=inShot(a)&&(!a.id||stage!==scene||!screened(a.x,a.y+1,a.z,2.5));
   if(a.visible){a.root.updateMatrixWorld();pawShadows(a)}
  }

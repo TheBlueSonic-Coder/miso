@@ -92,6 +92,8 @@ const pals=S.pals=catData.map(([name,x,z,phrase],i)=>{
  placeForHour(c,S.hour);
  return c
 });
+const kitten=S.kitten=new Cat(7,-36.44,16.14,.798);
+kitten.name='Farina';kitten.absent=true;
 prepareCats();
 function styleCat(){
  cat.style(S.look);
@@ -360,7 +362,7 @@ S.visitCafe=()=>{
 };
 S.nextTime=h=>{
  if(S.sailing)launch.leave(true);
- walks.reset();
+ walks.reset();court.kitten.reset();
  beach.cancel();orange.reset();
  if(S.port.ride){
   const {x,y,z,yaw}=leaveCart(S);
@@ -457,7 +459,15 @@ function interact(){
   stopCharge();startRoute(cat,{kind:'leap',point:foot,target:canvasEdge});cat.route.duration=.856;cat.route.arc=1.21;
   grounded=airSpeed=0;playSound('jump');return
  }
- if(a.action==='door'){throughDoor(a.target);return}
+ if(a.action==='door'){
+  if(a.target==='attic'||a.target==='awning'){
+   stopCharge();const p={x:cat.x,y:cat.y,z:cat.z};
+   const target=a.target==='attic'?{x:-44.062,y:3.918,z:canvasEdge.z}:{x:145.812,y:.777,z:-1.246};
+   startRoute(cat,{kind:'leap',point:p,target,slip:a.target});
+   cat.route.arc=.314;cat.route.duration=.691;grounded=airSpeed=0;playSound('rustle')
+  }else throughDoor(a.target);
+  return
+ }
  if(a.action==='sail'){stopCharge();airSpeed=0;cat.petted=null;near=null;launch.board();return}
  if(a.action==='pocket'){pocket.take(a);near=null;return}
  if(tower.use(a)){stopCharge();near=null;return}
@@ -578,6 +588,7 @@ function meow(){
  if(inCove(cat.x,cat.z))for(const p of S.visitors)if(p.active&&dist(p)<4.41)p.greet=1.61;
  if(!S.indoors)for(const p of S.walkers)if(p.active&&dist(p)<5.68)p.greet=1.75;
  meowDelay=.76;nap=0;cat.call=.576;cat.trick='';cat.happy=1.15;say(cat,cat.carrying?'Mrrrph!':'Mrrrow!',1.21);playSound(cat.carrying?'muffled':'meow');
+ court.kitten.greet();
  if(inCave(cat)){
   echo=1.478;
   if(stamp(S,'cave'))toast('A voice in the rocks · Meow again!','paw',2.18)
@@ -598,7 +609,7 @@ function meow(){
  }
 }
 function recall(p){
- tower.cancel();walks.reset();court.reset();nose.clear();echo=wetPaws=0;
+ tower.cancel();walks.reset();cat.onQuilt=false;cat.squeeze=cat.nestTurn=meeting=0;court.reset();nose.clear();echo=wetPaws=0;
  launch.leave(false);
  beach.cancel();breeze.reset();
  S.port.ride=null;cat.inBasket=false;
@@ -731,7 +742,8 @@ S.action=key=>{
   S.dash=1.16;S.cool=3.9;S.energy-=.81;playSound('jump');return
  }
  cat.speed=0;
- if(key==='sniff'){nose.sniff();return}
+ if(key==='sniff'){if(near?.key==='prints')court.use(near);nose.sniff();return}
+ if(court.action(key))return;
  if(key==='bump'){
   const c=S.companion;
   if(!c||c.climb||dist(c)>3.4||Math.abs(cat.y-c.y)>.42||cat.carrying){
@@ -777,9 +789,11 @@ S.action=key=>{
  if(key==='wave'){cat.call=.55;playSound('meow');if(friend===S.companion)together()}
 };
 function routeStep(dt){
- const {kind,cosy,target,carton,quay,lighthouse,ridge,houseAction}=cat.route;
+ const {kind,cosy,target,carton,quay,lighthouse,ridge,houseAction,slip}=cat.route;
+ if(slip)cat.squeeze=clamp((cat.route.elapsed-.142)*3.24,0,1);
  if(updateRoute(cat,dt)){
   edgeDelay=.28;grounded=.12;playSound('land');
+  if(slip){cat.squeeze=0;throughDoor(slip);return}
   if(houseAction){court.landed(houseAction);return}
   if(ridge===4)share('up');
   if(lighthouse){
@@ -858,6 +872,7 @@ function player(dt){
  if(mag||holding||jumpBuffer>0)cat.trick='';
  if(cat.trick){
   cat.trickTime+=dt;
+  if(cat.trick==='bow'&&cat.trickTime>=1.348&&cat.trickTime-dt<1.348)cat.hop=.518;
   if(cat.trick==='crab'||cat.trick==='rub')catStep(cat,dt);
   if(cat.trick==='bump'&&!S.companion)cat.trick='';
   if(cat.trickTime>=duration[cat.trick]){
@@ -882,7 +897,14 @@ function player(dt){
    cat.yaw=towards
   }
  }
- if(nap<=0)cat.bed=cat.restPoint=null;
+ if(nap<=0){cat.bed=cat.restPoint=null;cat.nestTurn=0;cat.onQuilt=false}
+ else if(cat.nestTurn>0){
+  cat.nestTurn=Math.max(0,cat.nestTurn-dt);
+  const u=1-cat.nestTurn/1.469;
+  cat.yaw=2.773+2*PI*u*u*(3-2*u);
+  cat.speed=1.988*sin(PI*u);
+  return
+ }
  if(cat.bed){
   const p=cat.bed,f=1-Math.exp(-dt*10);
   cat.x=lerp(cat.x,p.x+.48,f);cat.z=lerp(cat.z,p.z-.05,f);
@@ -1064,7 +1086,7 @@ function physics(dt,t){
   toast(S.feathers.size===6?'All six rooftop feathers found!':p.name+' · '+S.feathers.size+' / 6','feather',2.88)
  }
 }
-let cameraY=0,camDist=5.54;
+let cameraY=0,camDist=5.54,meeting=0;
 function view(dt){
  const {yaw:orbit,pitch:angle}=beach.frame(dt,nap>0);
  const tug=tower.framing,yaw=turn(orbit,-.124,tug);
@@ -1079,15 +1101,19 @@ function view(dt){
  const lower=cat.gesture?Math.max(cat.gesture.belly,cat.gesture.loaf):0;
  const snuggle=cat.gesture?.bump||0,pal=S.companion;
  const above=nap>0&&cat.y>=gallery&&cat.z< -76?Math.min(1,cat.rest||0):0;
- const cx=(pal?lerp(cat.x,pal.x,.5*snuggle)-pillowGap*above:cat.x)-.406*tug,cz=pal?lerp(cat.z,pal.z,.5*snuggle):cat.z;
+ meeting=court.kitten.frame?lerp(meeting,.47,1-Math.exp(-dt*8.73)):
+  S.indoors||S.kitten.absent||dist(S.kitten)>4?0:meeting*Math.exp(-dt*9.42);
+ if(meeting<.001)meeting=0;
+ let cx=(pal?lerp(cat.x,pal.x,.5*snuggle)-pillowGap*above:cat.x)-.406*tug,cz=pal?lerp(cat.z,pal.z,.5*snuggle):cat.z;
+ if(meeting){cx=lerp(cx,S.kitten.x,meeting);cz=lerp(cz,S.kitten.z,meeting)}
  const curled=S.indoors&&S.room.id!=='cafe'&&!S.portrait?cat.rest||0:0;
- const base=(S.portrait?S.framing.lift-.384*lower:tucked?.97:1.27)+cameraY-.287*tug-.34*above-.579*curled;
+ const base=(S.portrait?S.framing.lift-.384*lower:tucked?.97:1.27)+cameraY-.287*tug-.34*above-.579*curled-.701*meeting;
  const gable=!S.indoors&&cat.z< -67&&cat.z> -76&&cat.x>36.67&&cat.x<45.3&&cat.y<4;
  const grotto=!S.portrait&&inCave(cat)?clamp((-.1-66.43-cz)*1.47,0,1):0;
  const elevation=lerp(pitch+.08,Math.min(.103,pitch),grotto);
  const dy=sin(elevation),flat=cos(elevation);
  const zoom=((S.indoors?Math.min(S.zoom,5.45):S.zoom)+snuggle*(camera.aspect<1?1.82:.56))/Math.cos(.327);
- const max=viewDistance(cat,base,sx*flat,dy,sz*flat,zoom*(1-.29*grotto-(camera.aspect<1?.155:.267)*tug),!!S.port.ride,tucked);
+ const max=viewDistance(meeting?{x:cx,y:cat.y,z:cz}:cat,base,sx*flat,dy,sz*flat,zoom*(1-.29*grotto-(camera.aspect<1?.155:.267)*tug),!!S.port.ride,tucked);
  camDist=max<camDist?max:lerp(camDist,max,1-Math.exp(-dt*9));
  // A seated portrait starts higher and farther back. When a bathing
  // hut shortens the orbit, aim down early enough to keep both eyes in
@@ -1269,7 +1295,7 @@ function hud(dt,t){
 }
 function animate(dt,t){
  if(!S.indoors){worldTick(t);tickRoofs(t,S.feathers);flutter(dt,t)}
- cat.sleeping=nap>0||!!cat.curl;
+ cat.sleeping=(nap>0&&!cat.nestTurn)||!!cat.curl;
  cat.eating=lerp(cat.eating||0,eat>0?1:0,1-Math.exp(-dt*9));
  cat.charm.scale.setScalar(S.bond===4?1.17:0);
  for(let a of [cat,...pals]){

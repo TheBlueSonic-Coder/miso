@@ -4,7 +4,7 @@ import {terrain} from './shore.js';
 import {indoorPaths,islandPaths,outdoorPaths} from './streets.js';
 import {trellises} from './roofs.js';
 import {roomSpots} from './cafe.js';
-import {roomsNear} from './addresses.js';
+import {roomsNear,loftDisplay} from './addresses.js';
 import {bowlFull,cafeBowl} from './neighbours.js';
 import {souvenirs} from './memories.js';
 import {dist,woolReturn,windowDisplay,piazzaDisplay} from './finds.js';
@@ -21,6 +21,8 @@ function trails(S,fish){
   const score=(d+2.15)*bias*(1+.18*(dx*sin(S.yaw)+dz*cos(S.yaw)));
   here.push({key,target,ink,title,score})
  };
+ const local=S.district?.clue();
+ if(local)add('cortile',...local,24,.085);
  if(isle&&cat.y>10){
   add('pillow',cushion,'route','Soft stripes behind the lantern',7);
   return here
@@ -31,7 +33,7 @@ function trails(S,fish){
   add('jetty',eastPier,'mouse','Blue thread on the pier',13,.183)
  }
  if(m.mouth==='wine'&&!m.marks.includes('wool'))add('wool',woolReturn,'toy','Wool in the little basket',28,.161);
- if(m.mouth)add('basket',S.bond===4?windowDisplay:piazzaDisplay,'toy','My treasure basket',14,.352);
+ if(m.mouth)add('basket',S.room?.id==='attic'?loftDisplay:S.bond===4?windowDisplay:piazzaDisplay,'toy','My treasure basket',14,.352);
  for(const a of pocket.list)if(pocket.available(a)){
   const blue=a.id==='mouse';
   add('find-'+a.id,a,blue?'mouse':'toy',blue?'Blue thread · Olive’s mouse':souvenirs[a.id],blue?24:13.61,blue?.094:m.found.includes(a.id)?1.12:.62)

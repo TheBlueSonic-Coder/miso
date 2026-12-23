@@ -460,6 +460,7 @@ function actions(S,p){
   ['carry',pocket?.label||'Pick up','M3 9Q12-3 21 9M5 7l-1 3h16l-1-3M4 11l2 9h12l2-9M9 13v4m6-4v4','G'],
   ['batToy','Bat a toy','M3 15a5 5 0 1 1 10 0 5 5 0 0 1-10 0M7 10l4 9m2-11 4-2m-1 6 5-1m-5 5 4 2','Y'],
   ['sit','Sit','M4 19v-9l-1-6 6 3q3-1 6 0l6-3-1 6v9M8 12v1m8-1v1m-5 2 1 1 1-1M2 20h20'],
+  ['bow','Play bow','M3 17h8l4-5 2-5 4 10h-4M2 9l2 2 4-1 2-2v5q-3 4-8 0ZM17 7q-1-6 4-4'],
   ['stretch','Stretch','M3 18h5L15 9l5 9h2M5 12v-2l2 1 2-1v2a2 2 0 1 1-4 0M15 9q5-1 5-6'],
   ['roll','Roll over','M4 12a8 8 0 1 0 3-6L4 9M4 4v5h5m1 4a2.5 2.5 0 1 0 5-1 4.5 4.5 0 0 0-7-3'],
   ['knead','Knead','M4 10q-3 1-2 6l1 3q1 3 5 2t2-7q-1-5-6-4M15 4q-3 2-2 6l1 3q2 4 6 1 3-1 1-7-2-5-6-3M4 5V3m4 3 .5-2m9 15v2m4-3 .5 2'],

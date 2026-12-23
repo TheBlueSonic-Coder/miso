@@ -2,6 +2,7 @@
 // discoveries in S.court survive a save. Flour, greetings and games are local.
 import {PI,clamp,sin,cos,camera} from './engine.js';
 import {local,ovenDoor,basketLane,canvasEdge,inCourt} from './addresses.js';
+import {farina} from './farina.js';
 import {flourTracks} from './flour.js';
 import {quilt,curlFriend,chest,lookout} from './soffitta.js';
 import {sewing,curtain,blankets,tin,tape} from './atelier.js';
@@ -30,7 +31,7 @@ export const roomsAt={
 export function district(S,tools){
  const {cat:c}=S,{toast,save,sound,leap,rest,burst,together,share,menu,say}=tools;
  const tracks=flourTracks(S);
- const d={watch:{...lookout,y:3.91},mouse:0,powder:0,roll:newReel(),measure:0,rattle:0,stitch:0};
+ const d={game:{active:false},watch:{...lookout,y:3.91},mouse:0,powder:0,roll:newReel(),measure:0,rattle:0,stitch:0};
  const pose=(key,aim)=>{
   c.petted=null;c.speed=0;c.trick=key;c.idle=c.trickTime=0;
   if(aim)c.yaw=face(c,aim)
@@ -40,6 +41,7 @@ export function district(S,tools){
   S.court.story=step;save();
   sound('chime');toast(note||chapters[step]?.[1]||'Farina has a place beside you.','paw',4.44)
  }
+ const kitten=farina(S,{discover,pose,sound,toast,say,burst,together});
  function tracksFound(){
   discover(1,'Tiny prints lead to the courtyard laundry.')
  }
@@ -55,6 +57,8 @@ export function district(S,tools){
    const p=id==='bakery'?flourPaws:firstMark;
    if((!id||id==='bakery')&&dist(c,p)<1.352&&(!near||near===S.companion))return spot(p,'prints','Sniff the tiny pawprints')
   }
+  const offer=kitten.offer();
+  if(offer&&(!near||near===S.companion||S.court.story<4&&near.action!=='door'||near.key==='basket'&&dist(c,offer)<1.164))return offer;
   if(id==='attic'&&near?.key==='window'&&c.trick==='window')return null;
   if(id==='attic'&&near?.key==='quilt'&&dist(c,lookout)<1.86)return roomsAt.attic[2];
   if(id==='tailor'&&c.y<.564&&dist(c,d.roll)<1.864&&(!near||near===S.companion||dist(c,d.roll)<dist(c,near)*1.12)){
@@ -68,6 +72,7 @@ export function district(S,tools){
  function use(a){
   const staff=S.staff[S.room?.id==='tailor'?1:0];
   switch(a.key){
+   case 'uncover':case 'quiet':case 'trust':case 'invitePlay':case 'chat':kitten.use(a.key);break;
    case 'window':leap(a.key,lookout);break;
    case 'quilt':leap(a.key,quilt);break;
    case 'chest':menu('loft');break;
@@ -110,8 +115,8 @@ export function district(S,tools){
    sound('rustle');return
   }
   if(key==='quilt'){
-   c.yaw=2.773;S.yaw=.093;S.pitch=.348;S.zoom=camera.aspect<1?5.361:4.418;
-   rest(curlFriend,14);return
+   c.yaw=2.773;c.onQuilt=true;c.nestTurn=1.469;S.yaw=.093;S.pitch=.348;S.zoom=camera.aspect<1?5.361:4.418;
+   rest(curlFriend,14);kitten.home();return
   }
   if(key==='curtain'){
    c.hiding=true;c.yaw=-1.417;S.yaw=1.622;S.pitch=.306;
@@ -144,7 +149,8 @@ export function district(S,tools){
   if(shopOpen(S.hour)){S.staff[1].greet=0;say(S.staff[1],'A few stitches, just for Miso.',2.434)}
   sound('chime')
  }
- function tick(dt){
+ function tick(dt,t){
+  kitten.step(dt,t);
   if(S.room?.id==='tailor'){
    rollStep(d.roll,dt);
    if(d.rattle>.759&&d.rattle-dt<=.759||d.rattle>1.61&&d.rattle-dt<=1.61)sound('tink',.52);
@@ -155,10 +161,23 @@ export function district(S,tools){
   if(S.indoors)for(const p of S.staff)if(p.greet>0)p.greet-=dt
  }
  function draw(stage,dt,t){
-  tracks.draw(stage,dt)
+  tracks.draw(stage,dt);kitten.draw(stage,dt,t)
  }
  function reset(){
-  tracks.reset();d.roll=newReel();d.stitch=d.measure=d.rattle=d.mouse=d.powder=0;for(const p of S.staff)p.greet=0
+  tracks.reset();kitten.reset();d.roll=newReel();d.stitch=d.measure=d.rattle=d.mouse=d.powder=0;for(const p of S.staff)p.greet=0
  }
- return Object.assign(d,{fabric,prompt,use,landed,enter,tick,draw,reset})
+ function clue(){
+  const id=S.room?.id;
+  const far=kitten.clue();
+  if(far)return far;
+  if(id==='bakery'){
+   if(!S.court.story)return [flourPaws,'meal','Something dusted with flour'];
+   if(S.court.story<5)return [S.room.exit,'fur','Little paws outside'];
+   return [sacks,'mouse','Something rustled in the flour']
+  }
+  if(!id&&inCourt(c.x,c.z)&&S.court.story<2)return [!S.court.story?firstMark:basketLane,'meal','Flour by the laundry'];
+  if(id==='tailor')return [d.roll,'toy','A spool of red thread'];
+  if(id==='attic')return [quilt,'fur','A warm spot on the quilt']
+ }
+ return Object.assign(d,{kitten,clue,action:kitten.action,fabric,prompt,use,landed,enter,tick,draw,reset})
 }
