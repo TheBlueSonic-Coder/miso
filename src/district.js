@@ -1,8 +1,11 @@
 // A single set of prompts drives both E and the touchscreen. Only the
 // discoveries in S.court survive a save. Flour, greetings and games are local.
-import {PI,clamp,sin,cos} from './engine.js';
+import {PI,clamp,sin,cos,camera} from './engine.js';
 import {local,ovenDoor,basketLane,canvasEdge,inCourt} from './addresses.js';
 import {flourTracks} from './flour.js';
+import {sewing,curtain,blankets,tin,tape} from './atelier.js';
+import {newReel,batReel,rollStep} from './haberdashery.js';
+import {swatches} from './dollhouse.js';
 import {towel,sacks,nest} from './bakehouse.js';
 import {chapters,ovenOpen,shopOpen} from './court-book.js';
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
@@ -14,12 +17,16 @@ export const roomsAt={
  bakery:[spot(towel,'bake','Knead the folded towel',2.68),spot(nest,'basket','Nap in the bread basket',2.39),
   spot(sacks,'sacks','Listen at the flour sacks',2.17),
   spot(local('bakery',0,-2.42),'bread','Sniff the warm loaves',1.964)],
- tailor:[],attic:[]
+ tailor:[spot(sewing,'sewing','Choose a fabric',2.39),
+  spot(curtain,'curtain','Hide behind the curtain',2.371),
+  spot(blankets,'blankets','Knead the blankets',2.155),
+  spot(tin,'tin','Rattle the button tin',2.359),
+  spot(tape,'tape','Paw at the tape',1.925)],attic:[]
 };
 export function district(S,tools){
  const {cat:c}=S,{toast,save,sound,leap,rest,burst,together,share,menu,say}=tools;
  const tracks=flourTracks(S);
- const d={mouse:0,powder:0};
+ const d={mouse:0,powder:0,roll:newReel(),measure:0,rattle:0,stitch:0};
  const pose=(key,aim)=>{
   c.petted=null;c.speed=0;c.trick=key;c.idle=c.trickTime=0;
   if(aim)c.yaw=face(c,aim)
@@ -44,6 +51,10 @@ export function district(S,tools){
    const p=id==='bakery'?flourPaws:firstMark;
    if((!id||id==='bakery')&&dist(c,p)<1.352&&(!near||near===S.companion))return spot(p,'prints','Sniff the tiny pawprints')
   }
+  if(id==='tailor'&&c.y<.564&&dist(c,d.roll)<1.864&&(!near||near===S.companion||dist(c,d.roll)<dist(c,near)*1.12)){
+   return spot(d.roll,'bobbin','Bat the bobbin')
+  }
+  if(near?.key==='blankets'&&c.trick==='knead')return null;
   if(id==='bakery'&&near?.key==='bread'&&ovenOpen(S.hour))return {...near,label:'Say hello to Pia'};
   if(near?.key==='bake'&&c.trick==='knead'||near?.key==='sacks'&&d.mouse>0)return null;
   return near
@@ -51,6 +62,23 @@ export function district(S,tools){
  function use(a){
   const staff=S.staff[S.room?.id==='tailor'?1:0];
   switch(a.key){
+   case 'bobbin':
+    pose('bat',a);c.pat=.554;sound('boop');batReel(d.roll,c);
+    S.yaw=c.yaw+(camera.aspect<1?.383:.807);S.pitch=.554;share('play');break;
+   case 'tin':
+    pose('bat',a);d.rattle=2.052;sound('tink');
+    if(!S.court.buttons){S.court.buttons=true;save();toast('A little brass button! Fig Stitch is in your journal.','paw')}
+    break;
+   case 'tape':
+    pose('bat',a);c.pat=.611;d.measure=2.968;sound('rustle');break;
+   case 'blankets':leap(a.key,blankets);break;
+   case 'curtain':
+    c.returnSpot={x:c.x,y:c.y,z:c.z};
+    if(dist(c,curtain)<1.18)c.returnSpot=local('tailor',-3.101,2.266);
+    leap(a.key,curtain);break;
+   case 'sewing':
+    if(shopOpen(S.hour))staff.greet=1.617;
+    menu('fabric');break;
    case 'prints':
     pose('sniff',a);sound('rustle');tracksFound();break;
    case 'bake':case 'basket':
@@ -68,6 +96,14 @@ export function district(S,tools){
   }
  }
  function landed(key){
+  if(key==='curtain'){
+   c.hiding=true;c.yaw=-1.417;S.yaw=1.622;S.pitch=.306;
+   sound('rustle');toast('Try Peek in Actions. Move to slip out.','paw',2.25);return
+  }
+  if(key==='blankets'){
+   c.yaw=-1.463;S.yaw=1.25;S.pitch=.421;
+   pose('knead');sound('purr');return
+  }
   if(key==='bake'){
    c.yaw=-2.601;S.yaw=.94;S.pitch=.421;pose('knead');
    sound('purr');d.powder=28;
@@ -82,7 +118,21 @@ export function district(S,tools){
    rest(local('bakery',2.985,3.416));share('nap')
   }
  }
+ function fabric(i){
+  if(!swatches[i]||S.room?.id!=='tailor')return;
+  const first=!S.court.sewn;
+  S.court.sewn=true;S.court.cloth=i;d.stitch=2.221;save();menu('');
+  const name=swatches[i][0];
+  toast(name+' quilt in La Soffitta'+(first?' · Sun Stitch unlocked!':'!'),'paw',3.82);
+  if(shopOpen(S.hour)){S.staff[1].greet=0;say(S.staff[1],'A few stitches, just for Miso.',2.434)}
+  sound('chime')
+ }
  function tick(dt){
+  if(S.room?.id==='tailor'){
+   rollStep(d.roll,dt);
+   if(d.rattle>.759&&d.rattle-dt<=.759||d.rattle>1.61&&d.rattle-dt<=1.61)sound('tink',.52);
+   d.rattle=Math.max(0,d.rattle-dt);d.measure=Math.max(0,d.measure-dt);d.stitch=Math.max(0,d.stitch-dt)
+  }
   if(d.mouse>0)d.mouse=Math.max(0,d.mouse-dt);
   if(d.powder>0)d.powder=Math.max(0,d.powder-(c.trick==='wash'?15:1)*dt);
   if(S.indoors)for(const p of S.staff)if(p.greet>0)p.greet-=dt
@@ -91,7 +141,7 @@ export function district(S,tools){
   tracks.draw(stage,dt)
  }
  function reset(){
-  tracks.reset();d.mouse=d.powder=0;for(const p of S.staff)p.greet=0
+  tracks.reset();d.roll=newReel();d.stitch=d.measure=d.rattle=d.mouse=d.powder=0;for(const p of S.staff)p.greet=0
  }
- return Object.assign(d,{prompt,use,landed,enter,tick,draw,reset})
+ return Object.assign(d,{fabric,prompt,use,landed,enter,tick,draw,reset})
 }

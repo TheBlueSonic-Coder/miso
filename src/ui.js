@@ -13,7 +13,8 @@ import {timeText,period} from './summer.js';
 import {hint} from './neighbours.js';
 import {service} from './piazza.js';
 import {birdHours} from './wildlife.js';
-import {dyes,canWear} from './looks.js';
+import {tailoring} from './home-ui.js';
+import {dyes,canWear,dyeSample} from './looks.js';
 import {fileShelf} from './saves.js';
 import {album,shellChoice} from './diary.js';
 import {chart} from './chart.js';
@@ -387,9 +388,9 @@ function journal(S,p,menu){
   p.querySelector('.outfit').remove();
   p.querySelector('.timetable').innerHTML+='<div class="hint">A meow or a nuzzle keeps your friend with you. Find them again on the town map whenever you like.</div>'
  }else for(let i=0;i<dyes.length;i++){
-  if(!canWear(i,S.bonds))continue;
+  if(!canWear(i,S.bonds,S.court))continue;
   const b=document.createElement('button');b.className='swatch'+(S.look.trim===i?' chosen':'');b.title=dyes[i][0];
-  b.setAttribute('aria-label',b.title+' accessory');b.style.background=i===10?'repeating-linear-gradient(120deg,#2c7ab9 0 7px,#fff0cd 7px 12px)':hex(dyes[i][1]);
+  b.setAttribute('aria-label',b.title+' accessory');b.style.background=dyeSample(i);
   b.textContent=S.look.trim===i?'✓':'';b.onclick=()=>{S.dress(i);menu('journal')};p.querySelector('.outfit').appendChild(b)
  }
  $('#town').onclick=()=>menu('map');$('#routes').onclick=()=>menu('roofs')
@@ -498,7 +499,8 @@ export function showMenu(S,menu,save,home,reset){
  if(!mode){$('#world').focus({preventScroll:true});return}
  p.className=mode;p.innerHTML='<button id="close" aria-label="Close" class="close">×</button>';p.scrollTop=0;
  const sound=()=>S.sound?'Sound on':'Sound off';
- if(mode==='actions')actions(S,p);
+ if(mode==='fabric')tailoring(S,p);
+ else if(mode==='actions')actions(S,p);
  else if(mode==='giveShell')shellChoice(S,p,menu);
  else if(mode==='memories'||mode==='treasures')album(S,p,menu);
  else if(mode==='shelf')fileShelf(S,p,menu);

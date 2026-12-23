@@ -1,4 +1,5 @@
 import {T,PI,TAU,group,orb,box,cyl,line,ring,plane,painted,shade,wall,batch,sin,cos,lerp,clamp} from './engine.js';
+import {atelier} from './atelier.js';
 import {bakehouse} from './bakehouse.js';
 import {daylight,haze} from './summer.js';
 import {poseTime} from './animation.js';
@@ -150,7 +151,7 @@ export function furnish(id,centre,W,D,H){
  scene.add(light,sun,sun.target,lamp);
  const solid=(x,z,w,d,h,b=0,kind='solid')=>wall(centre+x,z,w,d,h,b,kind);
  const parts={g,live,solid,centre};
- const decorate=id==='bakery'?bakehouse(parts):()=>{};
+ const decorate=id==='bakery'?bakehouse(parts):id==='tailor'?atelier(parts):()=>{};
  batch(g,scene);
  return {scene,update(hour,camera,cat,t,S,dt){
   const lightState=daylight(hour),{day,warm,night}=lightState;

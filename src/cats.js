@@ -335,6 +335,14 @@ export class Cat{
    const band=mesh(this.bands,geo('nautical-band',()=>new T.TorusGeometry(.423,.082,7,4,.221)),0xffedd4,0,0,0);
    band.rotation.z=i*PI/6
   }
+  if(!id){
+   this.seams=group(neck);this.seams.rotation.x=this.collar.rotation.x;
+   for(let i=0;i<24;i++){
+    const k=i*PI/12;
+    const bead=orb(this.seams,0xffdf84,.487*sin(k),.487*cos(k),0,.042,.035,.024,8);
+    bead.rotation.z=-k+.518*(i%2?1:-1)
+   }
+  }
   this.stripes=[];
   const knot=group(neck,.386,.066,.196);
   this.knot=knot;
@@ -383,7 +391,11 @@ export class Cat{
   if(a.pattern===1&&a.fur===3)colours.whisker=0x917570;
   if(a.faro)Object.assign(colours,{left:0xe67936,right:0xe67936,fur:0xffe7bc,feet:0xfffae6,bib:0xfff2d4});
   this.bands.visible=a.trim===10&&a.wear!==4;
-  for(const stripe of this.stripes)stripe.visible=this.bands.visible&&a.wear===0;
+  if(this.seams){
+   this.seams.visible=a.trim>10&&a.wear!==4;
+   this.seams.children.forEach((m,i)=>{m.visible=a.trim===11||!(i%2);m.scale.x=a.trim===11?.052:.044})
+  }
+  for(const stripe of this.stripes)stripe.visible=a.trim>=10&&a.wear===0;
   for(const key of Object.keys(c))c[key].color.setHex(colours[key]);
   this.marks.visible=a.pattern===0;
   c.mark.color.multiplyScalar(.57);

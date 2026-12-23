@@ -290,7 +290,7 @@ export function shopkeepers(){
  return [
   {id:5,name:'Pia',role:'baker',shop:'bakery',walker:true,shirt:0xfff2d4,cloth:0xdd4f43,z:-4.439},
   {id:3,name:'Aldo',role:'tailor',shop:'tailor',z:-4.43}
- ].map(p=>({...p,indoors:true,guest:true,x:centres[p.shop]+(p.id===3?-2.19:0),y:0,angle:0,step:0,speed:0,sit:0,pet:0,greet:0}))
+ ].map(p=>({...p,indoors:true,guest:true,x:centres[p.shop]+(p.id===3?-2.971:0),y:0,angle:0,step:0,speed:0,sit:0,pet:0,greet:0}))
 }
 function shopPose(p,t,S){
  const sewing=p.id===3;

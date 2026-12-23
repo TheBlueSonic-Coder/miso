@@ -102,9 +102,9 @@ function styleCat(){
  signName(S.look.name)
 }
 S.dress=id=>{
- if(dyes[id]&&canWear(id,S.bonds)){
+ if(dyes[id]&&canWear(id,S.bonds,S.court)){
   S.scarf=id>5?0:id;S.look.trim=id;
-  if(S.look.wear===4||id===10){S.look.wear=0;cat.style(S.look)}
+  if(S.look.wear===4||id>=10){S.look.wear=0;cat.style(S.look)}
   cat.setScarf(dyes[id][1]);styleCat();save()
  }
 };
@@ -1250,7 +1250,7 @@ function hud(dt,t){
  near=court.prompt(near);
  if(beach.active||cat.pull||cat.route||arrival||nap>0||eat>0||holding||grounded<=0||cat.trick==='scratch'||cat.trick==='bump'||
     cat.trick==='sit'&&S.port.scatter>0&&inPort(x,z))near=null;
- if(cat.hiding)near=inPort(x,z)?{action:'pop',label:'Hop out of the basket'}:popOut;
+ if(cat.hiding)near=S.room?.id==='tailor'?{action:'pop',label:'Slip out of the curtain'}:inPort(x,z)?{action:'pop',label:'Hop out of the basket'}:popOut;
  if(S.port.ride)near={action:'alight',label:'Hop off'};
  if(S.sailing)near=launch.prompt();
  const label=near?.id===6&&!S.friends.has(6)&&S.memories.trust<3?'Sit quietly with Faro':near?(near.name?(!S.friends.has(near.id)?'Greet ':near===S.companion?'Nuzzle ':'Walk with ')+near.name:near.label):'';
