@@ -1,12 +1,12 @@
-import {T,scene,overheadGroup,PI,TAU,sin,cos,clamp,group,orb,cyl,box,mesh,geo,line,wall,ring,shade,plane,painted} from './engine.js';
-import {lamp,gallery,cushion,rope,islandHeight} from './faro.js';
+import {T,scene,camera,overheadGroup,PI,TAU,sin,cos,clamp,group,orb,cyl,box,mesh,geo,line,wall,ring,shade,plane,painted} from './engine.js';
+import {lamp,gallery,cushion,cordEnd,islandHeight} from './faro.js';
 import {halo,lantern,beacon} from './summer.js';
 import {moving} from './motion.js';
 import {trellises} from './roofs.js';
 import {thrown,cord} from './sculpt.js';
 import {slab} from './mould.js';
 const coral=0xeb4933,cream=0xffedc6,iron=0x204957,sea=0x137880,gold=0xffa334;
-export function brassBell(p,x,y,z,s=1){
+export function brassBell(p,x,y,z,s=1,pull=false){
  p.updateWorldMatrix(true,false);
  const point=p.localToWorld(new T.Vector3(x,y,z));
  const bell=group(moving,point.x,point.y,point.z,p.rotation.y,'glaze');
@@ -15,9 +15,37 @@ export function brassBell(p,x,y,z,s=1){
   [.253,-.365],[.195,-.095],[.13,-.035],[.066,0],[0,.01]],20)),gold,0,0,0);
  orb(bell,0x77412c,0,-.526,0,.096);
  ring(bell,0xffd452,0,-.413,0,.285,.025,20);
- cyl(bell,cream,0,-.723,0,.026,.034,.385,8);
- orb(bell,coral,0,-.907,0,.074,.117,.079);
+ if(pull){
+  const string=group(bell,0,-.545);
+  cyl(string,cream,0,-.227,0,.029,.037,.508,8);
+  const grip=group(bell,0,-.624);
+  ring(grip,0xffbc46,0,-.544,0,.128,.034,16).rotation.x=0;
+  orb(grip,coral,0,-.398,0,.053,.065,.061,10);
+  bell.line=string;bell.grip=grip
+ }else{
+  cyl(bell,cream,0,-.723,0,.026,.034,.385,8);
+  orb(bell,coral,0,-.907,0,.074,.117,.079)
+ }
  return bell
+}
+// The lens is a single small strip of pressed amber glass. A few
+// highlights wrap each pane and follow the fluting around the drum.
+function lens(){
+ const map=painted(384,(g,w,h)=>{
+  const pixels=g.createImageData(w,h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const u=(x%32)/16-1,v=(y+.5)/h;
+   const band=TAU*(7*v+.026*cos(PI*u));
+   const rib=.051*sin(band)+.12*Math.pow(Math.max(0,cos(band)),5);
+   const glint=.176*Math.exp(-55*(u+.5+.053*sin(band))**2);
+   const light=clamp(.945-.351*u*u-2.425*(v-.525)**2+rib+glint,0,1);
+   const k=(w*y+x)*4;
+   pixels.data[k]=198+58*light;pixels.data[k+1]=74+166*light;
+   pixels.data[k+2]=14+115*light*light;pixels.data[k+3]=255
+  }
+  g.putImageData(pixels,0,0)
+ },112);
+ beacon.map=beacon.emissiveMap=map;beacon.color.setHex(0xffffff)
 }
 function model(p,distant){
  const {x,y,z}=lamp,g=group(p,x,y,z,0,'plaster'),h=gallery-y;
@@ -31,7 +59,7 @@ function model(p,distant){
  cyl(g,cream,0,h-.113,0,3.213,3.211,.226,32);
  const glass=distant?g:overheadGroup(g,.053);
  cyl(glass,iron,0,h+.341,0,1.394,1.537,.688,24);
- cyl(glass,beacon,0,h+1.615,0,1.29,1.277,1.93,28);
+ cyl(glass,beacon,0,h+1.615,0,1.29,1.277,1.93,24);
  cyl(glass,iron,0,h+2.551,0,1.61,1.481,.252,24);
  cyl(glass,coral,0,h+3.054,0,.377,1.701,.963,24);
  orb(glass,coral,0,h+3.472,0,.468,.187,.447);
@@ -40,10 +68,18 @@ function model(p,distant){
  if(distant)return;
  ring(glass,coral,0,h+2.615,0,1.625,.094,32);
  ring(g,iron,0,h-.219,0,3.176,.074,36);
+ ring(glass,sea,0,h+.613,0,1.42,.092,24);
+ ring(glass,gold,0,h+.738,0,1.31,.041,24);
+ ring(glass,iron,0,h+2.383,0,1.319,.056,24);
+ for(let k=0;k<12;k++){
+  const a=k*TAU/12;
+  cyl(glass,iron,1.316*sin(a),h+1.579,1.316*cos(a),.045,.061,1.786,8);
+  const bolt=a+PI/12;
+  orb(glass,gold,1.461*sin(bolt),h+.361,1.461*cos(bolt),.069,.072,.065,8)
+ }
  for(let k=0;k<28;k++){
   const a=TAU*k/28,t=group(g,0,h,0,a);
   if(k>0)cyl(t,iron,0,.388,3.113,.038,.056,.857,8);
-  if(k%2===0)cyl(glass,iron,1.327*sin(a),1.598,1.327*cos(a),.068,.087,1.966,9);
   for(const b of [.384,.791])if(k&&k<27)line(t,iron,[0,b,3.113],[.694,b,3.036],.044)
  }
  for(const [a,v] of [[1.57,1.42],[-1.56,3.79],[.57,5.533],[3.09,4.4],[-2.8,1.9]]){
@@ -82,16 +118,17 @@ function model(p,distant){
  slab(bed,coral,0,.074,0,2.46,.161,1.036,.078,1);
  for(let i=-4;i<=4;i++)slab(bed,cream,i*.257,.113,0,.108,.12,1.04,.048);
  wall(cushion.x,cushion.z,2.44,1.074,cushion.y,gallery,'gallery').clearsView=true;
- const bell=group(p,rope.x,gallery,rope.z,-PI/2,'wood');
- for(let s of [-1,1])line(bell,iron,[.487*s,0,0],[.487*s,2.277,0],.073);
- slab(bell,sea,0,2.189,.053,1.352,.182,.411,.081);
- ring(bell,gold,0,1.068,.114,.154,.037,14).rotation.x=0;
- return {bell:brassBell(bell,0,2.137,.074,1.19),sight:glass.userData.sightline}
+ const bell=group(p,cordEnd.x,gallery,cordEnd.z,0,'wood');
+ line(bell,iron,[.124,0,-.965],[.124,2.618,-.965],.096);
+ line(bell,sea,[.124,2.022,-.965],[.027,2.506,-.381],.063);
+ slab(bell,sea,.063,2.552,-.451,.322,.175,1.452,.076);
+ orb(bell,gold,.124,2.683,-.965,.108);
+ return {bell:brassBell(bell,0,2.474,0,1.19,true),sight:glass.userData.sightline}
 }
 // Feathered, crossed cards suggest mist catching the turn of the lamp.
 // No secondary light, shadow map, reflection or additional scene render.
 export function buildLight(p,simple){
- model(simple,true);
+ lens();model(simple,true);
  const {bell,sight}=model(p,false),rotor=group(scene,lamp.x,gallery+1.689,lamp.z);
  const haze=new T.MeshBasicMaterial({map:painted(256,(g,n)=>{
   for(let i=0;i<n;i++){
@@ -111,7 +148,8 @@ export function buildLight(p,simple){
   const dark=h>=20||h<5.8?1:h>18.48?(h-18.48)/1.52:h<6.41?(6.41-h)/.61:0;
   const k=clamp(Math.max(dark,flare*.947),0,1);
   rotor.visible=k>.003&&!sight.hidden;rotor.rotation.y=t*.528;
-  haze.opacity=k*(.361+.038*sin(t*.63));
-  if(k>0)beacon.emissive.setHex(0xffd86b).multiplyScalar(k*(1.2+.86*flare))
+  const near=clamp((camera.position.distanceTo(rotor.position)-3.7)/8,0,1);
+  haze.opacity=k*(.111+.25*near+.021*sin(t*.63));
+  beacon.emissive.setHex(0xffeaa2).multiplyScalar(k*(.743+.285*flare))
  }}
 }

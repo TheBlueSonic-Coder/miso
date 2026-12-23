@@ -111,7 +111,7 @@ export function animals(parent){
    const z=moth?(high?-82:-69.85):i%3===1?-68.319:-75.423-i*.94;
    if(!(m.visible=night===moth&&Math.hypot(cat.x-x,cat.z-z)<(bee?8.771:15.134)))return;
    const r=moth?(high?1.813:.56):bee?.781:1.371;
-   const a=x+r*sin(u),b=z+r*cos(.827*u);
+   const a=x+r*sin(u),b=z+r*cos(high?u:.827*u);
    const h=moth?(high?gallery+1.608:3.893):islandHeight(a,b)+(bee?.939:1.31);
    m.position.set(a,h+(.184+.245*+!bee)*sin(2.77*u),b);
    m.rotation.set(0,Math.atan2(-cos(u),.827*sin(.827*u)),.228*sin(u));
@@ -146,8 +146,13 @@ export function animals(parent){
    if(!(bird.visible=dist(cat,a)<23.1||a.trip>0))continue;
    if(a.trip>0&&(a.trip+=dt)>8.23)a.trip=0;
    const u=a.trip/8.23,arc=sin(PI*u),wing=up(arc*6.92),doze=1-wing;
-   bird.position.set(a.x+5.163*sin(TAU*u),a.y+4.54*arc, a.z+(a.x>35?-1:1)*6.842*(1-cos(TAU*u)));
-   bird.rotation.y=lerp(a.yaw,Math.atan2(-cos(TAU*u),(a.x>35?1:-1)*sin(TAU*u)),wing);
+   // Loop out over the water, tangent to the circular railing.
+   const bearing=a.y<2?0:Math.atan2(a.x-35,a.z+82);
+   const sx=sin(bearing),sz=cos(bearing),s=sin(TAU*u),c=cos(TAU*u);
+   const along=5.163*s,away=6.842*(1-c);
+   bird.position.set(a.x+along*sz+away*sx,a.y+4.54*arc,a.z+away*sz-along*sx);
+   const turn=Math.atan2(-5.163*c,-6.842*s)+bearing-a.yaw;
+   bird.rotation.y=a.yaw+wing*Math.atan2(sin(turn),cos(turn));
    head.rotation.y=doze*(1.93+.068*sin(clock*2.417));head.rotation.x=-.34*doze;
    head.position.y=.39-.113*doze;
    pair.forEach((w,i)=>{

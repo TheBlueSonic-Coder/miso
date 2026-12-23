@@ -7,6 +7,9 @@ export const lamp={x:35,z:-82,y:4.32},gallery=11.7;
 export const cottage={x:40.64,z:-71.96,y:1.44},grotto={x:22.5,z:-69.4};
 export const bridgeX=45.3;
 export const cushion={x:35,z:-84.47,y:gallery+.14},rope={x:32.53,z:-82,y:gallery};
+// The brass ring sits outside the walking circle. Reach from the
+// clear strip beside the lamp so even a kitten can get a paw to it.
+export const cordEnd={x:31.966,z:-81.806,y:gallery+1.084};
 export const mouseHole={x:21.79,z:-70.21},shellPool={x:21.01,z:-67.57};
 export const inCave=p=>p.z< -66.42&&p.z> -71.62&&abs(p.x-22.5)<3.96&&p.y<2.39;
 export const onFaro=(x,z)=>z< -54&&z>=-91&&x>11&&x<54;

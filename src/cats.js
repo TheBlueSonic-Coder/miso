@@ -434,6 +434,7 @@ export class Cat{
    this[key]=lerp(this[key]||0,target,blend)
   }
   const {roll,stretch,knead,scratch:claw,wave}=this;
+  const reach=this.pull?.reach||0,tug=this.pull?.draw||0;
   const dip=this.seaside?.dip||0,shake=this.seaside?.shake||0,shock=this.seaside?.shock||0;
   const beatOfPaw=this.seaside?.beat||0;
   const flick=shake?sin(24*(stepped?Math.floor(beatOfPaw*12)/12:beatOfPaw)):0;
@@ -468,6 +469,11 @@ export class Cat{
   p.rotation.y=.041*pace*cos(beat)*(1-fast);
   p.rotation.z=this.bank+.029*pace*sin(beat)+(this.crouch||0)*.065*sin(t*24)+roll*(2.76+.26*sin(phase*6))+.08*knead*sin(t*8);
   gestureBody(this,g,t);
+  if(reach){
+   p.position.y+=.103*reach-.068*tug;
+   p.rotation.x+=.307*reach-.149*tug;
+   p.rotation.z+=.073*reach
+  }
   invert.copy(p.quaternion).invert();
   const base=this.preview?null:support(this.x,this.z,this.y);
   const floor=this.preview||this.sailing?this.y:base?heightAt(base,this.x,this.z):terrain(this.x,this.z);
@@ -519,6 +525,12 @@ export class Cat{
    const curl=Math.max(roll,g.belly);
    foot.lerp(scratch.set(.229*a,-.408+.117*sin(t*6+a+2*b),.282*b+.05*sin(t*4)),curl);
    if(fore){
+    if(reach&&a===-1){
+     // Use the ring height in world units so every build reaches it.
+     const height=(1.084-.263*tug)/this.bodySize;
+     foot.lerp(scratch.set(-.532,height,-1.16).sub(p.position).applyQuaternion(invert),reach);
+     foot.x-=.491*reach*(1-reach)
+    }
     if(claw)foot.lerp(scratch.set(a*.232,-.395+.051*sin(t*15+a),-.843+.152*sin(t*14+a*1.58)),claw);
     if(a===1){
      if(g.tap)foot.lerp(scratch.set(.321,-.433+.15*cos(8.47*g.time),-1.018+.104*cos(8.47*g.time)),g.tap);
@@ -594,6 +606,12 @@ export class Cat{
   head.rotation.y=look*(this.lookYaw+(1-pace)*(.109*sin(t*1.61+this.id)+.049*sin(2*t)+.129*listen))+nap*.89+.316*roll;
   head.rotation.x=-.17*sniff+.055*breathe+look*this.lookPitch+.037*sin(beat*2)*pace+.047*sin(2.2*t)+this.happy*.067-.72*climb-.337*sit+.113*stretch-.89*claw-.132*nap-eat*(.747+.14*sin(t*11));
   head.rotation.z=.195*this.tilt+.103*listen-.56*this.bank+(this.happy>0?.173*sin(4*t):.042*sin(1.98*t))-.204*nap+wave*.184+.091*roll;
+  if(reach){
+   head.position.x+=.153*reach;
+   head.rotation.y+=.461*reach;
+   head.rotation.x-=.164*reach+.138*tug;
+   head.rotation.z-=.236*reach
+  }
   if(cleaning){
    head.position.lerp(washHead.position,cleaning);
    head.quaternion.slerp(washHead.quaternion,cleaning)

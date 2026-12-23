@@ -130,7 +130,11 @@ export function passage(S,{toast,say,sound,save,share,together,land}){
   boat.draw(t,S.sailing,far);
   model.bells.forEach((b,i)=>{b.visible=i===+far;b.rotation.x=i===side&&chime>0?.446*chime*sin(11.71*chime):0});
   model.light.draw(S.hour,t,S.flare||0);
-  model.light.bell.visible=far;model.light.bell.rotation.x=(S.swing||0)*sin((S.swing||0)*13.97)*.397
+  const {bell}=model.light;
+  bell.visible=far;
+  const shift=(cat.pull?.draw||0)*.221;
+  bell.grip.position.y=-.624-shift;bell.line.scale.y=1+shift/.494;
+  bell.rotation.z=-.251*(S.swing||0)*sin((1.63-(S.swing||0))*13.73)
  }
  sync();
  return {move,prompt,draw,board,island,leave,sync,title:small=>S.sailing?'La Lucciola':island()?faroName(cat,small):distance(cat,eastPier)<4.2?'East Pier':''}

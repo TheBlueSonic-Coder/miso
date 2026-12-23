@@ -243,7 +243,7 @@ function share(what){
  playSound(best?'win':'coin');burst(c.x,c.y+1.27,c.z,'heart');c.happy=1.78;
  if(best)S.dress(dyeFor(c.id));
  toast(best?'Best friends! '+profiles[c.id].scarf+' scarf unlocked.':c.name+' is a close friend!','paw',3.65);
- say(c,best?'Prrrr…':'Let’s find a rooftop rug!',2.85);progress()
+ say(c,best?'Prrrr…':c.id===6?'A striped pillow behind the light!':'Let’s find a rooftop rug!',2.85);progress()
 }
 let roomWalk;
 function backOutside(c){
@@ -397,7 +397,7 @@ function hopOff(arrived=false){
  }
 }
 function beginJump(){
- if(S.sailing)return;
+ if(S.sailing||cat.pull)return;
  if(!S.paused&&S.port.ride){hopOff();return}
  if(cat.hiding){pop();return}
  if(cat.route||arrival||S.paused||holding)return;
@@ -434,7 +434,7 @@ function throughDoor(indoors){
  save()
 }
 function interact(){
- if(!near||S.paused||actionDelay>0||cat.route||nap>0)return;
+ if(!near||S.paused||actionDelay>0||cat.route||cat.pull||nap>0)return;
  const a=near;actionDelay=.47;cat.trick='';S.dash=0;S.prowl=false;S.portrait=false;
  if(a.action==='sail'){stopCharge();airSpeed=0;cat.petted=null;near=null;launch.board();return}
  if(a.action==='pocket'){pocket.take(a);near=null;return}
@@ -571,7 +571,7 @@ function meow(){
  }
 }
 function recall(p){
- walks.reset();nose.clear();echo=wetPaws=0;
+ tower.cancel();walks.reset();nose.clear();echo=wetPaws=0;
  launch.leave(false);
  beach.cancel();breeze.reset();
  S.port.ride=null;cat.inBasket=false;
@@ -660,7 +660,7 @@ function rearView(){
 }
 S.action=key=>{
  if(S.paused==='actions')menu('');
- if(S.paused||cat.route||arrival||holding)return;
+ if(S.paused||cat.route||cat.pull||arrival||holding)return;
  if(key==='rear'||key==='behind'){rearView();return}
  if(key==='face'){
   if(S.portrait)rearView();
@@ -747,7 +747,7 @@ function routeStep(dt){
   edgeDelay=.28;grounded=.12;playSound('land');
   if(lighthouse){
    cat.restPoint={x:target.x-1.193,z:target.z,y:target.y};
-   nap=13;cat.yaw=-2.874;S.yaw=2.618;S.pitch=.232;S.energy=5;
+   nap=13;cat.yaw=.098;S.yaw=3.047;S.pitch=.46;S.energy=5;
    playSound('purr');burst(cat.x,cat.y+1.22,cat.z,'zzz');together();share('rest');stamp(S,'cushion');return
   }
   if(carton){
@@ -795,6 +795,7 @@ function player(dt){
   S.pitch=clamp(S.pitch+dt*((held('ArrowDown')?1:0)-(held('ArrowUp')?1:0)),.021,1.07);
   return
  }
+ if(cat.pull)return;
  if(arrival){approachCafe(dt);return}
  if(cat.route){routeStep(dt);return}
  edgeDelay=Math.max(0,edgeDelay-dt);
@@ -1028,7 +1029,8 @@ function physics(dt,t){
 }
 let cameraY=0,camDist=5.54;
 function view(dt){
- const {yaw,pitch:angle}=beach.frame(dt,nap>0);
+ const {yaw:orbit,pitch:angle}=beach.frame(dt,nap>0);
+ const tug=tower.framing,yaw=turn(orbit,-.124,tug);
  const pitch=angle+Math.max(0,.579-angle)*nose.lift(dt);
  const tucked=cat.hiding&&inPort(cat.x,cat.z);
  const sx=sin(yaw),sz=cos(yaw);
@@ -1039,13 +1041,13 @@ function view(dt){
  cameraY=clamp(cameraY,cat.y-.88,cat.y+1.1);
  const lower=cat.gesture?Math.max(cat.gesture.belly,cat.gesture.loaf):0;
  const snuggle=cat.gesture?.bump||0,pal=S.companion;
- const cx=pal?lerp(cat.x,pal.x,.5*snuggle):cat.x,cz=pal?lerp(cat.z,pal.z,.5*snuggle):cat.z;
- const base=(S.portrait?S.framing.lift-.384*lower:tucked?.97:1.27)+cameraY;
+ const cx=(pal?lerp(cat.x,pal.x,.5*snuggle):cat.x)-.406*tug,cz=pal?lerp(cat.z,pal.z,.5*snuggle):cat.z;
+ const base=(S.portrait?S.framing.lift-.384*lower:tucked?.97:1.27)+cameraY-.287*tug;
  const grotto=!S.portrait&&inCave(cat)?clamp((-.1-66.43-cz)*1.47,0,1):0;
  const elevation=lerp(pitch+.08,Math.min(.103,pitch),grotto);
  const dy=sin(elevation),flat=cos(elevation);
  const zoom=((S.insideCafe?Math.min(S.zoom,5.45):S.zoom)+snuggle*(camera.aspect<1?1.82:.56))/Math.cos(.327);
- const max=viewDistance(cat,base,sx*flat,dy,sz*flat,zoom*(1-.29*grotto),!!S.port.ride,tucked);
+ const max=viewDistance(cat,base,sx*flat,dy,sz*flat,zoom*(1-.29*grotto-(camera.aspect<1?.155:.267)*tug),!!S.port.ride,tucked);
  camDist=max<camDist?max:lerp(camDist,max,1-Math.exp(-dt*9));
  // A seated portrait starts higher and farther back. When a bathing
  // hut shortens the orbit, aim down early enough to keep both eyes in
@@ -1196,7 +1198,7 @@ function hud(dt,t){
  const item=pocket.prompt();
  if(item&&(!near||item.choice==='return'||near===S.companion||near.action==='sniff'&&(item.choice==='store'||item.choice==='basket'&&(S.memories.found.length||dist(item.target)<.61)&&dist(item.target)<dist(near))||near.name&&item.choice==='give'||near.action==='keeper'&&item.choice==='give'||
    ['person','sill'].includes(near.action)&&item.choice==='give'||item.choice==='take'&&dist(item.target)<1.144&&!['exit','enter','sail','ride'].includes(near.action)))near=item;
- if(beach.active||cat.route||arrival||nap>0||eat>0||holding||grounded<=0||cat.trick==='scratch'||cat.trick==='bump'||
+ if(beach.active||cat.pull||cat.route||arrival||nap>0||eat>0||holding||grounded<=0||cat.trick==='scratch'||cat.trick==='bump'||
     cat.trick==='sit'&&S.port.scatter>0&&inPort(x,z))near=null;
  if(cat.hiding)near=inPort(x,z)?{action:'pop',label:'Hop out of the basket'}:popOut;
  if(S.port.ride)near={action:'alight',label:'Hop off'};

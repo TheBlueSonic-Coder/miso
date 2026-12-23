@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 
+import {checkAdventures} from './check-adventures.mjs';
+
 export function checkFaro(G){
  const {eastPier,faroPier,terrain,walkPath,trellises,blocks,inside,floorAt,rope,cushion,gallery}=G;
  const cat={...eastPier},friend={...eastPier,x:11.18,z:-21.228};
@@ -53,6 +55,7 @@ export function checkFaro(G){
    console.log('Walk to',p,JSON.stringify(G.islandPaths().path(faroPier,p)))
   }
  }
+ checkAdventures(G);verifyBell(G,noop);
  const saved=G.restore({friends:[1,4,6],bonds:[0,3,0,0,2,0,1],look:{trim:10}});
  assert.equal(saved.look.trim,0);
  assert.ok(G.activity(saved,6,'bell'));assert.ok(G.activity(saved,6,'rest'));
@@ -104,4 +107,40 @@ export function checkFaro(G){
   assert.ok(!blocks.some(b=>inside(b,x,z,.325)&&b.bottom<gallery+1.2&&b.top>gallery+.19),'Gallery barrier at '+j)
  }
  console.log('Full crossings and skips with a friend, two-way island walks, 360 balcony samples and high-ground climbs passed.')
+}
+
+function verifyBell(G,noop){
+ const {Cat,defaults,T,rope,cordEnd,keeperLife,createKeeper,lamp}=G;
+ for(const build of [0,1,2])for(const stopped of [true,false]){
+  const cat=new Cat(0,0,0,1,{...defaults,build},new T.Scene());
+  const S={...G.restore({}),cat,keeper:createKeeper(),hour:20};
+  let rings=0,answers=0;
+  const tower=keeperLife(S,{toast:noop,say:noop,together:noop,share:noop,save:noop,burst:noop,
+   sound:key=>{if(key==='beacon')rings++;if(key==='horn')answers++}});
+  const {paw}=cat.legs.find(l=>l.a===-1&&l.b===-1);
+  const pos=new T.Vector3();
+  for(const rate of [24,60,120]){
+   Object.assign(cat,rope,{yaw:-2.57});
+   tower.use(tower.prompt());tower.step(.04);tower.reset();
+   assert.ok(!cat.pull);assert.equal(rings,answers);
+   S.memories.marks=[];
+   tower.use(tower.prompt());assert.ok(!tower.prompt());
+   let frames=0;
+   for(let i=1;i<=rate*3;i++){
+    const t=i/rate;
+    tower.step(1/rate);cat.animate(1/rate,t,stopped);cat.root.updateMatrixWorld();
+    assert.ok(Math.hypot(cat.x-lamp.x,cat.z-lamp.z)>1.764);
+    if(t>=.59&&t<=.84){
+     const {x,y,z}=paw.getWorldPosition(pos);frames++;
+     const d=Math.hypot(x-cordEnd.x,y-cordEnd.y+.263*cat.pull.draw,z-cordEnd.z);
+     assert.ok(d<.012,'Paw missed the ring by '+d+' for build '+build)
+    }
+    if(t<.8)assert.ok(!S.memories.marks.includes('bell'))
+   }
+   assert.ok(!cat.pull&&frames>4);
+   assert.equal(rings,answers);assert.ok(S.memories.marks.includes('bell'))
+  }
+  assert.equal(rings,3)
+ }
+ console.log('Bell contact, cancellation and reply verified at 24, 60 and 120 Hz with three builds in both modes.')
 }

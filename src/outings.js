@@ -10,7 +10,7 @@ const doorstep={x:3.77,z:4.63};
 const facing=(c,p)=>Math.atan2(c.x-p.x,c.z-p.z);
 function watch(c,cat,dt){
  const turn=facing(c,cat)-c.yaw;
- c.yaw+=Math.atan2(sin(turn),cos(turn))*Math.min(1,dt*7);
+ c.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*7);
  c.speed=0;c.routinePose='sit'
 }
 // A brief invitation can be ignored. Rejoin via walkable ground and give

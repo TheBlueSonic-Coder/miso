@@ -95,6 +95,14 @@ export async function visit({p,tick,shot:snap,walk:keys,graphics,ask}){
   assert.deepEqual((await save()).memories.shelf,['mint','fish']);assert.equal(await mouth(),'boat');
   assert.equal(await p.locator('#actName').innerText(),'Carrying');return
  }
+ if(is('fig')){
+  await fixture({hour:18.17});await hit('Escape');await click('beach');await wait(482);
+  await walk('s',1690);await wait(370);await walk('d',1540);await wait(583);await shot('fig');await use('Greet Fig')
+ }
+ if(is('sunny')){
+  await fixture({hour:16.69});await walk('w',1510);await wait(340);await walk('d',827);await wait(443);
+  await shot('sunny');await use('Greet Sunny')
+ }
  if(is('pip')){
   await fixture({hour:17.86});await hit('Escape');await click('eastPier');await wait(565);
   await walk('d',231);await wait(266);await walk('w',357);await wait(420);
@@ -152,6 +160,39 @@ export async function visit({p,tick,shot:snap,walk:keys,graphics,ask}){
   assert.ok((await marks()).includes('pip'));assert.equal((await save()).bonds[3],2);
   await hit('j');await click('memories');await shot('fins');return
  }
+ if(is('bridge')||is('cottage')){
+  await walk('w',2250);await wait(483);
+  if(is('cottage')){
+   await walk('d',1770);await wait(390);await walk('w',1090);await wait(490);
+   await walk('d',874);await wait(490);await shot('garden');await press('q');await wait(520);await shot('chimes');
+   assert.match(await loc(),/Cottage|Casa/);
+   await walk('d',1500);await wait(439);await walk('w',652);await wait(439);
+   await walk('ArrowRight',703);await wait(452);await shot('trellis');
+   await use('Climb',1360);await wait(1260);await shot('roof');
+   await use('Climb down',1440);await wait(810);await shot('back');return
+  }
+  await walk('d',4310);await wait(423);await shot('hollow');
+  await walk('w',3960);await wait(410);await shot('arch-stones');
+  assert.equal(await loc(),'Cliff Walk');assert.ok((await marks()).includes('bridge'));
+  await walk('ArrowLeft',1294);await wait(360);await shot('the-bay');
+  await press('r');await walk('w',1090);await wait(390);await walk('a',668);await wait(485);
+  await shot('plume');await press('g',850);await press('v');await wait(408);await shot('feather');assert.equal(await mouth(),'plume');
+  return
+ }
+ if(is('fig')||is('sunny')){
+  const fig=is('fig');
+  await walk('w',1840);await wait(417);
+  if(!fig){await walk('d',218);await wait(340);await walk('w',1350)}
+  await wait(774);await shot('follow');
+  await walk('a',fig?585:314);await wait(889);
+  if(!fig){
+   await walk('w',1360);await wait(901);await shot('lavender');await walk('w',1905)
+  }
+  await wait(2245);await shot('leading');await wait(1842);await shot('playmates');
+  assert.ok((await marks()).includes(fig?'fig':'sunny'));
+  if(!fig)assert.equal((await save()).bonds[5],2);
+  return
+ }
  if(is('master')){
   await walk('w',1670);await wait(500);await shot('faro');
   await use('Sit quietly with Faro',1200);await wait(3600);await shot('trust');await use('Greet Faro',770);
@@ -176,7 +217,7 @@ export async function visit({p,tick,shot:snap,walk:keys,graphics,ask}){
   await shot('climbing');await wait(1810);await shot('balcony');
   await walk('ArrowLeft',1490);await wait(520);await shot('town-view');
   await press('r',500);await walk('a',640);await walk('w',646);await wait(550);await shot('bell');
-  await use('bell',560);await shot('ring');await wait(1460);
+  await use('bell',586);await shot('reach');await wait(361);await shot('ring');await wait(1140);
   if(is('dusk')||is('master'))assert.ok((await marks()).includes('bell'));
   if(is('master'))assert.equal((await save()).bonds[6],2,'Faro heard the bell');
   await walk('w',632);await walk('d',604);await wait(500);await shot('pillow');

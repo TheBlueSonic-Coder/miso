@@ -1,4 +1,5 @@
 import {memories} from './memories.js';
+import {lamp,gallery} from './faro.js';
 import {terrain} from './shore.js';
 import {lerp,clamp,sin,cos,PI,floorAt,inside,blocks,onLand} from './engine.js';
 import {lookOf} from './looks.js';
@@ -108,6 +109,16 @@ function trace(c,cat,dt,rest,restPoint){
   if(!c.beside&&c.track){c.x+=c.offsetX;c.z+=c.offsetZ;c.offsetX=c.offsetZ=0}
   if(rest&&restPoint)c.beside=restPoint;
   else if(rest&&cat.bed)c.beside={x:cat.bed.x-.61,z:cat.bed.z+.11,y:cat.bed.y};
+  // The high balcony is a ring. A generic side-step can pick a point
+  // over the rail or take a straight line through the lens.
+  const round=c.y>=gallery-.02&&cat.y>=gallery-.02&&cat.z< -76;
+  if(round&&!c.beside){
+   const a=Math.atan2(cat.x-lamp.x,cat.z-lamp.z);
+   const b=Math.atan2(c.x-lamp.x,c.z-lamp.z);
+   const angle=a+(sin(b-a)<0?-1:1)*1.077;
+   const x=lamp.x+2.42*sin(angle),z=lamp.z+2.42*cos(angle);
+   c.beside={x,z,y:floorAt(x,z,gallery+.27,.18)}
+  }
   if(!c.beside){
    let best=Infinity;
    for(let n of [1,-1,1.45,-1.45,.65,-.65,2,-2,0]){
@@ -124,7 +135,15 @@ function trace(c,cat,dt,rest,restPoint){
   if(c.beside){
    const dst=c.beside,d=dist(c,dst),f=clamp(dt*4.4/Math.max(d,.01),0,1);
    const facing=d>.42?Math.atan2(c.x-dst.x,c.z-dst.z):rest?cat.yaw:Math.atan2(c.x-cat.x,c.z-cat.z);
+   const beforeAngle=round?Math.atan2(c.x-lamp.x,c.z-lamp.z):0;
+   const beforeRadius=round?Math.hypot(c.x-lamp.x,c.z-lamp.z):0;
    c.x=lerp(c.x,dst.x,f);c.z=lerp(c.z,dst.z,f);c.y=dst.y<=0&&c.y<=0?terrain(c.x,c.z):lerp(c.y,dst.y,f);
+   if(round){
+    const delta=Math.atan2(dst.x-lamp.x,dst.z-lamp.z)-beforeAngle;
+    const a=beforeAngle+f*Math.atan2(sin(delta),cos(delta));
+    const r=lerp(beforeRadius,Math.hypot(dst.x-lamp.x,dst.z-lamp.z),f);
+    c.x=lamp.x+r*sin(a);c.z=lamp.z+r*cos(a)
+   }
    c.yaw+=Math.atan2(sin(facing-c.yaw),cos(facing-c.yaw))*(1-Math.exp(-dt*10));
    c.speed=Math.min(d/dt,4.4);
    c.sleeping=rest&&d<.14;list.splice(0,list.length,record(c),record(cat));return

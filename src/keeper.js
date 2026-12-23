@@ -1,8 +1,8 @@
-import {clamp,sin,cos,PI,group,orb,box,cyl,line,ring,wall,overheadGroup} from './engine.js';
+import {clamp,sin,cos,lerp,PI,group,orb,box,cyl,line,ring,wall,overheadGroup} from './engine.js';
 import {islandPaths,walkPath} from './streets.js';
 import {trellises,startRoute} from './roofs.js';
 import {stamp} from './memories.js';
-import {lamp,islandHeight,inCave,onFaro,bridgeX,gallery,cushion,rope} from './faro.js';
+import {lamp,islandHeight,inCave,onFaro,bridgeX,gallery,cushion,rope,cordEnd} from './faro.js';
 import {slab} from './mould.js';
 import {lantern} from './summer.js';
 
@@ -64,13 +64,39 @@ export function fittings(p){
 export function keeperLife(S,{sound,toast,say,share,together,save,burst}){
  const {cat,keeper:p}=S;
  const near=(a,r)=>Math.hypot(cat.x-a.x,cat.z-a.z)<r&&Math.abs(cat.y-a.y)<1.35;
- let bellReply=0,greeted=false;
+ let bellReply=0,greeted=false,frame=0;
+ function cancel(){
+  frame=0;cat.pull=null
+ }
+ // Take a short step to the ring, raise one paw, then sound the bell
+ // at full extension. Nothing is awarded for starting and cancelling.
+ function tug(dt){
+  const a=cat.pull,t=a.age+=dt;
+  const ease=t=>{const v=clamp(t,0,1);return v*v*(3-2*v)};
+  const f=ease(t/.362),size=cat.bodySize;
+  cat.x=lerp(a.x,cordEnd.x+1.16*size,f);cat.z=lerp(a.z,cordEnd.z-.532*size,f);
+  cat.yaw=a.yaw+f*Math.atan2(cos(a.yaw),sin(a.yaw));
+  cat.speed=t<.362?3.02*sin(f*PI):0;
+  a.reach=ease((t-.253)/.326)*(1-ease((t-.852)/.324));
+  a.draw=ease((t-.593)/.217)*(1-ease((t-.851)/.226));
+  frame=ease(t/.452);
+  if(t>=.809&&!a.rang){
+   a.rang=true;S.swing=1.63;S.flare=1;
+   bellReply=1.697;sound('beacon');together();share('bell');
+   burst(cordEnd.x,gallery+1.83,cordEnd.z);
+   if(evening()){
+    stamp(S,'bell');toast('Light the way · The evening bell','paw',2.167)
+   }else toast('A practice peal. Try again at sunset.','paw',2.39)
+  }
+  if(t>1.192)cat.pull=null
+ }
  const evening=()=>S.hour>=18&&S.hour<21.5;
  function reset(){
-  bellReply=S.flare=S.swing=0;greeted=false;tend(p,S.hour,0,cat,true)
+  cancel();bellReply=S.flare=S.swing=0;greeted=false;tend(p,S.hour,0,cat,true)
  }
  function step(dt){
   tend(p,S.hour,dt,cat);
+  if(cat.pull)tug(dt);else frame=Math.max(0,frame-dt*1.519);
   if(S.swing>0)S.swing=Math.max(0,S.swing-dt);
   if(S.flare>0)S.flare=Math.max(0,S.flare-dt*.176);
   if(bellReply>0&&(bellReply-=dt)<=0&&onFaro(cat.x,cat.z)){sound('horn');toast('La Lucciola answers across the water.','paw',3)}
@@ -81,7 +107,7 @@ export function keeperLife(S,{sound,toast,say,share,together,save,burst}){
   }
  }
  function prompt(){
-  if(!onFaro(cat.x,cat.z))return;
+  if(cat.pull||!onFaro(cat.x,cat.z))return;
   if(near(cushion,1.64))return {...cushion,action:'highNap',label:'Curl up above the bay'};
   if(near(rope,1.64))return {...rope,action:'towerBell',label:evening()?'Ring the evening bell':'Pull the bell cord'};
   if(near(works,1.846))return {...works,action:'winch',label:'Inspect the brass gears'};
@@ -93,6 +119,10 @@ export function keeperLife(S,{sound,toast,say,share,together,save,burst}){
    cat.route.arc=.378;cat.route.duration=.438;sound('jump');return true
   }
   if(!['keeper','towerBell','winch'].includes(a.action))return false;
+  if(a.action==='towerBell'){
+   cat.speed=cat.pat=cat.hop=0;
+   cat.pull={age:0,x:cat.x,z:cat.z,yaw:cat.yaw,reach:0,draw:0};return true
+  }
   cat.yaw=Math.atan2(cat.x-a.x,cat.z-a.z);
   cat.speed=0;cat.pat=.545;
   if(a.action==='keeper'){
@@ -101,16 +131,9 @@ export function keeperLife(S,{sound,toast,say,share,together,save,burst}){
   }else if(a.action==='winch'){
    S.memories.examined=true;save();sound('creak');cat.trick='sniff';cat.trickTime=0;
    toast('The gears turn slowly. A cord runs up to the west rail.','paw',3.79)
-  }else{
-   cat.hop=.563;S.swing=1.63;S.flare=1;
-   bellReply=1.697;sound('beacon');together();share('bell');
-   burst(rope.x,gallery+1.49,rope.z);
-   if(evening()){
-    stamp(S,'bell');toast('Light the way · The evening bell','paw',2.167)
-   }else toast('A practice peal. Try again at sunset.','paw',2.39)
   }
   return true
  }
  reset();
- return {step,reset,prompt,use}
+ return {step,reset,prompt,use,cancel,get framing(){return frame*frame*(3-2*frame)}}
 }

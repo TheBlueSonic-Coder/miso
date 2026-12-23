@@ -98,7 +98,8 @@ export const seaColour=weather+`
   vec4 stamp=texture2D(palm,wp.xz*vec2(.098,.287)+time*vec2(.003,-.013))-.5;
   // Bend neighbouring wave fronts at different rates around the cape.
   // Break up the rows of regular highlights in a long view from the sand.
-  float gulf=smoothstep(20.,45.,wp.z)*smoothstep(-19.,5.,wp.x);
+  float channel=1.-smoothstep(-54.,-9.,wp.z);
+  float gulf=max(channel,smoothstep(20.,45.,wp.z)*smoothstep(-19.,5.,wp.x));
   float curl=gulf*(sin(wp.x*.453+wp.z*.597-time*.574)+.652*sin(wp.x*.804-wp.z*.287+time*.43));
   float row=wp.z*4.38+.717*sin(wp.x*.957+time*.71)+time*.846+1.43*curl;
   float lip=cos(row+stamp.b*.86);
@@ -119,7 +120,9 @@ export const seaColour=weather+`
   // dissolve into the very same offshore rollers as the harbour.
   vec2 cove=vec2(max(max(10.-wp.x,wp.x-41.),0.),max(max(39.-wp.z,wp.z-49.),0.));
   float bay=min(length(cove),length(vec2(wp.x-40.,max(abs(wp.z-34.)-8.,0.))));
-  float shallow=1.-smoothstep(.6,9.3,bay+.43*rip);
+  // Give the island its own apron of translucent turquoise.
+  float shoal=length((wp.xz-vec2(33.,-75.))*vec2(.808,1.))-14.;
+  float shallow=1.-smoothstep(.6,9.3,min(bay,shoal)+.43*rip);
   vec3 lagoon=blendSky(vec3(.146,.816,.788),vec3(.372,.616,.778),vec3(.065,.316,.417));
   col=mix(col,lagoon+(.036+.046*uDay)*rip+vec3(.14,.15,.12)*rippleEdge,shallow*.94);
   col+=pressure*vec3(.041,.073,.084)*stamp.g;
