@@ -1,34 +1,164 @@
 import assert from 'node:assert/strict';
-export async function visit({p,tick,shot,walk,graphics,ask}){
- const press=async(key,dt=600)=>{await p.keyboard.press(key);await tick(dt)};
- const click=async id=>p.locator('#'+id).dispatchEvent('click');
+import {onScreen} from './port.mjs';
+const is=name=>process.argv.includes('--'+name);
+export async function visit({p,tick,shot:snap,walk:keys,graphics,ask}){
+ const phone=is('touch'),device=phone?await p.context().newCDPSession(p):null;
+ let safe;
+ const save=()=>p.evaluate(()=>{const b=JSON.parse(localStorage.getItem('porto-miao-clay-c5'));return b.slots[b.active]});
+ const marks=async()=>((await save()).memories||{}).marks||[];
+ const mouth=async()=>((await save()).memories||{}).mouth||'';
+ const clickOn=async el=>{
+  if(phone){await el.scrollIntoViewIfNeeded();await el.tap({force:true})}else await el.dispatchEvent('click')
+ };
+ const click=id=>clickOn(p.locator('#'+id));
+ const action=async id=>{await click('acts');await clickOn(p.locator('[data-pose="'+id+'"]'))};
+ const hit=async key=>{
+  if(!phone)return p.keyboard.press(key);
+  const id={Escape:'pauseBtn',t:'clock',e:'ask',j:'friendsBtn',q:'mew',b:'acts'}[key];
+  if(id)return click(id);
+  if(key==='m')return clickOn(p.locator('nav [data-map]'));
+  if(key==='r')return action('behind');
+  return action(({g:'carry',h:'sniff',y:'batToy',v:'face'})[key])
+ };
+ const press=async(key,dt=600)=>{await hit(key);await tick(dt)};
  const use=async(name,dt=660)=>{await ask(name);await press('e',dt)};
+ const shot=async name=>{await snap(name);if(phone)await onScreen(p,name,safe)};
+ const touch=(type,points=[])=>device.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+ async function layout(rotate=false){
+  if(!phone||rotate&&!is('rotate'))return;
+  const box=p.viewportSize();
+  let {width,height}=box;
+  if(rotate){width=box.height;height=box.width}
+  else if(is('insets')&&width===430)height=932;
+  if(width!==box.width||height!==box.height){
+   await p.evaluate(()=>{window.turned=false;addEventListener('resize',()=>window.turned=true,{once:true})});
+   await p.setViewportSize({width,height});
+   await p.waitForFunction(()=>window.turned,null,{polling:20,timeout:4000})
+  }
+  if(is('insets')){
+   const cut=Math.min(width,height)===430?59:47;
+   safe=width>height?{left:cut,top:0,right:cut,bottom:21}:{left:0,top:cut,right:0,bottom:34};
+   await device.send('Emulation.setSafeAreaInsetsOverride',{insets:safe})
+  }
+  await tick(210);
+  assert.ok(await p.evaluate(()=>Math.abs(world.width/world.height-innerWidth/innerHeight)<.011))
+ }
+ async function walk(key,ms){
+  if(!phone)return keys(key,ms);
+  if(key.startsWith('Arrow')){
+   const {width,height}=p.viewportSize();
+   const dx=(key==='ArrowLeft'?-1:1)*2.11*.001*ms/.0062;
+   const chunks=Math.ceil(Math.abs(dx)/(width*.677));
+   for(let i=0;i<chunks;i++){
+    const x=width*.5-dx/(2*chunks),y=height*.44;
+    await touch('touchStart',[{x,y}]);await touch('touchMove',[{x:x+dx/chunks,y}]);await touch('touchEnd')
+   }
+   await tick(164);return
+  }
+  const [dx,dy]={a:[-37,0],d:[37,0],w:[0,-37],s:[0,37]}[key];
+  const pad=await p.locator('#pad').boundingBox(),x=pad.x+pad.width/2,y=pad.y+pad.height/2;
+  await touch('touchStart',[{x,y}]);await touch('touchMove',[{x:x+dx,y:y+dy}]);
+  await tick(Math.round(Math.max(20,ms-60)*43/37+60));await touch('touchEnd')
+ }
+ await layout();
  const wait=async(ms)=>{for(let j=0;j<ms;j+=200)await tick(Math.min(200,ms-j))};
+ const fixture=async options=>(await import('./homecoming.mjs')).sunsetStory(p,tick,{bond:0,friends:[],quality:'Auto',...options});
+ const square=async()=>{await hit('Escape');await click('home');await wait(420)};
  const loc=async()=>p.locator('#place span').innerText();
+ if(is('luna')){
+  await walk('w',865);await use('Greet Luna');await square();await walk('s',565);await walk('a',772);await wait(415);
+  await shot('wool');await press('g',850);assert.equal(await mouth(),'mint');await shot('wool-carried');
+  await square();await wait(780);await shot('game');await press('g',739);await wait(840);await shot('return');
+  assert.equal(await mouth(),'');assert.ok((await marks()).includes('luna'));assert.equal((await save()).bonds[1],2);
+  await wait(2860);await shot('ready');return
+ }
+ if(is('market')){
+  await walk('s',1385);await wait(440);await walk('a',4604);await wait(520);await shot('lane');
+  await walk('w',1110);await wait(440);await walk('a',338);await wait(366);
+  await walk('w',319);await tick(97);await shot('moving');await wait(1590);await shot('runaway');
+  await press('h',720);await wait(660);await shot('scent');
+  assert.equal((await save()).memories?.wool,true);
+  await walk('a',507);await tick(234);await shot('ball');await press('g',931);await shot('carrying');
+  assert.equal(await mouth(),'wine');await walk('w',873);await wait(503);await shot('basket');
+  await use('Return the runaway wool');await wait(414);await shot('returned');assert.ok((await marks()).includes('wool'));return
+ }
+ if(is('storage')){
+  await fixture({bond:4,hour:11,memories:{found:['mouse','pearl','daisy','boat','mint','peg','fish'],shelf:['daisy','boat','mint'],marks:['pearl'],shell:'Home'}});
+  await hit('j');await click('memories');await click('treasures');await shot('away');
+  assert.equal(await p.locator('[id^="pin-"]').count(),0);await click('resume');
+  await walk('w',2185);await tick();await walk('d',1240);await tick();await use('Enter Caffè Sole');
+  await wait(649);await walk('d',1635);await tick(526);await shot('basket-window');
+  await hit('g');await shot('display');await click('pin-fish');await shot('changed');
+  assert.deepEqual((await save()).memories.shelf,['boat','mint','fish']);
+  await click('take-boat');await wait(1270);await shot('borrowed');
+  assert.equal(await mouth(),'boat');await p.reload();await tick(180);await wait(700);await shot('remembered');
+  assert.deepEqual((await save()).memories.shelf,['mint','fish']);assert.equal(await mouth(),'boat');
+  assert.equal(await p.locator('#actName').innerText(),'Carrying');return
+ }
+ if(is('pip')){
+  await fixture({hour:17.86});await hit('Escape');await click('eastPier');await wait(565);
+  await walk('d',231);await wait(266);await walk('w',357);await wait(420);
+  await shot('pip');await use('Greet Pip');await wait(840)
+ }
+ if(process.argv.includes('--gestures')){
+  const act=async id=>{
+   await hit('b');
+   await clickOn(p.locator('[data-pose="'+id+'"]'));
+   await wait(440)
+  };
+  await hit('b');await shot('gestures');await click('close');
+  await press('v');await wait(450);
+  for(const [id,t] of [['loaf',685],['belly',712],['crab',193],['rub',369],['peek',344],['chatter',516],['dab',332],['shake',120],['pounce',222]]){
+   await act(id);await wait(t);await shot(id);
+   if(id==='pounce'){await wait(830);await shot('air');await wait(600)}
+   await act('stand');await wait(362)
+  }
+  await hit('Escape');await click('home');await wait(590);await walk('w',865);
+  await use('Greet Luna',770);await wait(690);await walk('ArrowLeft',705);await act('bump');await wait(802);await shot('hello');
+  return
+ }
  if(process.argv.includes('--album')){
-  await p.keyboard.press('j');await shot('journal');await click('memories');await shot('adventures');
+  await hit('j');await shot('journal');await click('memories');await shot('adventures');
   await click('treasures');await shot('treasures');await click('chart');await shot('chart');
   await click('town');await shot('town');await click('resume');await wait(380);
   await walk('d',690);await wait(390);await shot('blossom');
   await press('g',870);await wait(620);await press('v');await wait(430);await shot('carried');
   await press('g',770);await wait(380);await shot('put-away');
-  await p.keyboard.press('j');await click('memories');await click('treasures');await shot('shelf');
-  await click('take-daisy');await wait(810);await shot('fetch');
+  await hit('j');await click('memories');await click('treasures');await shot('shelf');
+  assert.deepEqual((await save()).memories.shelf,['daisy']);
+  await click('take-daisy');await wait(810);await shot('fetch');assert.equal(await mouth(),'daisy');
+  await hit('Escape');await click('home');await wait(460);
+  await walk('w',865);await tick(193);await walk('w',1270);await tick();await walk('d',1240);await tick();
+  await use('Enter Caffè Sole');await wait(450);await shot('carried-inside');
+  assert.equal(await loc(),'Caffè Sole');assert.equal(await mouth(),'daisy');await press('v');await wait(480);await shot('flower');
+  await hit('j');await click('memories');await click('treasures');assert.match(await p.locator('.album').innerText(),/Carrying/);
   return
  }
  if(process.argv.includes('--dusk')){
-  await p.keyboard.press('t');await p.locator('[data-hour="20"]').dispatchEvent('click');await tick()
+  await hit('t');await clickOn(p.locator('[data-hour="20"]'));await tick()
  }
- await p.keyboard.press('Escape');await click('eastPier');await wait(660);
+ if(is('rescue')||is('shell')){
+  await hit('t');await click('hold');await clickOn(p.locator('[data-hour="8"]'));await tick()
+ }
+ await hit('Escape');await click('eastPier');await wait(660);
  await shot('pier');
  await use('Call La Lucciola',1400);await shot('called');
  await use('Sail to Isola',1720);await wait(500);await shot('launch');
  assert.match(await loc(),/Lucciola/);assert.ok(!await p.locator('#ask').isVisible());
- await tick(2910);await shot('shoal');await tick(4560);await shot('porpoise');
- await tick(4090);await wait(810);await shot('nap');await tick(2940);await wait(810);await shot('arrival');
+ await tick(2910);await shot('shoal');await layout(true);await tick(4560);await shot('porpoise');
+ await tick(4090);await wait(810);await shot('nap');await tick(2940);await wait(810);await shot('arrival');await layout(true);
  assert.match(await loc(),/Faro/);
+ if(is('pip')){
+  assert.ok((await marks()).includes('pip'));assert.equal((await save()).bonds[3],2);
+  await hit('j');await click('memories');await shot('fins');return
+ }
+ if(is('master')){
+  await walk('w',1670);await wait(500);await shot('faro');
+  await use('Sit quietly with Faro',1200);await wait(3600);await shot('trust');await use('Greet Faro',770);
+  await hit('t');await click('hold');await clickOn(p.locator('[data-hour="20"]'));await tick()
+ }
  if(process.argv.includes('--sniff')){
-  await p.keyboard.press('m');await shot('island-map');await click('resume');
+  await hit('m');await shot('island-map');await click('resume');
   await press('h',1170);await wait(495);await shot('trail');
   assert.match(await p.locator('#toast').textContent(),/Blue thread/);
  }
@@ -40,28 +170,57 @@ export async function visit({p,tick,shot,walk,graphics,ask}){
   await use('Skip crossing',1100);await shot('together');assert.match(await loc(),/East Pier/);
   assert.match(await p.locator('#buddyTitle').innerText(),/Faro/);return
  }
- if(process.argv.includes('--tower')){
-  await walk('w',2250);await walk('d',1610);await wait(605);await shot('steps');
+ if(is('tower')||is('master')){
+  await walk('w',is('master')?633:2250);await walk('d',1610);await wait(605);await shot('steps');
   await walk('w',2850);await wait(555);await shot('ladder');await use('Climb',1510);
   await shot('climbing');await wait(1810);await shot('balcony');
   await walk('ArrowLeft',1490);await wait(520);await shot('town-view');
   await press('r',500);await walk('a',640);await walk('w',646);await wait(550);await shot('bell');
   await use('bell',560);await shot('ring');await wait(1460);
+  if(is('dusk')||is('master'))assert.ok((await marks()).includes('bell'));
+  if(is('master'))assert.equal((await save()).bonds[6],2,'Faro heard the bell');
   await walk('w',632);await walk('d',604);await wait(500);await shot('pillow');
-  await use('Curl up',1250);await wait(920);await shot('above');
+  await use('Curl up',1250);await wait(920);await shot('above');assert.ok((await marks()).includes('cushion'));
+  if(is('master')){
+   await wait(3220);await shot('nap-with-faro');const saved=await save();
+   assert.equal(saved.bonds[6],3);assert.equal(saved.look.trim,10);await hit('j');await shot('sailor');
+   assert.equal(await p.getByLabel('Sailor accessory').count(),1);await click('resume');
+   await square();await press('v');await wait(550);await shot('scarf')
+  }
   return
  }
- if(process.argv.includes('--cave')){
+ if(is('cave')||is('rescue')||is('shell')){
   await walk('w',1890);if(process.argv.includes('--sniff')){await wait(320);await shot('prints')}
+  if(is('shell')){
+   await walk('a',1530);await wait(390);await walk('w',822);await tick();await walk('a',312);await wait(400);await shot('shell-pool');
+   await use('Pick up dawn shell',810);assert.equal(await mouth(),'pearl');
+   await hit('Escape');await click('home');await wait(450);await walk('d',832);await wait(444);
+   await hit('g');await shot('confirm');await click('cancel');assert.equal(await mouth(),'pearl');
+   await hit('g');await click('agree');await wait(920);await shot('keepsake');
+   assert.equal((await save()).memories.shell,'Home');assert.ok((await marks()).includes('pearl'));
+   await p.reload();await tick(130);assert.equal((await save()).memories.shell,'Home');return
+  }
   await walk('a',1530);await wait(500);await shot('arch');
   await walk('w',1340);await wait(550);await shot('pools');assert.equal(await loc(),'Echo Cave');
   if(process.argv.includes('--sniff')){
    await press('q',680);await wait(554);await shot('echo');await wait(430)
   }
-  await use('Pick up blue mouse',840);await press('v',580);await wait(740);await shot('mouse');
+  await use('Pick up blue mouse',840);if(!is('rescue'))await press('v',580);
+  await wait(740);await shot('mouse');
   await press('q',480);await shot('mrrph');
-  await press('r');await press('g',860);await wait(660);await shot('dropped');
-  await press('g',860);await shot('caught');return
+  if(!is('rescue'))await press('r');await press('g',860);await wait(660);await shot('dropped');
+  await press('g',860);await shot('caught');assert.equal(await mouth(),'mouse');
+  if(is('sniff'))assert.ok((await marks()).includes('cave'));
+  if(!is('rescue'))return;
+  await walk('s',1340);await tick();await walk('d',1530);await tick();await walk('s',1890);
+  await wait(580);await shot('return-pier');
+  await use('Call La Lucciola');await use('Sail to Porto',2200);await shot('mouse-boat');
+  await use('Skip crossing');await wait(670);await shot('homeward');
+  await walk('w',684);await wait(450);await shot('olive');
+  await press('g',680);await wait(511);await shot('present');
+  assert.equal(await mouth(),'');assert.ok((await marks()).includes('mouse'));
+  await wait(2570);await shot('cuddle');
+  await hit('j');await click('memories');await shot('souvenirs');assert.match(await p.locator('.album').innerText(),/together again/);return
  }
  await walk('w',1560);await wait(420);await shot('olive-path');
  await walk('s',1620);await tick(450);

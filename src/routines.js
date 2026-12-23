@@ -40,7 +40,7 @@ export const days=[null,
   stop(12,'the west quay',-29.7,-13,'Napping by the boats','nap',.6),
   stop(15,'the harbour steps',-21.74,-10.2,'Listening for gulls','sit',1.1),
   stop(16.66,'Pescatori',-44.35,-12.52,'Waiting for the last catch','sit',-2.55),
-  stop(17.5,'the east pier',12,-22.8,'Peering into the water','sniff'),
+  stop(17.5,'the east pier',13.112,-22.278,'Peering into the water','sniff'),
   stop(21,'the west quay',-16.7,-13,'Dreaming of sardines','nap',-.5)
  ],
  [ // Fig
@@ -64,7 +64,7 @@ export const days=[null,
   stop(21,'the park bench',10,32.72,'Tucked in for the night','nap',1.4)
  ],
  [ // Faro follows the sun around his island.
-  stop(5,'Faro Jetty',28.49,-60.65,'Watching the boats','sit',3.05),
+  stop(5,'Faro Jetty',29.563,-60.688,'Watching the boats','sit',3.05),
   stop(8.4,'the olive trees',30.59,-63.51,'Washing in the sun','wash',2.91),
   stop(11.6,'Echo Cave',23.58,-68.82,'Cooling off in the shade','nap',-2.56),
   stop(14.6,'Faro Jetty',30.44,-63.48,'Watching the gulls','sit',2.21),
@@ -279,7 +279,7 @@ export function reconnect(c){
  c.quiet=0;c.asking=false
 }
 export function walkTime(c,cat,dt,busy=false){
- if(busy||cat.route||cat.returnSpot||Math.abs(cat.vy)>.01||Math.abs(c.vy)>.01||c.climb>.01||cat.y>.1||c.y>.1)return;
+ if(busy||cat.route||cat.returnSpot||Math.abs(cat.vy)>.01||Math.abs(c.vy)>.01||c.climb>.01||cat.y>terrain(cat.x,cat.z)+.1||c.y>terrain(c.x,c.z)+.1)return;
  c.quiet+=dt;
  if(c.quiet>=quietLimit)return 'leave';
  if(!c.asking&&c.quiet>=warningAt){c.asking=true;return 'ask'}

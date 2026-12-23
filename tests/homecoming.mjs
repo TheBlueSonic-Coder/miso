@@ -27,7 +27,7 @@ export async function homecoming({p,tick,shot}){
  };
  const first=await sunsetStory(p,tick);
  assert.equal(await count('#fishCount'),'12/12');
- assert.equal(await count('#pawCount'),'5/5');
+ assert.equal(await count('#pawCount'),'5/6');
  assert.equal(await count('#featherCount'),'5/6');
  await sit();
  await p.mouse.move(585,406);await p.mouse.down();await p.mouse.move(574,369);await p.mouse.up();
@@ -39,10 +39,10 @@ export async function homecoming({p,tick,shot}){
  await pause();await click('#reset');await click('#slots .slot:nth-child(1)');await tick();
  const slots=(await shelf()).slots;
  assert.equal(await count('#fishCount'),'0/12');
- assert.equal(await count('#pawCount'),'0/5');
+ assert.equal(await count('#pawCount'),'0/6');
  assert.equal(await count('#featherCount'),'0/6');
  assert.deepEqual(slots[0].fish,first.fish);
  assert.equal(slots[0].bond,0);assert.equal(slots[1].bond,4);
- assert.equal(slots[1].fish.length,12);assert.equal(slots[1].friends.length,5);
+ assert.equal(slots[1].fish.length,12);assert.deepEqual(slots[1].friends,[1,2,3,4,5]);
  console.log('Late-game HUD, adopted window seat and two same-name cats with independent progress passed.')
 }

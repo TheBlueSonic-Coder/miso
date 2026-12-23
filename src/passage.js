@@ -90,7 +90,6 @@ export function passage(S,{toast,say,sound,save,share,together,land}){
   c.yaw=yaw+(i?.088:-.088)+.627*peek;
   c.curl=a.time>12.288&&a.time<15.37;c.sleeping=c.curl;
   c.autoTrick=k===1&&!f&&!c.curl?(peek>.26?'sniff':'sit'):'';
-  c.bow=peek
  }
  function move(dt){
   if(chime>0)chime-=dt;

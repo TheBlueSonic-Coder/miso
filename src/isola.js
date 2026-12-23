@@ -147,22 +147,23 @@ function orchard(p,simple){
   }
  }
 }
-function terraces(p,simple){
+function terraces(p,simple,motion){
  const clump=(x,z,i)=>{
   const g=at(p,x,z,'leaf');g.rotation.y=x*1.682+z;
   const h=.73+.148*sin(i*3.788);
   orb(g,0x63853b,0,.091,0,.641,.385,.547,simple?7:10);
   if(simple){orb(g,0x9168b9,0,h*.646,0,.523,.318,.406,7);return}
+  const brush=at(motion,x,z,'leaf');brush.rotation.y=g.rotation.y;
+  lavender.push({x,y:g.position.y,z,brush});
   for(let k=0;k<7;k++){
    const a=k*2.406,r=.114+.061*k,u=sin(a)*r,v=cos(a)*r,y=h+.132*cos(3*k);
-   const sprig=group(g,u,.149,v,a,'petal');
+   const sprig=group(k<3?brush:g,u,.149,v,a,'petal');
    sprig.rotation.x=.41*r;
    cyl(sprig,0x628639,0,.28,0,.017,.041,.53,6);
    const c=[0xb687e4,0x8654b2,0x9b6aca,0xd4a3ed][(i+k)%4];
    orb(sprig,c,0,y-.196,0,.135,.251,.125,8);
    orb(sprig,0xdab0f1,0,y+.012,0,.092,.11,.092,7)
   }
-  if(i%2===0)lavender.push({x,y:g.position.y,z})
  };
  let i=0;
  for(const [z,start,end] of [[-75.1,21,26.8],[-75.43,28.97,31.24],[-77.38,21.8,26.2],[-77.6,28.69,31.4],
@@ -362,7 +363,7 @@ export function buildIsland(motion){
  townView(town);batch(town,scene,skyline);
  for(const root of [p,simple]){
   const distant=root===simple;
-  landform(root,distant);strata(root,distant);orchard(root,distant);terraces(root,distant);
+  landform(root,distant);strata(root,distant);orchard(root,distant);terraces(root,distant,motion);
   house(root,distant);cave(root,distant);jetty(root,distant)
  }
  paving(p);fittings(p);

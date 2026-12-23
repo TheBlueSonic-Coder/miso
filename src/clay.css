@@ -236,3 +236,18 @@ button:focus-visible{outline:3px solid #143a52;outline-offset:2px}
  .album .entry .seal{width:34px;height:34px}
  .marks>div{font-size:13px}
 }
+#panel.actions{width:min(673px,96vw);padding:19px}
+#panel.actions .moves{grid-template-columns:repeat(5,minmax(0,1fr))}
+#panel.actions .pose{line-height:1.09;padding:9px 4px 12px;font-size:15px}
+#panel.actions .pose svg{width:26px;height:26px;flex:none}
+#panel.actions .pose:nth-child(-n+3){background-color:#ffd489}
+@media(max-width:610px){
+ #panel.actions{padding:18px 11px}
+ #panel.actions .moves{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #panel.actions .pose{font-size:14px}
+ #panel.actions .pose svg{width:23px;height:23px}
+}
+@media(max-height:490px){
+ #panel.actions .pose{font-size:13px;padding:7px 3px 10px}
+ #panel.actions .pose svg{width:20px;height:20px}
+}

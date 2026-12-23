@@ -7,7 +7,8 @@ export async function routines({p,walk,tick,shot,ask}){
  };
  const plans=async()=>{
   await p.keyboard.press('j');await tap('#plans');
-  assert.equal(await p.locator('.where').count(),5);
+  assert.equal(await p.locator('.where').count(),6);
+  assert.equal(await p.locator('.entry strong').last().innerText(),'Faro');
   return p.locator('.where').allInnerTexts()
  };
  const jump=async h=>{

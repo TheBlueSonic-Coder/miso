@@ -315,7 +315,7 @@ export async function pescatori({p,tick,shot:snap,shots,walk,graphics,ask}){
  console.log('The Sardine Express, return jump, net, two naps, cork and fish basket passed.')
 }
 
-async function onScreen(p,where,safe){
+export async function onScreen(p,where,safe){
  const errors=await p.evaluate(safe=>{
   if(document.querySelector('#close')?.getBoundingClientRect().width>0)return [];
   const visible=[...document.querySelectorAll('#ask,#leap,#acts,#pad,#mew,#clock,#pauseBtn,nav [data-map]')]

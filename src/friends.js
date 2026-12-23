@@ -53,7 +53,7 @@ export function leaveTrail(c){
  // Keep a friend on the nearest walkable level when the player says goodbye.
  c.climb=0;c.vy=c.speed=0;
  const y=floorAt(c.x,c.z,c.y+.24,.11);
- c.y=y;c.parked=y>.1;
+ c.y=y;c.parked=y>terrain(c.x,c.z)+.1;
 }
 // The trail is the safe centre line. On clear, level ground walk slightly
 // beside it, keeping the player in view. Taper back before lips and obstacles.

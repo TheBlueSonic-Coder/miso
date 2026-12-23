@@ -77,6 +77,17 @@ export function playSound(type,level=1){
     bell(493,489,2.63,k,.088);bell(739,735,1.93,k,.047);bell(1273,1272,1.68,k,.019)
    }
    break;
+  case 'breakers':hiss(861,.079*level,1.25,339);hiss(2870,.056*level,.946,1077);break;
+  case 'breeze':hiss(481,.045,1.337,951);break;
+  case 'cicada':
+   for(let i=0;i<16;i++)bell(4167+92*sin(i),3746,.112,.061*i,.0075*(.7+.3*sin(i*1.31)),'triangle');
+   break;
+  case 'glass':
+   for(const [i,f] of [1047,1568,1319,2093,1760].entries())bell(f,f-1,1.19,.111*i,.026);
+   break;
+  case 'chatter':
+   for(let i=0;i<3;i++)for(let j=0;j<3;j++)bell(749+j*48,492,.097,.169+.73*i+.1*j,.046,'triangle');
+   break;
   case 'sniff':hiss(1553,.048,.124,615);bell(202,357,.19,.241,.014);break;
   case 'muffled':bell(288,236,.439,0,.061*level,'triangle');bell(319,404,.23,.147,.048*level);bell(422,213,.17,.344,.044*level);break;
   case 'horn':bell(141,138,1.5,0,.039,'triangle');bell(212,207,1.21,.043,.018);break;
@@ -343,8 +354,8 @@ function journal(S,p,menu){
   let portrait=faces.replaceAll('#f59338',hex(c[0])).replaceAll('#cc592b',hex(c[1])).replaceAll('#8e4930',hex(c[1])).replaceAll('#ffc95d',hex(profiles[a.id].color)).replaceAll('#493434',a.id===4?'#fce78c':'#392d37');
   if(plans){
    const now=plan(a.id,S.hour),next=nextStop(a.id,S.hour),walking=a===S.companion;
-   const where=walking?(a.asking?'Ready to head off':'Walking with you'):a.leavingCafe?'Leaving Caffè Sole':a.parked?'Resting up high':
-    a.tour?(a.path?.length?'Showing the way to the beach':'Waiting at Cala dei Limoni'):a.visiting?'Coming to say hello':!a.path||a.path.length?'On the way to '+now.place:
+   const where=walking?(a.guiding?'Showing the way on Isola del Faro':a.asking?'Ready to head off':'Walking with you'):a.leavingCafe?'Leaving Caffè Sole':a.parked?'Resting up high':
+    a.homeVisit?'Visiting you at Caffè Sole':a.tour?(a.path?.length?'Showing the way to the beach':'Waiting at Cala dei Limoni'):a.visiting?'Coming to say hello':!a.path||a.path.length?'On the way to '+now.place:
     (now.pose==='nap'&&!a.sleeping?'Awake':now.doing)+' · '+now.place;
    const later=walking?'After your walk &nbsp; · &nbsp; '+now.place:
     '<b>'+(next.at<=S.hour?'Tomorrow ':'')+timeText(next.at)+'</b> Off to '+next.place;
@@ -436,13 +447,26 @@ function actions(S,p){
   ['stand','Stand up','M12 19V4m-6 6 6-6 6 6M4 21h16'],
   ['prowl',S.prowl?'Walk normally':'Prowl','M3 16h4q2-5 5-5h6l3 5h-6M9 17h3m6-6q4-2 2-5M3 8l2 2 3-1v3a2.5 2.5 0 0 1-5 0Z','C'],
   ['dash','Zoomies','M14 2 5 14h6l-1 8 9-12h-6z','F'],
+  ['loaf','Loaf','M4 17q-2-8 5-8l1-5 4 3h3l4-3v8q0 7-6 7H4zM13 12h.3m5 0h.3M2 20h20'],
+  ['belly','Belly up','M2 14q10 13 20 0M5 15l-2-6m6 8-1-5m7 5 1-5m3 3 2-6M10 6h4'],
+  ['bump','Head bump','M4 19q-6-10 2-11l4 3v6l-3 2m13 0q6-10-2-11l-4 3v6l3 2M12 7 9 4q0-3 3-1 3-2 3 1z'],
+  ['rub','Cheek rub','M5 3v18m3-7q1-8 4-8l2 3 6-1v6q0 7-7 5M7 14h8m-6 3 4-1m3-4v1'],
+  ['crab','Sideways hop','M4 15Q5 2 18 10l3 5m-12 1-3 3 3 3M6 19h13M4 15Q1 11 2 6'],
+  ['pounce','Pounce','M2 15q3-13 14-8l4 4m0-5v5h-5M3 18h5m5 0h8M8 10l3 4m-7 0 1 1'],
+  ['dab','Paw at water','M2 18q3-3 6 0t6 0q3-3 7 0M4 4l7 9q7 3 6-3l-6-7m8 11 3-2M5 14l-3-2'],
+  ['shake','Shake dry','M9 4Q3 12 6 15t7 0Q16 12 9 4ZM3 4 1 8m14-4 2 4m2 7 3 3M4 20l-2 1M15 20l3 1'],
+  ['chatter','Chatter','M3 8l4 3 4-3m-8 8 4-3 4 3m4-9q5 5 0 10m4-14q7 9 0 18'],
+  ['peek','Peek','M2 16h20v5H2zM5 13V5l5 3h4l5-3v8m-10-1h.1m5.8 0h.1'],
   ['face',S.portrait?'Follow view':'Face camera','M3 7h5l2-3h4l2 3h5v13H3zM16 13a4 4 0 1 0-8 0 4 4 0 0 0 8 0','V']
  ];
+ poses.splice(5,0,poses.pop());
+ poses.splice(6,0,['behind','Behind me','M4 10a8 8 0 1 1 2 9M4 4v6h6M8 14h8m-4-4v8','R']);
  if(S.memories.mouth&&pocket?.choice!=='drop')poses.splice(2,0,['drop','Drop here','M12 3v14l-5-5m5 5 5-5M4 21h16']);
- p.innerHTML+='<h1>Cat actions</h1><p>Move to finish a pose. Try a slow blink near a friend.</p><div class="moves"></div>';
+ p.innerHTML+='<h1>Cat actions</h1><p>Move to finish a pose. Sniff again to try another scent.</p><div class="moves"></div>';
  for(const [id,title,d,k] of poses){
   const b=document.createElement('button');b.className='pose';
   b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>'+title+(k?'<small aria-hidden="true">'+k+'</small>':'');
+  if(id==='bump'&&!S.companion)b.title='Invite a friend to walk with you first';
   b.dataset.pose=id;b.onclick=()=>S.action(id);p.querySelector('.moves').appendChild(b)
  }
 }

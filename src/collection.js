@@ -1,6 +1,8 @@
-import {T,PI,sin,cos,clamp,lerp,group,shade,scene,v,wall,orb,box,ring,geo,overheadGroup} from './engine.js';
+import {T,move,floorAt,PI,sin,cos,clamp,lerp,group,shade,scene,v,wall,orb,box,ring,geo,overheadGroup} from './engine.js';
 import {poseTime} from './animation.js';
 import {terrain} from './shore.js';
+import {startTrail} from './friends.js';
+import {outdoorPaths,islandPaths,walkPath,walkingMap} from './streets.js';
 import {seat,basket,centre} from './cafe.js';
 import {sill} from './neighbours.js';
 import {mouseHole,shellPool,inCave} from './faro.js';
@@ -30,10 +32,11 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
  const laid=group(layer,woolReturn.x,.398,woolReturn.z);
  for(let j=0;j<3;j++)orb(laid,[0x217e8c,0xffb321,0xdd5178][j],.329*(j-1),.074,.137*sin(j),.181,.21,.174);
  const mouth=v(),up=new T.Vector3(0,1,0);
+ let visitToy=null,cafePath;
  let firstLook=false,grip=null,pass=null,basketIsHere=false,olivePlay=0,proposal=null;
  const home=()=>S.bond===4?windowDisplay:piazzaDisplay;
  const storage=()=>S.insideCafe===(S.bond===4)&&close(cat,home(),2.179,1.51);
- const available=a=>a.room===S.insideCafe&&!a.away&&!belongs(S.memories,a.id)&&a.id!==S.memories.mouth&&!S.memories.shelf.includes(a.id);
+ const available=a=>a!==visitToy&&a.room===S.insideCafe&&!a.away&&!belongs(S.memories,a.id)&&a.id!==S.memories.mouth&&!S.memories.shelf.includes(a.id);
  const nearest=()=>{
   let best,d=1.885;
   for(const a of list){
@@ -45,6 +48,7 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
  };
  function reset(){
   for(const a of list)Object.assign(a,findState(a.id));
+  if(visitToy){visitToy.courier.carrying=false;visitToy.courier=visitToy=null}
   grip=pass=proposal=null;olivePlay=0;firstLook=false;cat.gripping=0;
   cat.carrying=!!S.memories.mouth;
   if(S.memories.marks.includes('wool'))Object.assign(byId.wine,{x:-20.343,z:5.413,y:.514})
@@ -53,7 +57,7 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
   if(!acquire(S,a.id))return;
   const {id}=a;
   grip={id,t:0,from:{x:a.x,y:a.y+radius(id),z:a.z},picking:true};
-  pass=null;
+  finishPass();
   cat.yaw=Math.atan2(cat.x-a.x,cat.z-a.z);cat.carrying=true;
   cat.trick='';cat.speed=0;cat.pat=.417;
   sound('rustle');
@@ -95,13 +99,14 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
   burst(to.x,to.y+(pal?1.27:2.924),to.z,'heart');sound('purr');together();
   if(id==='mouse'&&to===olive){
    olivePlay=4.9;stamp(S,'mouse');to.talk=5.2;
+   if(S.hour>6&&S.hour<20.8)stamp(S,'olive');
    say(olive,'My mouse! I knew that was my thread!',3.29);
    toast('Olive’s little mouse · Home at last','heart',3.35)
   }else if(id==='pearl'){
    m.shell=to.name;stamp(S,'pearl');say(to,pal?'A shell for me? Prrrr…':'I’ll keep it somewhere special.',2.86);
    toast('The dawn shell now belongs to '+to.name+'.','heart',3.34)
   }else{
-   if(to===luna&&wool(id)){pass={a,wait:1.194,turns:0};say(to,'Back to you!',1.78);share('play')}
+   if(to===luna&&wool(id)){pass={a,wait:.733,age:0};say(to,'Back to you!',1.78);share('play')}
    else{
     if(to===olive&&S.hour>6&&S.hour<20.8)stamp(S,'olive');
     say(to,pal?'Prrrp!':'For me? Grazie, Miso!',2.28)
@@ -172,7 +177,7 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
    cat.yaw=Math.atan2(cat.x-a.x,cat.z-a.z);cat.pat=.548;cat.trick='bat';cat.trickTime=0;
    kickOff(a,cat);sound('boop');share('play');
    if(a.id==='wine')m.wool=true;
-   if(wool(a.id)&&close(luna,a,6.342)&&!S.insideCafe)pass={a,wait:.679,turns:0};
+   if(wool(a.id)&&close(luna,a,6.342))pass={a,wait:.38,age:0};
    if(a.id==='mouse'&&dist(cat,olive)<4.482)stamp(S,'olive');
    save()
   }
@@ -187,7 +192,13 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
   if(olivePlay>0){
    olivePlay=Math.max(0,olivePlay-dt);
    if(!olive.route&&!olive.speed){
-    olive.routinePose=olivePlay>2.2?'knead':'';
+    const gap=dist(cat,olive);
+    if(olivePlay>4.01&&gap>0&&gap<2.217&&cat.speed<.12&&!S.sailing&&!cat.route){
+     const w=Math.min(2.217-gap,dt*2.559)/gap;
+     const dx=(cat.x-olive.x)*w,dz=(cat.z-olive.z)*w;
+     if(Math.abs(floorAt(cat.x+dx,cat.z+dz,cat.y+.14,.324)-cat.y)<.154)move(cat,dx,dz,.324,1.19);
+    }
+    olive.routinePose=olivePlay>3.53?'rub':olivePlay>2.2?'knead':'';
     olive.sleeping=olivePlay<2.2;olive.happy=Math.min(1.612,olivePlay)
    }
   }
@@ -206,19 +217,53 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
    m.wool=true;save();toast('Runaway wool · Catch it or bat it on!','paw',2.792);sound('rustle')
   }
  }
+ function finishPass(){
+  if(!pass)return;
+  if(pass.inPlay){
+   if(S.companion===luna)startTrail(luna,cat);
+   else luna.path=null
+  }
+  pass=null
+ }
+ // Luna has to reach the wool before returning it. Only a paw can
+ // change its direction. A ball in another room is out of play.
  function passing(dt){
   if(!pass)return;
   const {a}=pass;
-  if(!available(a)||S.insideCafe||S.sailing||dist(luna,a)>8.01||dist(cat,luna)>9||luna.route){pass=null;return}
-  if((pass.wait-=dt)>0)return;
-  if(dist(a,luna)>1.68){
-   const dx=luna.x-a.x,dz=luna.z-a.z,d=Math.hypot(dx,dz);
-   a.vx=dx*2.194;a.vz=dz*2.194;a.vy=.164;a.play=2.1;pass.wait=.453;
-   if(++pass.turns>3)pass=null;return
+  if(!available(a)||S.sailing||S.port.ride||dist(luna,a)>8.1||dist(cat,luna)>9||luna.route||
+     luna.climb||cat.route||Math.abs(luna.y-a.y)>1.12||(pass.age+=dt)>4.8){finishPass();return false}
+  if((pass.wait-=dt)>0)return false;
+  pass.inPlay=true;
+  luna.sleeping=false;luna.routinePose='';luna.speed=0;
+  const reach=dist(luna,a);
+  if(reach>1.136){
+   const grid=S.insideCafe?(cafePath??=walkingMap(centre-8,-8,16,16)):a.z< -54?islandPaths():outdoorPaths();
+   if(!pass.path?.length||!pass.then||dist(pass.then,a)>.486){
+    pass.then={x:a.x,z:a.z};pass.path=grid.path(luna,pass.then)
+   }
+   luna.path=pass.path;walkPath(luna,dt,4.12);return true
   }
+  if(a.y-luna.y>.657)return true;
   luna.yaw=Math.atan2(luna.x-cat.x,luna.z-cat.z);luna.happy=1.51;luna.talk=1.1;luna.pat=.548;
-  a.vx=(cat.x-a.x)*1.267;a.vz=(cat.z-a.z)*1.267;a.vy=1.986;a.play=3.671;
-  sound('boop');stamp(S,'luna');together();pass=null
+  a.vx=(cat.x-a.x)*1.094;a.vz=(cat.z-a.z)*1.094;a.vy=1.286;a.play=3.671;a.delay=.279;
+  sound('boop');stamp(S,'luna');together();finishPass();return true
+ }
+ function bring(c){
+  if(visitToy||c.carrying||S.insideCafe)return false;
+  const a=['mint','daisy','peg','fish','boat'].map(k=>byId[k]).find(a=>
+   available(a)&&!a.play&&a!==pass?.a&&dist(cat,a)>6.34&&!S.memories.found.includes(a.id));
+  if(!a)return false;
+  c.carrying=true;a.courier=c;visitToy=a;
+  return true
+ }
+ function deliver(c,drop){
+  if(!visitToy||visitToy.courier!==c)return;
+  const a=visitToy;
+  c.carrying=false;a.courier=visitToy=null;
+  if(drop){
+   putDown(a,c,.773,Math.atan2(c.x-cat.x,c.z-cat.z));
+   c.pat=.526;sound('rustle');say(c,'I found this for you!',2.58)
+  }
  }
  function draw(stage,t){
   if(layer.parent!==stage)stage.add(layer);
@@ -235,7 +280,8 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
   const phase=poseTime(t,S.stopMotion,0);
   for(const a of list){
    const {id,model:g,blob}=a,r=radius(id);
-   const held=m.mouth===id,gripping=grip?.id===id;
+   const visitor=a.courier,carrier=visitor||cat;
+   const held=m.mouth===id||!!visitor,gripping=grip?.id===id;
    const index=m.shelf.indexOf(id);
    let x=a.x,z=a.z,y=a.y+r,spin=wool(id)?a.spin:0,roll=wool(id)?a.roll:0,angle=a.angle,room=a.room,base=true,scale=1;
    if(index>=0){
@@ -253,25 +299,25 @@ export function collection(S,{save,sound,say,toast,burst,share,together,skipper,
     const pos=m.shell==='Home'&&S.bond!==4?[piazzaDisplay.x-.63,.524,piazzaDisplay.z+.32]:positions[m.shell];
     [x,y,z]=pos;room=x>63;y+=r;angle=.27
    }
-   g.visible=held||gripping||room===S.insideCafe&&!a.away&&Math.hypot(cat.x-x,cat.z-z)<15.04;
+   g.visible=visitor?!S.insideCafe&&dist(visitor,cat)<16:held||gripping||room===S.insideCafe&&!a.away&&Math.hypot(cat.x-x,cat.z-z)<15.04;
    blob.visible=g.visible&&base&&!held&&!gripping;
    if(!g.visible)continue;
    if(blob.visible)blob.position.set(x,y-r+.022,z);
    if(held||gripping){
     const weight=gripping?clamp01(grip.picking?(grip.t-.16)/.628:1-(grip.t-.131)/.654):1;
     const pinch=weight*weight*(3-2*weight);
-    mouth.set(.023*sin(phase*3.238),-.194-r*.618,-.594-r*.427).applyMatrix4(cat.head.matrixWorld);
+    mouth.set(.023*sin(phase*3.238),-.194-r*.618,-.594-r*.427).applyMatrix4(carrier.head.matrixWorld);
     x=lerp(x,mouth.x,pinch);y=lerp(y,mouth.y,pinch);z=lerp(z,mouth.z,pinch);
-    const bob=.148*sin(phase*4.344)+.031*cat.speed*cos(phase*8.51);
-    angle=lerp(angle,cat.yaw+.117*cos(phase*2.701),pinch);
-    spin=lerp(spin,.1+bob,pinch);roll=lerp(roll,.133+bob,pinch);scale=lerp(scale,.867*cat.bodySize,pinch)
+    const bob=.148*sin(phase*4.344)+.031*carrier.speed*cos(phase*8.51);
+    angle=lerp(angle,carrier.yaw+.117*cos(phase*2.701),pinch);
+    spin=lerp(spin,.1+bob,pinch);roll=lerp(roll,.133+bob,pinch);scale=lerp(scale,.867*carrier.bodySize,pinch)
    }
    g.position.set(x,y,z);g.scale.setScalar(scale);g.rotation.set(spin,angle,roll,'YXZ')
   }
  }
  reset();
  return {reset,draw,prompt,take,handle,nearest,storage,available,list,byId,recipient,
-  step(dt){tick(dt);passing(dt)},get busy(){return !!grip},
+  step:tick,passing,bring,deliver,get busy(){return !!grip},
   display(id){
    if(storage())shelve(id)
   },

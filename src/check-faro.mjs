@@ -44,6 +44,15 @@ export function checkFaro(G){
   }
   console.log(z.toFixed(1),row)
  }
+ if(process.argv.includes('--routes')){
+  const from={x:0,z:9};
+  for(const to of [G.finds.wine,G.woolReturn,G.finds.mint,G.days[4][2],G.days[4][4],G.days[5][3]]){
+   console.log('Walk to',to,JSON.stringify(G.outdoorPaths().path(from,to)))
+  }
+  for(const p of [G.mouseHole,G.shellPool,G.chimes,{x:27.73,z:-82.52},{x:25.61,z:-64.87}]){
+   console.log('Walk to',p,JSON.stringify(G.islandPaths().path(faroPier,p)))
+  }
+ }
  const saved=G.restore({friends:[1,4,6],bonds:[0,3,0,0,2,0,1],look:{trim:10}});
  assert.equal(saved.look.trim,0);
  assert.ok(G.activity(saved,6,'bell'));assert.ok(G.activity(saved,6,'rest'));

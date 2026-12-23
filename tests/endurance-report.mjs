@@ -11,10 +11,11 @@ const [root,...names]=process.argv.slice(2);
 assert.ok(root&&names.length,'Pass the review folder followed by one or more endurance subfolders.');
 const read=name=>readFileSync(new URL(name,import.meta.url));
 const game=createHash('sha256').update(read('../outputs/clay/Porto Miao.html')).digest('hex');
+const c10='3aba5aa74194ad7812cd5524ff594ebf66a8144772e31b0a404649fea3e5f37a';
 const c9='da9aabb8c298da1baa91f9bf97c2b93373c510b26808191182b643b033def380';
 const data=names.map(name=>{
  const d=JSON.parse(readFileSync(join(root,name,'endurance.json'),'utf8'));
- assert.ok(d.hash===game||d.hash===c9,'Unrecognised game in '+name);
+ assert.ok(d.hash===game||d.hash===c10||d.hash===c9,'Unrecognised game in '+name);
  assert.ok(d.finished&&d.all&&d.lensChecks,'Unfinished run in '+name);
  assert.equal(d.samples.length,d.minutes);
  assert.ok(d.minutes>=1&&d.minutes<=120);
@@ -42,8 +43,8 @@ const data=names.map(name=>{
   assert.equal(d.samples.reduce((n,m)=>n+(m.buffers[key]||0),0),total)
  }
  assert.equal(d.samples.reduce((v,m)=>Math.max(v,m.longest),0),d.all.longest);
- const version=d.hash===c9?'C9':'C10';
- const route=d.port?'Port':d.scenery?'Park & quay':d.beach?'Beach':'Town';
+ const version=d.hash===c9?'C9':d.hash===c10?'C10':'C11';
+ const route=d.island?'Island':d.port?'Port':d.scenery?'Park & quay':d.beach?'Beach':'Town';
  const mode=d.stopMotion?'Stop motion':'Smooth';
  const {all,minutes,chrome,gpu,hash,started,lensChecks,sections}=d;
  const samples=d.samples.map(({fps,p95,longest,over100,frames,buffers})=>({fps,p95,longest,over100,frames,buffers}));
