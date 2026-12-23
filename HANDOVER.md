@@ -1,6 +1,8 @@
 # Porto Miao · Development handover
 
-**Clay Edition C11 · A Light Across the Bay** · Local playtest on `experiment/clay-piazza` based on the 4.4 work at `98b6c23`. The clay branch is local. The 4.3 release and separate 4.4 playtest are unchanged.
+**Clay Edition C11 · A Light Across the Bay** · Development continues on `experiment/clay-piazza` from the 4.4 work at `98b6c23`. The [public repository](https://github.com/TheBlueSonic-Coder/miso/branches) includes the development branches and release tags. `main` holds the 4.3 source. The [play link](https://thebluesonic-coder.github.io/miso/) uses the root of `gh-pages`.
+
+**23 December 2026 · GitHub recovery.** The clay branch tracks all 39 files under `outputs/` at `9960b27`. The `work/` directory stays local. The separate checkout at `work/pages-publish` follows `origin/gh-pages`. The earlier site history through `b3eea5b` continues on that branch, with matching C11.9 game and download at `960a27f`. See [publishing instructions](docs/DEVELOPMENT.md#publishing-to-github-pages).
 
 ## A Light Across the Bay · 23 December 2026
 

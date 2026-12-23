@@ -1034,7 +1034,16 @@ After building, run `node tests/verify.mjs` from the root. Add `--nine-lives` fo
 
 These are short software-rendering samples of 20 world frames after eight warm-up frames at spawn. Animated scenery, shadow refreshes and machine load vary even for identical files. Use for comparison only. This is too slow for comfortable play on software rendering. Test on real mobile and desktop GPUs before inferring device frame rates.
 
-The public miso repository is a separate three-file deployment history. Use the publishing checkout in work/pages-publish for approved releases only. Never push the development main branch to that remote.
+## Publishing to GitHub Pages
+
+[The repository](https://github.com/TheBlueSonic-Coder/miso) now contains source and the separate deployment history. GitHub Pages serves the root of `gh-pages` at [the original game URL](https://thebluesonic-coder.github.io/miso/). The default branch `main` holds the 4.3 source. Work on the clay game belongs on `experiment/clay-piazza`. A regular `git push` there updates the source and committed `outputs/` files. The `work/` directory contains local test results, dependencies and a separate checkout, and stays out of the development repository.
+
+For an approved clay release, build and verify the current game, then use a clean checkout of `gh-pages`. On the development PC that checkout is `work/pages-publish`. On a new machine create it once with `git clone --single-branch --branch gh-pages https://github.com/TheBlueSonic-Coder/miso.git work/pages-publish`.
+
+1. Check the publishing checkout with `git -C work/pages-publish status -sb`. Confirm it is clean and on `gh-pages`. Run `git -C work/pages-publish pull --ff-only`.
+2. Copy the verified `outputs/clay/Porto Miao.html` to both `index.html` and `Porto Miao.html` in that checkout. Update the player guide there if needed.
+3. Commit the reviewed files in that checkout and run `git -C work/pages-publish push origin gh-pages`. After deployment check that the live homepage and the offline download have the same SHA-256 as the build.
+4. If the development checkout also has a local `gh-pages` branch, fast-forward it from the project root with `git fetch origin refs/heads/gh-pages:refs/heads/gh-pages` while on the clay branch. This keeps later all-branch pushes in sync.
 
 ## 4.1 release checks
 

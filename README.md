@@ -1,6 +1,8 @@
 # Porto Miao · Clay Edition C11 · A Light Across the Bay
 
-Open [Porto Miao.html](outputs/clay/Porto%20Miao.html) in the same browser and file location as C10 to continue your cat’s story. The whole game works offline in one file with hardware-accelerated WebGL 2. This is a local playtest on the clay branch, based on **4.4 · Life in the Piazza**.
+[Play C11.9 online](https://thebluesonic-coder.github.io/miso/) · [Download the offline game](https://github.com/TheBlueSonic-Coder/miso/raw/refs/heads/gh-pages/Porto%20Miao.html)
+
+Open [Porto Miao.html](outputs/clay/Porto%20Miao.html) in the same browser and file location as C10 to continue your cat’s story. The whole game works offline in one file with hardware-accelerated WebGL 2. This branch develops the clay edition from **4.4 · Life in the Piazza**. The [publishing branch](https://github.com/TheBlueSonic-Coder/miso/tree/gh-pages) holds the online game and download. Links into `work/` refer to local test captures and reports.
 
 ## A first trip to Isola del Faro
 
@@ -102,7 +104,7 @@ The experiment keeps separate progress. It can copy an existing edition 4 book i
 
 Play as a cat of your own design in a Mediterranean harbour town. The town is one outdoor area with streets, a market, a windmill, a harbour, a fishing quarter, a beach and 22 connected rooftops. Across the bay is a second shore, Isola del Faro. Watch the sun set over the harbour, get to know the residents and find a second home at Caffè Sole. Explore at your own pace.
 
-[Play the stable version online](https://thebluesonic-coder.github.io/miso/) · [Stable offline HTML 4.3](releases/v4.3-cats-about-town/Porto%20Miao.html)
+[Play Clay Edition online](https://thebluesonic-coder.github.io/miso/) · [Stable offline HTML 4.3](releases/v4.3-cats-about-town/Porto%20Miao.html)
 
 ## A day in Porto Miao
 
