@@ -6,6 +6,10 @@
 
 Open **Pause → East pier**, call La Lucciola and board. The Island map works from either shore. Open it during the crossing to see the boat’s current position, passenger and remaining time. **H** cycles nearby scents, **G** picks up, drops, gives or stores a discovery and **Y** bats it. Touch players can use the prompt or **Actions**. Check **J → Memories** for four adventures and ten postmarks. The [player guide](../README.md#a-first-trip-to-isola-del-faro) has the longer walk.
 
+### C11.9 · Island gulls
+
+The original flight animation overwrote each eye’s vertical radius with a multiplier. In `island-wildlife.js` the multiplier now applies to the model’s 0.047 radius. The jetty and lighthouse birds all use the same model. Run `node src/check.mjs --island` to check paired eyes through takeoff, flight, landing and rest in both motion modes. For a visual check set `PORTO_SHOTS` to a fresh directory and run `node tests/cafe.mjs --native --island --gull --large --high`. Compare the [old frame](../work/qa-clay-c11/eyes-before/gull-62.png) with [the same sunset in C11.9](../work/qa-clay-c11/eyes-after/gull-62.png). The full browser suite, album and N95 figures below are from C11.8.
+
 ### How the island works
 
 - **Coast and routes.** `faro.js` supplies both jetty locations, the cross-sections of the island, ground heights, the rock leap chain, the gallery and the 17-second passage. `shore.js` and `streets.js` keep separate walkable regions with a navigable boundary on each. The 0.25-unit land grid at a player radius of 0.324 gains 853.5625 square units over the C10 total of 4,544.5, or 18.78%. This measures accepted land samples. It includes the footprints under props and buildings and excludes the sea crossing. Wall collision and actual through-routes have separate checks.
