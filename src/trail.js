@@ -23,6 +23,7 @@ function trails(S,fish){
  };
  const local=S.district?.clue();
  if(local)add('cortile',...local,24,.085);
+ if(S.district?.game.active&&here.length)return here;
  if(isle&&cat.y>10){
   add('pillow',cushion,'route','Soft stripes behind the lantern',7);
   return here

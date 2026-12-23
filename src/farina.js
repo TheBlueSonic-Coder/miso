@@ -255,7 +255,7 @@ export function farina(S,{discover,pose,sound,toast,say,burst,together}){
   greet(){if(!k.absent&&distance(c,k)<6.47&&talk<=0&&S.court.story>=2){if(follow>0)follow=27;talkBack()}},
   get frame(){return frame>0&&!k.absent},
   reset(){area=null;stay=false;frame=pan=0;follow=look=play=quiet=blink=wait=awake=talk=next=0;change('')},
-  release(){follow=0;where='';change('')},
+  endPlay(){follow=play=blink=0;awake=4.35;k.path=null},
   get place(){return where},get following(){return follow>0}
  }
 }

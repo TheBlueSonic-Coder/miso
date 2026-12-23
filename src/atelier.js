@@ -92,8 +92,10 @@ function drapes({g,live}){
   const u=(cx-cat.x)/(eye.x-cat.x||.001);
   const crossing=u>=0&&u<=1&&Math.abs(lerp(cat.z,eye.z,u)-z)<2.31;
   const near=Math.hypot(cat.x-cx,cat.z-z);
-  const peek=cat.trick==='peek'||cat.autoTrick==='peek';
-  const part=cat.hiding&&near<1.79?(peek?.774:.207):crossing?1:clamp(1.32-near,0,1);
+  const guest=S.district.game.friend;
+  const hidden=cat.hiding&&near<1.79?cat:guest?.hiding&&Math.hypot(guest.x-cx,guest.z-z)<1.79?guest:null;
+  const peek=hidden?.trick==='peek'||hidden?.autoTrick==='peek';
+  const part=hidden?(peek?.774:.207):crossing?1:clamp(1.32-near,0,1);
   for(const {s,leaf} of pieces){
    leaf.position.z=z+s*(.885+.749*part);
    leaf.scale.x=1-.61*part;

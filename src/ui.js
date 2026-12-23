@@ -183,7 +183,8 @@ export function bindControls(S,menu,interact,meow,jump,release,cancel){
  $('#leap').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);jump()};
  $('#leap').onpointerup=release;$('#leap').onpointercancel=cancel;$('#mew').onpointerdown=meow;
  $('#friendsBtn').onclick=()=>menu('journal');$('#roofsBtn').onclick=()=>menu('roofs');
- $('#clock').onclick=$('#trailTip').onclick=()=>menu('life');
+ $('#clock').onclick=()=>menu('life');
+ $('#trailTip').onclick=()=>S.district.game.tip?S.action('sniff'):menu('life');
  $('#acts').onclick=()=>menu('actions');
  $('#ask').onclick=interact;
  // After a joystick drag the browser sometimes omits the synthetic
@@ -460,6 +461,7 @@ function actions(S,p){
   ['carry',pocket?.label||'Pick up','M3 9Q12-3 21 9M5 7l-1 3h16l-1-3M4 11l2 9h12l2-9M9 13v4m6-4v4','G'],
   ['batToy','Bat a toy','M3 15a5 5 0 1 1 10 0 5 5 0 0 1-10 0M7 10l4 9m2-11 4-2m-1 6 5-1m-5 5 4 2','Y'],
   ['sit','Sit','M4 19v-9l-1-6 6 3q3-1 6 0l6-3-1 6v9M8 12v1m8-1v1m-5 2 1 1 1-1M2 20h20'],
+  ['seek',S.district.game.active?'End game':'Hide & seek','M2 12q10-14 20 0-10 14-20 0zM15 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0z'],
   ['bow','Play bow','M3 17h8l4-5 2-5 4 10h-4M2 9l2 2 4-1 2-2v5q-3 4-8 0ZM17 7q-1-6 4-4'],
   ['stretch','Stretch','M3 18h5L15 9l5 9h2M5 12v-2l2 1 2-1v2a2 2 0 1 1-4 0M15 9q5-1 5-6'],
   ['roll','Roll over','M4 12a8 8 0 1 0 3-6L4 9M4 4v5h5m1 4a2.5 2.5 0 1 0 5-1 4.5 4.5 0 0 0-7-3'],
@@ -500,7 +502,14 @@ export function showMenu(S,menu,save,home,reset){
  if(!mode){$('#world').focus({preventScroll:true});return}
  p.className=mode;p.innerHTML='<button id="close" aria-label="Close" class="close">×</button>';p.scrollTop=0;
  const sound=()=>S.sound?'Sound on':'Sound off';
- if(mode==='loft')loftMenu(S,p,menu);
+ if(mode==='playmate'){
+  const game=S.district.game;p.className='sewing';
+  p.innerHTML+='<h1>Hide &amp; seek</h1><p>Who should hide first?</p><div class="row"></div>';
+  for(const friend of game.options()){
+   const b=document.createElement('button');b.className='action main';b.textContent=friend.name;
+   b.onclick=()=>game.start(friend);p.querySelector('.row').append(b)
+  }
+ }else if(mode==='loft')loftMenu(S,p,menu);
  else if(mode==='fabric')tailoring(S,p);
  else if(mode==='actions')actions(S,p);
  else if(mode==='giveShell')shellChoice(S,p,menu);

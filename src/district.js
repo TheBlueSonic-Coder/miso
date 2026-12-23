@@ -2,6 +2,7 @@
 // discoveries in S.court survive a save. Flour, greetings and games are local.
 import {PI,clamp,sin,cos,camera} from './engine.js';
 import {local,ovenDoor,basketLane,canvasEdge,inCourt} from './addresses.js';
+import {hideAndSeek} from './hide.js';
 import {farina} from './farina.js';
 import {flourTracks} from './flour.js';
 import {quilt,curlFriend,chest,lookout} from './soffitta.js';
@@ -31,7 +32,8 @@ export const roomsAt={
 export function district(S,tools){
  const {cat:c}=S,{toast,save,sound,leap,rest,burst,together,share,menu,say}=tools;
  const tracks=flourTracks(S);
- const d={game:{active:false},watch:{...lookout,y:3.91},mouse:0,powder:0,roll:newReel(),measure:0,rattle:0,stitch:0};
+ const game=hideAndSeek(S,tools);
+ const d={game,watch:{...lookout,y:3.91},mouse:0,powder:0,roll:newReel(),measure:0,rattle:0,stitch:0};
  const pose=(key,aim)=>{
   c.petted=null;c.speed=0;c.trick=key;c.idle=c.trickTime=0;
   if(aim)c.yaw=face(c,aim)
@@ -52,6 +54,7 @@ export function district(S,tools){
   }
  }
  function prompt(near){
+  if(game.active)return game.prompt(near);
   const id=S.room?.id;
   if(c.y<.53&&!S.court.story){
    const p=id==='bakery'?flourPaws:firstMark;
@@ -70,6 +73,7 @@ export function district(S,tools){
   return near
  }
  function use(a){
+  if(game.active){game.use(a.key);return}
   const staff=S.staff[S.room?.id==='tailor'?1:0];
   switch(a.key){
    case 'uncover':case 'quiet':case 'trust':case 'invitePlay':case 'chat':kitten.use(a.key);break;
@@ -110,6 +114,7 @@ export function district(S,tools){
   }
  }
  function landed(key){
+  if(key==='seek'){game.landed();return}
   if(key==='window'){
    c.yaw=0;S.yaw=.121;S.pitch=.098;pose('window');
    sound('rustle');return
@@ -150,7 +155,7 @@ export function district(S,tools){
   sound('chime')
  }
  function tick(dt,t){
-  kitten.step(dt,t);
+  kitten.step(dt,t);game.step(dt);
   if(S.room?.id==='tailor'){
    rollStep(d.roll,dt);
    if(d.rattle>.759&&d.rattle-dt<=.759||d.rattle>1.61&&d.rattle-dt<=1.61)sound('tink',.52);
@@ -164,10 +169,11 @@ export function district(S,tools){
   tracks.draw(stage,dt);kitten.draw(stage,dt,t)
  }
  function reset(){
-  tracks.reset();kitten.reset();d.roll=newReel();d.stitch=d.measure=d.rattle=d.mouse=d.powder=0;for(const p of S.staff)p.greet=0
+  game.stop();tracks.reset();kitten.reset();d.roll=newReel();d.stitch=d.measure=d.rattle=d.mouse=d.powder=0;for(const p of S.staff)p.greet=0
  }
  function clue(){
   const id=S.room?.id;
+  if(game.active)return game.clue();
   const far=kitten.clue();
   if(far)return far;
   if(id==='bakery'){
