@@ -267,3 +267,24 @@ button:focus-visible{outline:3px solid #143a52;outline-offset:2px}
 .decor [aria-pressed=true].action{background-color:#136f6e;color:#fff2ca;text-shadow:0 2px #364d55}
 .decor [aria-pressed=true] svg{fill:#ffc657}
 .decor [aria-pressed=true]::after{content:'✓';margin-left:auto}
+#panel .visits{flex-wrap:wrap;gap:10px}
+#panel .visits button{flex:1 0 28%;font-size:clamp(13px,3.6vw,16px);padding:10px 6px}
+#panel .pawPage{color:#304050;background:#ffdc9b var(--grain) center/195px;box-shadow:inset 0 2px 2px #fff3bd,inset 0 -3px 5px #a95b3144,0 3px 0 #b65a35;display:flex;align-items:center;gap:13px;text-align:left;border-radius:22px;width:100%;padding:8px 16px 10px;margin:12px auto}
+#panel .pawPage>svg{flex:none;width:44px;height:44px;color:#c35239;filter:drop-shadow(0 2px 0 #ffd9a0)}
+#panel .pawPage>svg.farina{width:58px;height:55px}
+#panel .pawPage strong{display:block;font-size:19px;color:#81402e}
+#panel .pawPage small{display:block;font-size:14px;line-height:1.26;margin-top:2px}
+#panel .pawPage b{margin-left:auto;font:600 27px Fredoka;color:#924031}
+#panel.folio h1{font-size:clamp(24px,6.8vw,34px)}
+#panel.folio h2{margin:20px 0 6px;font-size:20px}
+#panel.folio :is(ul,ol){text-align:left;margin:0 0 8px;padding-inline-start:23px;line-height:1.35;font-size:15px}
+#panel.folio li{padding:4px 0}
+#panel.folio li::marker{color:#ba5037;font-weight:bold}
+#panel.folio .action{padding:11px 7px}
+#panel .stamps{display:flex;align-items:center;justify-content:center;gap:12px;margin:17px auto}
+#panel .stamps svg{display:block;width:28px;height:28px;color:#d3b28b}
+#panel .stamps span:not(.inked) svg{opacity:.28;filter:saturate(.38)}
+#panel .stamps .inked svg{color:#da553b;filter:drop-shadow(0 2px 0 #913d29)}
+#panel .stamps span:nth-child(odd){transform:translateY(-2px) rotate(-11deg)}
+#panel .stamps span:nth-child(even){transform:translateY(2px) rotate(13deg)}
+@media(max-width:380px){#panel .pawPage{padding:9px;gap:8px}#panel .stamps{gap:8px}#panel.folio .action{font-size:13px}}

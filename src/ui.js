@@ -1,4 +1,4 @@
-import {hints,cortile,canvasEdge,ovenDoor,stitchDoor} from './addresses.js';
+import {hints,cortile,canvasEdge,ovenDoor,stitchDoor,inCourt} from './addresses.js';
 import {buildings,clamp,cos,sin,TAU,PI,zones} from './engine.js';
 import {shoreDistance,inCove} from './shore.js';
 import {quay,inPort,landing} from './quayside.js';
@@ -13,6 +13,7 @@ import {timeText,period} from './summer.js';
 import {hint} from './neighbours.js';
 import {service} from './piazza.js';
 import {birdHours} from './wildlife.js';
+import {storyPage,breadcrumb,lifeNote} from './cortile-ui.js';
 import {tailoring,loftMenu} from './home-ui.js';
 import {dyes,canWear,dyeSample} from './looks.js';
 import {fileShelf} from './saves.js';
@@ -50,7 +51,7 @@ function hiss(cutoff,volume,seconds,falloff=0){
  }
  return {source,filter,gain:gain.gain}
 }
-export function beachSound(strength=0,swell=0){
+export function beachSound(strength=0,swell=0,muffle=1){
  if(!ctx)return;
  if(!store.sound||store.paused||strength<=0||document.hidden){
   if(surf){
@@ -62,7 +63,7 @@ export function beachSound(strength=0,swell=0){
  if(!surf)surf=hiss(726,0,0);
  if(ctx.currentTime<(surf.next||0))return;
  surf.next=ctx.currentTime+.097;
- surf.filter.frequency.setTargetAtTime(544+510*swell,ctx.currentTime,.22);
+ surf.filter.frequency.setTargetAtTime(muffle*(544+510*swell),ctx.currentTime,.22);
  surf.gain.setTargetAtTime(strength*(.023+.049*swell),ctx.currentTime,.206)
 }
 export function playSound(type,level=1){
@@ -100,6 +101,15 @@ export function playSound(type,level=1){
     bell(592,588,1.884,delay,.014);bell(766,761,.87,delay,.012)
    }
    break;
+  case 'ember':
+   hiss(519,.044*level,.41,191);bell(484,118,.093,.085,.018*level,'triangle');
+   hiss(2713,.024*level,.067,937);break;
+  case 'needle':
+   bell(268,111,.101,0,.031*level,'triangle');bell(796,361,.067,.107,.014*level);
+   hiss(1344,.035*level,.102,543);break;
+  case 'floorboard':
+   bell(171,229,.27,.018,.016*level,'triangle');bell(286,204,.336,.176,.011*level,'triangle');
+   hiss(534,.026*level,.313,189);break;
   case 'foot':hiss(653,.021*level,.115,257);bell(108,66,.124,0,.017*level);break;
   case 'china':bell(1718,1711,.192,0,.012);bell(1229,1226,.278,.12,.017);bell(2224,2215,.192,.127,.007);break;
   case 'axle':bell(135,82,.141,0,.023);bell(419,271,.224,.039,.009,'triangle');break;
@@ -148,7 +158,7 @@ export function bindControls(S,menu,interact,meow,jump,release,cancel){
   if(e.code==='Escape'||e.code==='KeyP'){menu(S.paused?'':'pause');return}
   if(e.code==='KeyM'){menu(['island','map','roofs','locals'].includes(S.paused)?'':mapFor(S));return}
   if(e.code==='KeyT'){menu(S.paused==='life'?'':'life');return}
-  if(e.code==='KeyJ'){menu(['journal','plans','memories','treasures'].includes(S.paused)?'':'journal');return}
+  if(e.code==='KeyJ'){menu(['journal','plans','memories','treasures','cortile'].includes(S.paused)?'':'journal');return}
   if(e.code==='KeyB'){menu(S.paused==='actions'?'':'actions');return}
   if(S.paused)return;
   const action={KeyH:'sniff',KeyG:'carry',KeyY:'batToy',KeyV:'face',KeyC:'prowl',KeyF:'dash',KeyR:'rear'}[e.code];
@@ -270,6 +280,15 @@ function drawMap(S,high,local=false){
   }
  }
  reserve(u(here.x),k(here.z),12,13);
+ if(!local&&S.court.story>0){
+  const kitten=S.district.kitten.chart(),x=u(kitten.x),y=k(kitten.z);
+  if(Math.hypot(x-u(here.x),y-k(here.z))>13){
+   reserve(x,y,8,9);dot(x,y,8,'#fff4d8');dot(x,y+1,5.385,'#392f42');
+   for(const i of [-1,1])dot(x+i*3.252,y-3.794,2.53,'#392f42');
+   dot(x,y+2.4,2.12,'#fff4d8')
+  }
+  label(S.court.story<3?'Tiny paws':'Farina',x,y,'#392f42',true,true)
+ }
  if(!local){
   const cart=S.port.cart,cx=u(cart.x),cy=k(cart.z);
   g.save();g.beginPath();g.setLineDash([2,5]);g.lineCap='round';
@@ -293,7 +312,8 @@ function drawMap(S,high,local=false){
  reserve(u(21.34),k(41.52),22,5);
  dot(u(12),k(-23.37),8,'#fff6d7');dot(u(12),k(-23.37),5,'#0d7882');
  label('East Pier · Isola ↑',u(12),k(-23.37)-17,'#216779');
- label('Cortile',u(-42.5),k(13.68),'#944023');
+ label('Cortile',u(-42.5),k(11.528),'#944023');
+ label(local?'Pia · Il Forno':'Il Forno',u(local?-45.1:-47.42),k(14.892),'#944023');
  label('Fig garden',u(-42.57),k(37.1),'#346235');
  if(!local)label('Aldo’s',u(-9.5),k(3.6),'#6b446d');
  label('Pescatori',u(-42.7),k(-19.1),'#72413a');
@@ -394,6 +414,7 @@ function journal(S,p,menu){
   b.setAttribute('aria-label',b.title+' accessory');b.style.background=dyeSample(i);
   b.textContent=S.look.trim===i?'✓':'';b.onclick=()=>{S.dress(i);menu('journal')};p.querySelector('.outfit').appendChild(b)
  }
+ breadcrumb(S,p,menu);
  $('#town').onclick=()=>menu('map');$('#routes').onclick=()=>menu('roofs')
 }
 function faceCard(p){
@@ -430,6 +451,8 @@ function townLife(S,p,menu,save){
  <div class="message"><div><strong>${S.bond===4?'Home at Caffè Sole':'Miso & Sofia'}</strong><span class="link">${[1,2,3,4].map(i=>'<svg style="color:'+(S.bond>=i?'#ed615c':'#dac4af')+'"><use href="#heart"/></svg>').join('')}</span></div>${hint(S)}<br>${S.room?.id==='cafe'?"Use the Piazza door to reach the outdoor window seat.":"Look for the paw on the blue door under the striped awning to go inside."}</div>
  <div class="piazza"><strong>Caffè Sole</strong> · ${service(S)}
  <small>${birdHours(S.hour)?'Prowl to get closer to the pigeons. Try a meow by the tables.':'Look for fireflies near the fountain and in Windmill Park.'}</small></div>
+ <div class="piazza" id="courtLife"><strong>Cortile dei Gatti</strong>
+ <div class="flow"><span>${lifeNote(S)}</span><button id="courtGate">Courtyard</button></div></div>
  <div class="piazza" id="portLife"><strong>Borgo dei Pescatori</strong>
  <div class="flow"><span>${portNews(S)}</span><button id="portGate">Visit port</button></div></div>
  <div class="piazza" id="coastLife"><strong>Cala dei Limoni</strong> · ${S.shellCount()} of 5 shells
@@ -442,6 +465,7 @@ function townLife(S,p,menu,save){
  p.querySelectorAll('[data-hour]').forEach(b=>b.onclick=()=>S.nextTime(Number(b.dataset.hour)));
  $('#hold').onclick=()=>{S.still=!S.still;save();$('#hold').textContent=S.still?'Resume clock':'Hold clock'};
  $('#neighbourMap').onclick=()=>menu('locals');
+ $('#courtGate').onclick=S.visitCourt;
  $('#beachGate').onclick=S.visitBeach;
  $('#portGate').onclick=S.visitPort;
  $('#bayGate').onclick=across?()=>menu('island'):S.visitPier;
@@ -513,7 +537,8 @@ export function showMenu(S,menu,save,home,reset){
  else if(mode==='fabric')tailoring(S,p);
  else if(mode==='actions')actions(S,p);
  else if(mode==='giveShell')shellChoice(S,p,menu);
- else if(mode==='memories'||mode==='treasures')album(S,p,menu);
+ else if(mode==='cortile')storyPage(S,p,menu);
+ else if(mode==='memories'||mode==='treasures'){album(S,p,menu);if(mode==='memories')breadcrumb(S,p,menu)}
  else if(mode==='shelf')fileShelf(S,p,menu);
  else if(mode==='life')townLife(S,p,menu,save);
  else if(mode==='adoption')adoption(S,p,menu);
@@ -543,6 +568,7 @@ export function showMenu(S,menu,save,home,reset){
   else if(S.indoors)p.querySelector('p').textContent='Find the spoon on the checked table, sniff the pastries or hide in the lemon box. The blue Piazza door leads outside.';
   else if(S.sailing)p.querySelector('p').textContent='Drag the view to look around. After the first voyage you can skip a crossing.';
   else if(S.cat.z< -54)p.querySelector('p').textContent='Try Sniff under Actions. Follow the scent to a treasure or the striped cushion above the bay.';
+  else if(inCourt(S.cat.x,S.cat.z))p.querySelector('p').textContent=S.court.story===6?'Look in the journal to find Farina. Try a play bow, or choose Hide & seek in Actions.':'Follow the white pawprints between Il Forno and the washing line. The journal keeps your place.';
   else if(inPort(S.cat.x,S.cat.z))p.querySelector('p').textContent='Follow the boats to the landing, climb the net or walk under the Pescatori arch to Market Lane.';
   else if(inCove(S.cat.x,S.cat.z))p.querySelector('p').textContent=S.shellCount()===5?
    'You found all five shells! Curl up under the blue boat to see your garland.':
@@ -552,7 +578,7 @@ export function showMenu(S,menu,save,home,reset){
   const btn=(label,fn)=>{const b=document.createElement('button');b.className='action';b.textContent=label;b.onclick=fn;extra.appendChild(b)};
   btn('Journal',()=>menu('journal'));btn('Town life',()=>menu('life'));btn('Rooftops',()=>menu('roofs'));
   {
-   const houses=document.createElement('div');houses.className='row';
+   const houses=document.createElement('div');houses.className='row visits';
    houses.innerHTML='<button id="port" class="action">Visit port</button><button id="beach" class="action">Visit beach</button>'+(S.home!=null?'<button id="roofHome" class="action">Rooftop home</button>':'')+(S.bond===4?'<button class="action" id="visitCafe">Caffè Sole</button>':'');
    const pier=document.createElement('button');pier.className='action';pier.id='eastPier';pier.textContent='East pier';pier.onclick=S.visitPier;
    houses.appendChild(pier);

@@ -579,8 +579,10 @@ function interact(){
 }
 function deliveryLine(p){
  const rider=activeDelivery(S)&&S.port.rode===S.day;
- return p.id===0&&rider&&S.hour>=11.75&&S.hour<15.25?'I hear you brought my sardines, Miso!':
+ return p.id===0&&S.court.loaf&&S.hour>=7.25&&S.hour<11.75?'Pia sent these paw rolls. I know who helped!':
+  p.id===0&&rider&&S.hour>=11.75&&S.hour<15.25?'I hear you brought my sardines, Miso!':
   p.id===2&&rider?'A little lemon for your delivery, Miso?':
+  p.id===3&&S.met[3]&&S.court.sewn?'How does the quilt look in the attic?':
   p.id===1&&p.wharf&&S.met[1]?'Two bells and we’re off to the market!':''
 }
 function meow(){
@@ -1353,8 +1355,12 @@ function animate(dt,t){
  if(!S.indoors){cartArt(S,t);trade(S);courtAnimation(S,t)}
  townSound(S,dt,playSound);
  animateResidents(S,t,stage);
- if(S.room)S.room.update(S.hour,camera,cat,t,S,dt);
- else{
+ if(S.room){
+  S.room.update(S.hour,camera,cat,t,S,dt);
+  // Reuse the coast loop at the windows. A room has only one sound bed.
+  const loft=S.room.id==='attic',window=loft?clamp((-cat.z-1.87)/3.45,0,1):0;
+  beachSound((loft?.307:.124)+.294*window,.344+.174*sin(.759*t),.47+.41*window)
+ }else{
   for(let a of fish)if(a.o.visible){
    a.o.position.y=a.y+.827+.113*sin(t*2.967+a.i);
    a.o.rotation.y=.497*sin(t*2+a.i);a.o.rotation.z=.184+.133*sin(2.45*t);

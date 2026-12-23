@@ -1,7 +1,7 @@
 // Farina is a visitor. She never occupies one of the six friendship
 // slots and never takes the place of the cat already walking with Miso.
 import {cos,sin,clamp,camera} from './engine.js';
-import {basketLane,canvasEdge,inCourt,local} from './addresses.js';
+import {basketLane,canvasEdge,ovenDoor,inCourt,local} from './addresses.js';
 import {foot} from './courtyard.js';
 import {quilt,curlKitten} from './soffitta.js';
 import {nest} from './bakehouse.js';
@@ -251,7 +251,21 @@ export function farina(S,{discover,pose,sound,toast,say,burst,together}){
   if(step===5&&!id())return [c.y<1?foot:canvasEdge,'fur','The open shutter'];
   if(step>=2&&!k.absent)return [k,'fur','Farina’s little pawprints']
  }
- return {step,draw,use,offer,action,home,clue,
+ function chart(){
+  const {story}=S.court;
+  if(!story)return ovenDoor;
+  if(story<4)return basketLane;
+  if(story===4)return !k.absent&&k.y<1?k:foot;
+  if(story===5)return canvasEdge;
+  const place=where||kittenHour(S.hour);
+  return place==='bakery'?ovenDoor:place==='attic'?canvasEdge:k.absent?places[place].p:k
+ }
+ function location(){
+  if(S.district?.game.friend===k)return 'Playing hide-and-seek';
+  if(follow>0)return 'Walking with you';
+  return S.court.story===6&&where?{attic:'La Soffitta',laundry:'Courtyard laundry',bakery:'Il Forno',figs:'Giardino dei Fichi'}[where]||'In the courtyard':whereabouts(S.hour,S.court.story)
+ }
+ return {step,draw,use,offer,action,home,clue,chart,location,
   greet(){if(!k.absent&&distance(c,k)<6.47&&talk<=0&&S.court.story>=2){if(follow>0)follow=27;talkBack()}},
   get frame(){return frame>0&&!k.absent},
   reset(){area=null;stay=false;frame=pan=0;follow=look=play=quiet=blink=wait=awake=talk=next=0;change('')},

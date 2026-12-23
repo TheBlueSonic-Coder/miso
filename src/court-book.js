@@ -1,12 +1,12 @@
 // Edition four, optional per-cat discoveries. Never store an active game,
 // a live prop, room coordinates or an NPC pose in a save slot.
 export const chapters=[
- ['Little footprints','Follow the flour in Il Forno, west of Sunset Terrace.'],
+ ['Little footprints','Sniff the floury pawprints by Il Forno, west of Sunset Terrace.'],
  ['Something in the laundry','Look in the basket by the courtyard washbasin.'],
  ['A quiet hello','Sit beside the kitten. Give her a slow blink.'],
  ['Come and play','Try a play bow with Farina by the laundry.'],
- ['Follow me','Find her by the teal step and jump onto the striped awning.'],
- ['Room for two','Curl up on the quilt in La Soffitta with Farina.']
+ ['Follow me','Follow Farina to the teal step by the bakery. Leap onto the awning.'],
+ ['Room for two','Go through the shutter or take the bakery stairs. Curl up on the quilt together.']
 ];
 const integer=(v,max)=>Number.isInteger(v)&&v>=0?Math.min(max,v):0;
 export function courtBook(raw){

@@ -1,3 +1,4 @@
+import {ovenOpen,shopOpen} from './court-book.js';
 import {sin,clamp} from './engine.js';
 
 // Let one pair of shoes set the rhythm, even if all the residents are
@@ -9,6 +10,22 @@ export function townSound(S,dt,play){
  if(!S.sound)return;
  if(hour-previous<.08&&[8,12,18].some(h=>previous<h&&h<=hour))play('church');
  const gap=p=>Math.hypot(cat.x-p.x,cat.z-p.z);
+ const id=S.room?.id;
+ if(room&&id&&id!=='cafe'){
+  a.indoor=(a.indoor??0)-dt;
+  if(id==='bakery'&&ovenOpen(hour)&&a.indoor<=0){
+   play('ember',clamp(1.08-Math.hypot(cat.x-100.16,cat.z+5.196)*.083,.16,.92));
+   a.indoor=.984+.46*sin(S.time*5.27)
+  }else if(id==='tailor'&&a.indoor<=0){
+   const stitching=S.district.stitch>0;
+   if(stitching||shopOpen(hour)&&sin(S.time*.934)>-.66){
+    play('needle',stitching?.85:.333);a.indoor=stitching?.239:.482
+   }
+  }else if(id==='attic'&&a.indoor<=0&&cat.speed>1.165&&cat.y<.062&&!cat.route){
+   play('floorboard',.821);a.indoor=1.71+.64*sin(S.time*2.34)
+  }
+  return
+ }
  const coffee=room||cat.x>0&&Math.hypot(cat.x-4,cat.z)<8.2;
  if(coffee&&S.customers.some(p=>p.active&&p.sit>.87&&!!p.indoors===room)&&(a.china-=dt)<=0){
   play('china');a.china=6.9+1.94*sin(S.time*1.71)

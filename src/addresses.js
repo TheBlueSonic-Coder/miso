@@ -53,7 +53,7 @@ export const landings={
  attic:landing('attic',-4.21,-1.21,-Math.PI*.5,.17,2.24),
  skylight:landing('attic',3.75,-1.67,Math.PI*.73,.21,2.18),
  down:landing('bakery',3.62,-1.64,Math.PI*.82,-2.27,.29),
- street:landing('',-42.37,16.53,-Math.PI*.61,.37,2.08),
+ street:landing('',-42.37,16.53,-Math.PI*.61,1.57,1.94),
  piazza:landing('',-3.28,1.94,-Math.PI*.57,.44,2),
  awning:landing('',canvasEdge.x,canvasEdge.z,-Math.PI*.5,0,2.15,canvasEdge.y),
  roof:landing('',ovenRoof.x,ovenRoof.z,-Math.PI*.5,0,2.06,ovenRoof.y)
