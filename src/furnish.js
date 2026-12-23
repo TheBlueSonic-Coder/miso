@@ -1,4 +1,5 @@
 import {T,PI,TAU,group,orb,box,cyl,line,ring,plane,painted,shade,wall,batch,sin,cos,lerp,clamp} from './engine.js';
+import {bakehouse} from './bakehouse.js';
 import {daylight,haze} from './summer.js';
 import {poseTime} from './animation.js';
 import {look,temperature} from './clay-settings.js';
@@ -50,7 +51,7 @@ function postcard(phase){
 function windowSet(g,x,y,z,angle,w,h,sky){
  const a=group(g,x,y,z,angle,'wood');
  slab(a,oak,0,0,0,w+.34,h+.37,.149,.07);
- plane(a,sky,0,0,.079,w,h);
+ plane(a,sky,0,0,.102,w,h);
  for(const side of [-1,1]){
   for(const u of [w*.258,w*.5])slab(a,salt,u*side,0,.126,.106,h+.13,.134,.051);
   slab(a,salt,0,h*.5*side,.149,w+.25,.14,.18,.063);
@@ -149,7 +150,7 @@ export function furnish(id,centre,W,D,H){
  scene.add(light,sun,sun.target,lamp);
  const solid=(x,z,w,d,h,b=0,kind='solid')=>wall(centre+x,z,w,d,h,b,kind);
  const parts={g,live,solid,centre};
- const decorate=()=>{};
+ const decorate=id==='bakery'?bakehouse(parts):()=>{};
  batch(g,scene);
  return {scene,update(hour,camera,cat,t,S,dt){
   const lightState=daylight(hour),{day,warm,night}=lightState;

@@ -1,6 +1,7 @@
 import {zones,wall} from './engine.js';
 import {entrance,exit,arrivals,roomSpots,cafeRoom,halfWidth,halfDepth,ceiling} from './cafe.js';
 import {centres,doorways,names,landings,anchors} from './addresses.js';
+import {roomsAt} from './district.js';
 import {furnish} from './furnish.js';
 
 // The four small, independent stages are built only on a first visit.
@@ -21,7 +22,7 @@ export function openRoom(id){
  }
  const r=cafe?cafeRoom():furnish(id,centre,halfWidth,halfDepth,ceiling);
  const result={id,centre,title:names[id],anchor:cafe?entrance:anchors[id],
-   exit:cafe?exit:doorways[id][0],spots:cafe?roomSpots:doorways[id],...r};
+   exit:cafe?exit:doorways[id][0],spots:cafe?roomSpots:[...doorways[id],...roomsAt[id]],...r};
  built.set(id,result);
  return result
 }

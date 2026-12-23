@@ -38,6 +38,7 @@ import {Cat,prepareCats,drawCats,setCatStage} from './cats.js';
 import {arrive,arrivals,basket,besideBasket,besideSeat,entrance,ceiling} from './cafe.js';
 import {openRoom,goodbyeAt,locationFor} from './rooms.js';
 import {foot,courtAnimation} from './courtyard.js';
+import {district} from './district.js';
 import {courtyard,inCourt,doorways,canvasEdge} from './addresses.js';
 import {showMenu,bindControls,playSound,beachSound} from './ui.js';
 import {support,heightAt,ring,viewDistance} from './engine.js';
@@ -47,7 +48,7 @@ import {advanceClock,skipTo,timeText,period,updateSky,drawLights} from './summer
 import {plan,placeForHour,guideToCove,portFriends,resumeDay,updateRoutine,reconnect,walkTime} from './routines.js';
 import {indoorPaths,walkPath} from './streets.js';
 import {createPeople,movePeople,cafeBowl,sill,offer,visit,meal,bowlFull,windowNap,adopt,invitation,hint} from './neighbours.js';
-import {animateResidents,signName} from './residents.js';
+import {animateResidents,signName,shopkeepers} from './residents.js';
 import {createCustomers,moveCustomers,nearbyCustomer} from './piazza.js';
 import {wildlife,birdHours,resetFlock,stepFlock,scatter} from './wildlife.js';
 const $=s=>document.querySelector(s),svg=n=>'<svg><use href="#'+n+'"/></svg>';
@@ -68,9 +69,9 @@ S.saveNow=save;
 skin();
 S.people=createPeople();S.customers=createCustomers();S.visitors=beachGuests();
 S.port=newPort();S.walkers=neighboursOut();
-S.keeper=createKeeper();
-S.guests=[...S.customers,...S.visitors,...S.walkers,S.keeper];S.cast=[...S.people,...S.guests];
-buildTown(S.people,S.customers,S.visitors,[...S.walkers,S.keeper],true);
+S.keeper=createKeeper();S.staff=shopkeepers();
+S.guests=[...S.customers,...S.visitors,...S.walkers,S.keeper];S.cast=[...S.people,...S.guests,...S.staff];
+buildTown(S.people,S.customers,S.visitors,[...S.walkers,S.keeper,...S.staff],true);
 const flock=wildlife(),tracks=beachTracks(playSound),gulls=shoreWildlife(playSound,true);
 let flutterDelay=0;
 for(const p of S.people){
@@ -176,6 +177,16 @@ const pocket=S.pocket=collection(S,{save,sound:playSound,say,toast,burst,share,t
 const walks=outings(S,{say,toast,sound:playSound,together,share});
 const nose=senses(S,{toast,sound:playSound,fish});
 const tower=keeperLife(S,{sound:playSound,toast,say,share,together,save,burst});
+const court=S.district=district(S,{toast,save,sound:playSound,burst,together,share,menu,say,
+ leap(key,target){
+  stopCharge();startRoute(cat,{kind:'leap',point:{x:cat.x,y:cat.y,z:cat.z},target,houseAction:key});
+  cat.route.arc=.917;grounded=airSpeed=0;playSound('jump')
+ },
+ rest(point,seconds=10){
+  nap=seconds;cat.speed=0;cat.restPoint=point;S.energy=5;together();playSound('purr');
+  burst(cat.x,cat.y+1.27,cat.z,'zzz')
+ }
+});
 const summerWind=islandBreeze(S,moving,playSound);
 prepareMotion();
 const flecks=[],fxMats={};
@@ -436,11 +447,12 @@ function throughDoor(destination){
  cameraY=cat.y;camDist=indoors?4.6:4.5;
  playSound('chime');
  $('#toast').hidden=true;
- save()
+ court.enter(destination);save()
 }
 function interact(){
  if(!near||S.paused||actionDelay>0||cat.route||cat.pull||nap>0)return;
  const a=near;actionDelay=.47;cat.trick='';S.dash=0;S.prowl=false;S.portrait=false;
+ if(a.action==='district'){stopCharge();court.use(a);near=null;return}
  if(a.action==='canopy'){
   stopCharge();startRoute(cat,{kind:'leap',point:foot,target:canvasEdge});cat.route.duration=.856;cat.route.arc=1.21;
   grounded=airSpeed=0;playSound('jump');return
@@ -586,7 +598,7 @@ function meow(){
  }
 }
 function recall(p){
- tower.cancel();walks.reset();nose.clear();echo=wetPaws=0;
+ tower.cancel();walks.reset();court.reset();nose.clear();echo=wetPaws=0;
  launch.leave(false);
  beach.cancel();breeze.reset();
  S.port.ride=null;cat.inBasket=false;
@@ -606,6 +618,7 @@ S.visitPier=()=>{
  recall({x:11.18,z:-21.18});cat.yaw=S.yaw=-.294;S.pitch=.163;
  if(S.companion){S.companion.x=12.035;S.companion.z=-20.24;startTrail(S.companion,cat)}
 };
+S.visitAttic=()=>{if(S.court.attic){recall(courtyard);throughDoor('stairs')}};
 S.visitCourt=()=>{
  recall(courtyard);cat.yaw=S.yaw=.439;S.pitch=.133;
  if(S.companion){S.companion.x=-38.52;S.companion.z=19.54;startTrail(S.companion,cat)}
@@ -764,9 +777,10 @@ S.action=key=>{
  if(key==='wave'){cat.call=.55;playSound('meow');if(friend===S.companion)together()}
 };
 function routeStep(dt){
- const {kind,cosy,target,carton,quay,lighthouse,ridge}=cat.route;
+ const {kind,cosy,target,carton,quay,lighthouse,ridge,houseAction}=cat.route;
  if(updateRoute(cat,dt)){
   edgeDelay=.28;grounded=.12;playSound('land');
+  if(houseAction){court.landed(houseAction);return}
   if(ridge===4)share('up');
   if(lighthouse){
    cat.restPoint={x:target.x-2*pillowGap,z:target.z,y:target.y};
@@ -1022,7 +1036,7 @@ function physics(dt,t){
  if(!S.indoors&&trip.bell&&dist(brass)<25){
   playSound('landing');gulls.alarm(brass);toast('Two bells · Nico’s catch is in!','fish')
  }
- player(dt);launch.move(dt);tower.step(dt);ai(dt);pocket.step(dt);visitBeach(S.visitors,S,dt);
+ player(dt);launch.move(dt);tower.step(dt);ai(dt);pocket.step(dt);court.tick(dt,t);visitBeach(S.visitors,S,dt);
  beach.step(dt,t);
  if(S.indoors){
   if(S.room.cutlery?.step(dt))playSound('tink');
@@ -1087,8 +1101,10 @@ function view(dt){
  const h=base+dy*camDist+nearWall*(sitting?1.12:gable?3.11:1.967)+stepView*(camera.aspect<1?2.66:1.21);
  camera.position.set(cx+sx*camDist*flat,S.indoors?Math.min(h,ceiling-.57):h,cz+sz*camDist*flat);
  const compose=S.portrait&&cat.trick==='sit'?S.framing.offset*(1-nearWall):0;
- const framing=closePort&&!tucked?1.34:.718;
- camera.rotation.set(-lerp(pitch,Math.atan2(h-cat.y-framing,camDist*flat),tucked?1:Math.max(grotto,nearWall)),yaw+compose,0,'YXZ');
+ const insideRoom=S.indoors&&S.room.id!=='cafe';
+ const framing=insideRoom?.922:closePort&&!tucked?1.34:.718;
+ const tilt=insideRoom?Math.max(nearWall,clamp((4.53-camDist)/1.81,0,1)):Math.max(grotto,nearWall);
+ camera.rotation.set(-lerp(pitch,Math.atan2(camera.position.y-cat.y-framing,camDist*flat),tucked?1:tilt),yaw+compose,0,'YXZ');
  camera.updateMatrixWorld()
 }
 const bubblePoint=v();
@@ -1231,6 +1247,7 @@ function hud(dt,t){
  const rescue=item?.choice==='give'&&item.target===pals[1]&&S.memories.mouth==='mouse'&&near?.action==='sail'&&near.label.startsWith('Call')&&dist(pals[1])<2.24;
  if(item&&(!near||item.choice==='return'||rescue||near===S.companion||near.action==='sniff'&&(item.choice==='store'||item.choice==='basket'&&(S.memories.found.length||dist(item.target)<.61)&&dist(item.target)<dist(near))||near.name&&item.choice==='give'||near.action==='keeper'&&item.choice==='give'||
    ['person','sill'].includes(near.action)&&item.choice==='give'||item.choice==='take'&&dist(item.target)<1.144&&!['exit','enter','sail','ride'].includes(near.action)))near=item;
+ near=court.prompt(near);
  if(beach.active||cat.pull||cat.route||arrival||nap>0||eat>0||holding||grounded<=0||cat.trick==='scratch'||cat.trick==='bump'||
     cat.trick==='sit'&&S.port.scatter>0&&inPort(x,z))near=null;
  if(cat.hiding)near=inPort(x,z)?{action:'pop',label:'Hop out of the basket'}:popOut;
@@ -1317,7 +1334,7 @@ function animate(dt,t){
   summerWind.draw(dt,t,cat.z< -40.77);
   flock.draw(S,t);lidoHour(S.hour,cat);rockLife(dt,t,cat);seasideClock(S,t);drawLights();drawMotion()
  }
- drawCats(stage,S);
+ court.draw(stage,dt,t);drawCats(stage,S);
  pocket.draw(stage,t);nose.draw(stage,camera,dt);
  for(let i=flecks.length-1;i>=0;i--){
   let a=flecks[i],o=a.obj;a.t+=dt;

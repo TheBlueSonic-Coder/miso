@@ -5,6 +5,9 @@ import {screened} from './distance.js';
 import {beachPose,dressVisitor} from './beach-day.js';
 import {piece,stripedShirt,face,expression,gesture} from './puppets.js';
 import {slab} from './mould.js';
+import {bun} from './dollhouse.js';
+import {centres} from './addresses.js';
+import {ovenOpen,shopOpen} from './court-book.js';
 import {yarn} from './set-pieces.js';
 import {sill,cafeBowl,bowlFull} from './neighbours.js';
 import {lantern,halo} from './summer.js';
@@ -170,7 +173,11 @@ function human(p){
   }else if(baker){
    cyl(head,ivory,0,.393,0,.453,.484,.192,18);
    for(let i=-1;i<=1;i++)orb(head,ivory,.265*i,.553-.043*i*i,-.021,.286,.237,.446);
-   for(let s of [-1,1])orb(head,dark,s*.077,-.093,.444,.107,.052,.047).rotation.z=-s*.32;
+   if(p.shop)for(const s of [-1,1]){
+    orb(head,rose,.286*s,-.053,.397,.062,.034,.032);
+    orb(head,ochre,.467*s,-.102,0,.054)
+   }
+   else for(let s of [-1,1])orb(head,dark,s*.077,-.093,.444,.107,.052,.047).rotation.z=-s*.32;
    slab(body,cloth,0,.529,.347,.512,.546,.07,.03)
   }else if(p.role==='porter'){
    orb(head,tealCap,0,.362,-.02,.524,.19,.484);
@@ -201,6 +208,8 @@ function human(p){
   cyl(p.tray,0x6e4032,0,-.053,0,.511,.486,.055,22);
   mug(p.tray,-.18,.071,0);
   p.coffee=group(p.tray,.179,.071,0);mug(p.coffee,0,0,0);
+  p.loaf=bun(p.tray,.173,.02,0,.764,true);
+  p.loaf.visible=false;
   p.cake=group(p.tray,.179,0,0);
   cyl(p.cake,ivory,0,0,0,.208,.188,.032);
   cyl(p.cake,0xce7432,0,.096,0,.142,.113,.165,12);
@@ -276,6 +285,32 @@ function windowSeat(){
  orb(lamp,navy,0,-.145,0,.103,.051,.103,8);
  halo(5.744,2.28,1.796,1.65)
 }
+// The delivery baker keeps his rounds outside. Pia works the hearth.
+export function shopkeepers(){
+ return [
+  {id:5,name:'Pia',role:'baker',shop:'bakery',walker:true,shirt:0xfff2d4,cloth:0xdd4f43,z:-4.439},
+  {id:3,name:'Aldo',role:'tailor',shop:'tailor',z:-4.43}
+ ].map(p=>({...p,indoors:true,guest:true,x:centres[p.shop]+(p.id===3?-2.19:0),y:0,angle:0,step:0,speed:0,sit:0,pet:0,greet:0}))
+}
+function shopPose(p,t,S){
+ const sewing=p.id===3;
+ const phone=p.greet>0,press=.5+.5*sin(t*(sewing?3.74:5));
+ p.body.rotation.x=(sewing?.105:.158)+.078*press;
+ p.head.rotation.x=.312-.09*press;
+ p.head.rotation.y=.126*sin(t*1.83);
+ if(phone){
+  p.head.rotation.y=clamp(Math.atan2(S.cat.x-p.x,S.cat.z-p.z),-1.07,1.07);
+  p.head.rotation.x=.159
+ }
+ for(const {s,arm,elbow} of p.limbs){
+  arm.rotation.x=sewing?-.91-.126*press:-.86+.157*press;
+  arm.rotation.z=-s*(sewing?.13:.31);
+  elbow.rotation.x=sewing?-.66:-.507-.192*press;
+  if(phone&&s>0){
+   arm.rotation.z=2.34+.281*sin(t*11);arm.rotation.x=-.4;elbow.rotation.x=-.43
+  }
+ }
+}
 export function buildResidents(people,customers=[],visitors=[]){
  windowSeat();balcony();
  const pile=group(town,-20.36,0,-12.51);
@@ -340,7 +375,7 @@ function coffeeBreak(p,t){
   }
  }
 }
-function workPose(p,t){
+function workPose(p,t,S){
  const {id,body,head,tray,limbs}=p,pose=p.duty?.pose;
  const work=p.work,beat=.5+.5*sin(2.15*t+id);
  tray.rotation.set(0,0,0);tray.position.set(0,.438,.71);
@@ -350,7 +385,8 @@ function workPose(p,t){
   limbs[0].arm.rotation.x=-.08;limbs[0].elbow.rotation.x=-.14
  }
  if(id===0){
-  p.cake.visible=p.duty?.at===16;p.coffee.visible=!p.cake.visible;
+  p.loaf.visible=S.hour>=7.25&&S.hour<11.86;
+  p.cake.visible=p.duty?.at===16;p.coffee.visible=!p.cake.visible&&!p.loaf.visible;
   const serving=work*beat;
   tray.position.z+=.085*serving;tray.position.y-=.108*serving;
    tray.rotation.x=-.042-.09*serving;
@@ -407,9 +443,10 @@ export function animateResidents(S,clock,stage=scene){
  }
  for(const p of S.cast||(S.customers?[...S.people,...S.customers]:S.people)){
   const {root,head,body,hips,eyes,limbs,tray,id}=p;
+  if(p.shop)p.active=(p.id===3?shopOpen:ovenOpen)(S.hour);
   root.position.set(p.x,p.y,p.z);root.rotation.y=p.angle;
   bounds.center.set(p.x,p.y+1.5,p.z);
-  p.draw=p.active&&!!p.indoors===!!S.indoors&&(!p.indoors||!S.room||S.room.id==='cafe')&&root.position.distanceToSquared(camera.position)<1460&&view.intersectsSphere(bounds)
+  p.draw=p.active&&!!p.indoors===!!S.indoors&&(!p.indoors||!S.room||S.room.id===(p.shop||'cafe'))&&root.position.distanceToSquared(camera.position)<1460&&view.intersectsSphere(bounds)
    &&(stage!==scene||!screened(p.x,p.y+1.5,p.z,2.46));
   if(p.draw){
    // Hide a figure only while it cuts across the camera's line to the cat.
@@ -450,11 +487,12 @@ export function animateResidents(S,clock,stage=scene){
     arm.rotation.z=-.287;elbow.rotation.x=.23
    }
   }
-  if(p.walker)streetPose(p,t);
+  if(p.shop)shopPose(p,t,S);
+  else if(p.walker)streetPose(p,t);
   else if(p.beach){
    beachPose(p,t);if(p.paper)p.paper.visible=p.settle>.87&&p.yield<.31
   }else if(p.guest)coffeeBreak(p,t);
-  else workPose(p,t);
+  else workPose(p,t,S);
   if(!p.guest&&!carrying&&p.greet>0&&!pet){
    const {arm,elbow}=limbs[0];
    arm.rotation.x=-.34;arm.rotation.z=-2.42+.321*sin(t*11);elbow.rotation.x=-.371

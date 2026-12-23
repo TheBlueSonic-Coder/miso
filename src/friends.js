@@ -1,3 +1,4 @@
+import {courtBook,courtEntry} from './court-book.js';
 import {memories} from './memories.js';
 import {lamp,gallery,rockRun} from './faro.js';
 import {terrain} from './shore.js';
@@ -34,13 +35,13 @@ export function restore(data){
  const fish=list(data.fish,0,11),friends=list(data.friends,1,6),feathers=list(data.feathers,0,5);
  const bonds=[0];for(let id=1;id<=6;id++)bonds.push(friends.has(id)?[1,2,3].includes(data.bonds?.[id])?data.bonds[id]:1:0);
  const scarf=Number.isInteger(data.scarf)&&bonds[data.scarf]===3?data.scarf:0;
- const look=lookOf(data.look||{trim:scarf},bonds);
- return {...loadTown(data),memories:memories(data),crossings:Number.isInteger(data.crossings)?clamp(data.crossings,0,9999):0,look,fish,friends,feathers,bonds,scarf,home:feathers.has(data.home)?data.home:null,sound:data.sound!==false,quality:['Auto','Eco','High'].includes(data.quality)?data.quality:'Auto'}
+ const court=courtBook(data.court),look=lookOf(data.look||{trim:scarf},bonds,court);
+ return {...loadTown(data),court,memories:memories(data),crossings:Number.isInteger(data.crossings)?clamp(data.crossings,0,9999):0,look,fish,friends,feathers,bonds,scarf,home:feathers.has(data.home)?data.home:null,sound:data.sound!==false,quality:['Auto','Eco','High'].includes(data.quality)?data.quality:'Auto'}
 }
 // Keep unplayed slots byte-compatible with the previous edition. Omit
 // optional additions until the cat actually makes its first discovery.
 const blank=JSON.stringify(memories());
-export const serialize=S=>JSON.stringify({...saveTown(S),memories:JSON.stringify(S.memories)===blank?undefined:S.memories,crossings:S.crossings||undefined,look:S.look,fish:[...S.fish],friends:[...S.friends],feathers:[...S.feathers],bonds:S.bonds[6]?S.bonds:S.bonds.slice(0,6),home:S.home,scarf:S.scarf,sound:S.sound,quality:S.quality});
+export const serialize=S=>JSON.stringify({...saveTown(S),court:courtEntry(S.court),memories:JSON.stringify(S.memories)===blank?undefined:S.memories,crossings:S.crossings||undefined,look:S.look,fish:[...S.fish],friends:[...S.friends],feathers:[...S.feathers],bonds:S.bonds[6]?S.bonds:S.bonds.slice(0,6),home:S.home,scarf:S.scarf,sound:S.sound,quality:S.quality});
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,a.y-b.y);
 const record=c=>({x:c.x,y:c.y,z:c.z,vy:c.vy,yaw:c.yaw,climb:c.climb||0,air:!!c.route,ridge:c.route?.ridge||0});
 export const followGap=3.12,standingGap=2.48;

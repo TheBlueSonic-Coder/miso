@@ -544,6 +544,9 @@ export function showMenu(S,menu,save,home,reset){
    const pier=document.createElement('button');pier.className='action';pier.id='eastPier';pier.textContent='East pier';pier.onclick=S.visitPier;
    houses.appendChild(pier);
    const court=document.createElement('button');court.className='action';court.id='court';court.textContent='Courtyard';court.onclick=S.visitCourt;houses.appendChild(court);
+   if(S.court.attic){
+    const loft=document.createElement('button');loft.className='action';loft.id='attic';loft.textContent='La Soffitta';loft.onclick=S.visitAttic;houses.appendChild(loft)
+   }
    houses.querySelector('#port').onclick=S.visitPort;
    extra.after(houses);$('#beach').onclick=S.visitBeach;if($('#visitCafe'))$('#visitCafe').onclick=S.visitCafe;if($('#roofHome'))$('#roofHome').onclick=S.recall
   }

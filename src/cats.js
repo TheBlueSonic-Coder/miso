@@ -267,6 +267,17 @@ export class Cat{
   this.face=mantle(h,0,0,0,.604,.526,.516,id?66:108).geometry;
   muzzle(h,c.muzzle,c.footDot);
   this.marks=tabbyMarks(h,c.mark);
+  if(!id&&!stage){
+   this.dusted=[];
+   const smudge=(parent,x,y,z,r)=>{
+    const dust=group(parent,x,y,z);
+    for(let i=0;i<6;i++)orb(dust,0xfff9e0,r*.412*i,r*sin(i*2.33)*.52,-r*.118*i,r*(.781+.331*cos(i)),r*.728,r*.663,8);
+    dust.visible=false;this.dusted.push(dust)
+   };
+   smudge(h,-.107,-.042,-.513,.045);
+   smudge(h,.097,-.08,-.508,.024);
+   for(const {paw}of this.legs)smudge(paw,-.078,.159,-.069,.056)
+  }
   this.ears=[];this.eyes=[];this.earTufts=[];this.cheeks=group(h);
   for(let s of [-1,1]){
    const ear=group(h,s*.332,.231,.007,0,'ear');this.ears.push(ear);

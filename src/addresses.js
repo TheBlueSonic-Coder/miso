@@ -46,9 +46,9 @@ function landing(id,x,z,yaw,dx,dz,y=0,fy=y){
  return {id,x:u,z,y,yaw,friendX:u+dx,friendZ:z+dz,friendY:fy}
 }
 export const landings={
- bakery:landing('bakery',0,2.63,0,2.31,.53),
- tailor:landing('tailor',0,2.71,0,2.16,.6),
- stairs:landing('attic',0,2.62,0,2.26,.47),
+ bakery:landing('bakery',0,1.794,0,2.31,.53),
+ tailor:landing('tailor',0,1.922,0,2.16,.6),
+ stairs:landing('attic',0,1.933,0,2.26,.47),
  attic:landing('attic',-4.21,-1.21,-Math.PI*.5,.17,2.24),
  skylight:landing('attic',3.75,-1.67,Math.PI*.73,.21,2.18),
  down:landing('bakery',3.62,-1.64,Math.PI*.82,-2.27,.29),
