@@ -1,6 +1,6 @@
 # Porto Miao · Clay Edition C12 · The Secret Courtyard
 
-[Play C12 locally](outputs/clay/Porto%20Miao.html) · [Play C11.9 online](https://thebluesonic-coder.github.io/miso/) · [Download C11.9](https://github.com/TheBlueSonic-Coder/miso/raw/refs/heads/gh-pages/Porto%20Miao.html)
+[Play C12 online](https://thebluesonic-coder.github.io/miso/) · [Download C12](https://github.com/TheBlueSonic-Coder/miso/raw/refs/heads/gh-pages/Porto%20Miao.html) · [Play C12 locally](outputs/clay/Porto%20Miao.html)
 
 Open [Porto Miao.html](outputs/clay/Porto%20Miao.html) in the same browser and file location as C11.9 to continue your cat’s story. The whole game works offline in one file with hardware-accelerated WebGL 2. This branch develops the clay edition from **4.4 · Life in the Piazza**. The [publishing branch](https://github.com/TheBlueSonic-Coder/miso/tree/gh-pages) holds the online game and download. Links into `work/` refer to local test captures and reports.
 
@@ -129,7 +129,7 @@ Play as a cat of your own design in a Mediterranean harbour town. The town is on
 
 ## A day in Porto Miao
 
-The regular 4.4 playtest is separate at **outputs/Porto Miao.html** if you already have a local build. The game, graphics, fonts and sound code are bundled in each build. The clay experiment leaves the published game unchanged.
+The regular 4.4 playtest is separate at **outputs/Porto Miao.html** if you already have a local build. The game, graphics, fonts and sound code are bundled in each build.
 
 The first time you play, choose one of nine looks and give your cat a name. Drag the model to turn it around or select **Try a pose**. You can set the colours of the eyes independently under **Face** by switching off **Match eye colours**. Use **Body** to choose the size, coat length and tail. **Style** includes scarves, bow ties, bell collars and daisies. Click **Play** to walk into the square.
 

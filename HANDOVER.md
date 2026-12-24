@@ -2,6 +2,8 @@
 
 **Clay Edition C12 · The Secret Courtyard** · Development continues on `experiment/clay-piazza` from the 4.4 work at `98b6c23`. The [public repository](https://github.com/TheBlueSonic-Coder/miso/branches) includes the development branches and release tags. `main` holds the 4.3 source. The [play link](https://thebluesonic-coder.github.io/miso/) uses the root of `gh-pages`.
 
+**24 December 2026 · C12 published.** [The Secret Courtyard](https://thebluesonic-coder.github.io/miso/) is live. The [C12 source](https://github.com/TheBlueSonic-Coder/miso/commit/b791658fa1fefe8651fc25c26563f1f07633cd90) is on `experiment/clay-piazza`. The [Pages commit](https://github.com/TheBlueSonic-Coder/miso/commit/489864ebf77c7b8c8407f7fac019b36d5490c503) updates both HTML files and the guide. The homepage, both HTML URLs and the GitHub download matched the C12 checksum below. A live Chrome check with touch emulation reached Il Cortile and opened the Courtyard journal without page or WebGL errors. For rollback, C11.9 remains at `960a27f` on the Pages history and in [the C11.9 build](outputs/clay-c119/Porto%20Miao.html). The release left `main` unchanged.
+
 **23 December 2026 · GitHub recovery.** The clay branch tracks all 39 files under `outputs/` at `9960b27`. The `work/` directory stays local. The separate checkout at `work/pages-publish` follows `origin/gh-pages`. The earlier site history through `b3eea5b` continues on that branch, with matching C11.9 game and download at `960a27f`. See [publishing instructions](docs/DEVELOPMENT.md#publishing-to-github-pages).
 
 ## The Secret Courtyard · 23 December 2026
@@ -27,7 +29,7 @@
 | C12.8 | `867dde1` | The new journal, local sounds, town routines and map. |
 | C12.9 | `8af3994` | Companion landings, camera, extra garden hiding place, verification and offline pair. |
 
-**Local playtest.** Source and build checkpoint `8af3994` on `experiment/clay-piazza` contains the identical game and index at **1,394,198 bytes** each. SHA-256 `86f33c7935e2054a2f6f96b405704d67103e4223b1fb359cf790a4858e94ed69`. This adds 85,807 bytes (6.56%) to C11.9. Installing both lockfiles offline in a clean archive reproduced that digest. All 17 protected files passed their checksums. The game needs just one HTML file. No C12 files have been pushed or published. `main` and `gh-pages` remain unchanged.
+**Published C12 build.** Source and build checkpoint `8af3994` on `experiment/clay-piazza` contains the identical game and index at **1,394,198 bytes** each. SHA-256 `86f33c7935e2054a2f6f96b405704d67103e4223b1fb359cf790a4858e94ed69`. This adds 85,807 bytes (6.56%) to C11.9. Installing both lockfiles offline in a clean archive reproduced that digest. All 17 protected files passed their checksums. The game needs just one HTML file.
 
 **Saves.** The clay book continues with three edition 4 slots. C12 adds an optional `court` record and two scarf choices. A reload starts in the piazza with discoveries intact. The visitor and a hide-and-seek round can be found again through normal play. Export each cat to JSON before trying an older game. C11.9 can discard C12 progress when it saves.
 
