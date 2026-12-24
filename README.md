@@ -1,8 +1,18 @@
-# Porto Miao · Clay Edition C11 · A Light Across the Bay
+# Porto Miao · Clay Edition C12 · The Secret Courtyard
 
-[Play Porto Miao](https://thebluesonic-coder.github.io/miso/)
+[Play Porto Miao](https://thebluesonic-coder.github.io/miso/) · [Download the offline game](https://github.com/TheBlueSonic-Coder/miso/raw/refs/heads/gh-pages/Porto%20Miao.html)
 
 Create a cat and explore a Mediterranean harbour town. Make friends in the square, find a route across the rooftops, watch the fishing boats and settle into a second home at Caffè Sole.
+
+## The Secret Courtyard
+
+Choose **Pause → Courtyard** or walk west from Sunset Terrace through the Il Forno arch. Follow the tiny floury pawprints to the laundry. Sit by the basket, wait a moment and give the kitten a slow blink. Open **J → Little footprints** or tap the paw counter for a clue.
+
+- **Il Forno** opens onto the courtyard. Meet Pia in the morning, knead the folded towel by the oven and listen at the flour sacks.
+- **Aldo’s workshop** is beneath the west balcony in Piazza del Sole. Bat the bobbin, choose a fabric for the attic quilt and rattle the button tin to unlock two scarf designs.
+- **La Soffitta** is above the bakery. Climb the stairs, squeeze through the shutter above the awning or slip in through the skylight. Decorate from the trunk, display a treasure and curl up with a friend. After the first visit, use **Pause → La Soffitta** to return.
+
+For a game of **hide-and-seek**, invite a friend and open **Actions → Hide & seek**. Try the courtyard, fig garden, piazza, fishing quarter or any of the four interiors. Meow or follow the scent to find your friend, then take your turn hiding. Once Farina trusts you, she can play too.
 
 ## A Light Across the Bay
 
@@ -56,6 +66,8 @@ On touchscreens, use the left stick to move, swipe to look around and tap the ac
 ## Keep your progress
 
 Each of the three slots stores a separate cat and story in your browser. Open **Esc → Your cats & saves → Save file** to back up each cat. Use **Import file** to restore a backup. Browser profiles, local files and the hosted game may use separate storage.
+
+C12 continues your existing clay edition saves at the same address in the same browser. Back up each cat before returning to an older build, as saving there can discard the new discoveries.
 
 ## Credits
 
